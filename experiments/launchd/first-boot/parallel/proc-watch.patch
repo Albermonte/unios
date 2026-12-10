@@ -1,0 +1,101 @@
+diff --git a/kernel/kevent.cpp b/kernel/kevent.cpp
+index 2584740..51176db 100644
+--- a/kernel/kevent.cpp
++++ b/kernel/kevent.cpp
+@@ -530,6 +530,8 @@ void proc_check(int i) {
+ }
+ 
+ pthread_t g_proc_thread;
++pid_t g_proc_needed_by = 0;
++bool g_proc_started = false;
+ 
+ void* proc_main(void*) {
+   std::atomic<uint32_t>* w = proc::events_word();
+@@ -549,13 +551,20 @@ void* proc_main(void*) {
+   return nullptr;
+ }
+ 
++// Leaf processes with no process knotes have nothing to do on global fork/exit wakes.
++void request_proc_thread() {
++  g_proc_needed_by = getpid();
++  if (g_threads_started && !g_proc_started)
++    g_proc_started = create_host_thread(&g_proc_thread, nullptr, proc_main, nullptr) == 0;
++}
++
+ void start_threads() {
+   if (g_threads_started) return;
+   g_threads_started = true;
+   g_epoll = epoll_create1(EPOLL_CLOEXEC);
+   create_host_thread(&g_epoll_thread, nullptr, epoll_main, nullptr);
+   create_host_thread(&g_timer_thread, nullptr, timer_main, nullptr);
+-  create_host_thread(&g_proc_thread, nullptr, proc_main, nullptr);
++  if (g_proc_needed_by == getpid()) request_proc_thread();
+ }
+ 
+ void kick_timers() {
+@@ -712,6 +721,7 @@ int apply(int kq, const Kev& c) {
+           detach_knote(i);
+           return d::ESRCH_;
+         }
++        request_proc_thread();
+         k.p_execs = execs;
+         k.p_forks = forks;
+         k.p_status = status;
+@@ -1307,6 +1317,11 @@ int workloop_collect(uint64_t id, uint64_t changes, int nchanges, uint64_t list,
+ namespace {
+ }  // namespace
+ 
++void child_created() {
++  KevHold h;
++  request_proc_thread();
++}
++
+ void socket_connecting(int fd) {
+   KevHold h;
+   set_sock_connecting(fd, true);
+@@ -1378,6 +1393,7 @@ void reset_after_fork() {
+   if (g_epoll >= 0) close(g_epoll);
+   g_epoll = -1;
+   g_threads_started = false;
++  g_proc_started = false;
+ }
+ 
+ trap::Sys kqueue_create() {
+diff --git a/kernel/kevent.h b/kernel/kevent.h
+index 04f872a..787e5dc 100644
+--- a/kernel/kevent.h
++++ b/kernel/kevent.h
+@@ -11,6 +11,7 @@
+ namespace idroid::kevent {
+ 
+ trap::Sys kqueue_create();
++void child_created();
+ void socket_connecting(int fd);
+ void fd_closed(int fd);
+ trap::Sys workloop_ctl(const uint64_t* a);  // kqueue_workloop_ctl
+diff --git a/kernel/proc.cpp b/kernel/proc.cpp
+index 9f04971..bed0fa8 100644
+--- a/kernel/proc.cpp
++++ b/kernel/proc.cpp
+@@ -544,6 +544,7 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
+       shm::Hold h(g->lock);
+       g->procs[pslot].host_pid = host;
+     }
++    kevent::child_created();
+     if (a[0]) memcpy(reinterpret_cast<void*>(a[0]), &pid, 4);
+     for (char** s = argv; *s; ++s) free(*s);
+     for (char** s = envp; *s; ++s) free(*s);
+@@ -650,8 +651,11 @@ trap::Sys fork() {
+     return trap::Sys::fail(d::err(e));
+   }
+   if (host > 0) {
+-    shm::Hold h(g->lock);
+-    g->procs[pslot].host_pid = host;
++    {
++      shm::Hold h(g->lock);
++      g->procs[pslot].host_pid = host;
++    }
++    kevent::child_created();
+     ILOG(kTrap, "  fork -> pid %d (host %d, task %d)", pid, host, slot);
+     return trap::Sys::ok(static_cast<uint64_t>(pid), 0);
+   }

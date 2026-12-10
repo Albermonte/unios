@@ -1,0 +1,16 @@
+2026-12-10, Chrome 158.0.8127.108, iPhone14,7 / 24B156
+iDroid f0847dced316a217af3b454047f6c2b973525b57 with local scalar/vector FP16 support and termination diagnostics
+Unkernel SDK 0.3.0-261208-e33fa0c, clock-fixed memory32 Wasm, 2 vCPUs, JIT enabled, 1536 MiB, zram, software display 1170x2532
+Independent headless Chromium profiles. Same installed disk/overlay and origin. Each starts a new VM. Execution samples use host monotonic milliseconds.
+db707648b438c1b169f68f42ba15552fe4b519cf3cdee730d9c0b3e0186adaa5 clock.wasm
+789b41840003ffb31c7d0581c3148325773a4fc69f9bdcca74cc0529e51cb43f base.cpio
+962a0c679aabe79b219de41b337448c074c354e009f28868562a9ff3d45d7588 ikernel-diag
+66489798e217becb87cccbab0af6bf27c2e80a8e7ddad702e17a2bd3d001bca6 full/disk.json
+disk.json describes the image geometry only. The writable IndexedDB is keyed to the image.
+Writable database: kwdisk:idroid-5c00b397b7a657f7f3037bc61d091338e7862f002c11e7532158888f230571b1; 80036 block records, 3 metadata records at copy verification.
+9c31215c956e02a17274d01dd168820937cacda5e50508967c0fa710187e2012 SHA-256 aggregate of the source database immediately before/after copying and the copied database.
+f49a0f899292bc19982a52c780650e9661cac5dd0e6875e657cf8453cf4a1c37 93 156707886 Pre-open aggregate SHA-256, file count and bytes for each matched profile. Sort files per directory in IndexedDB, WebStorage, File System, Local Storage order; hash relative path, NUL, then the 32-byte SHA-256 of content.
+4f4c27b448985c5138d0be97f95997368e90d6a3203df4e6719e08c626765faf  quarter-settings.png
+a2b98173b31b3cf2a41292df8737c8ec9d2ca54331179758fca51e0089654321  quarter-general.png
+34bb71f2d23f5e0658e37b094b0b3c4a3948d3c60ca314ec6e2a094f5c88e1c7  eighth-matched-settings.png
+48bded19eb09dfcd837ea16cc5a25bdc72948e286aba1565ca6750aa8423d7b7  eighth-matched-general.png

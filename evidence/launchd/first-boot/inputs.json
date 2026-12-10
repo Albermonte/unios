@@ -1,0 +1,25 @@
+{
+  "firmware": "iPhone14,7 24B156",
+  "idroidRuntime": "af4437796e318682e0c789e52fd98a85ca2c5f87",
+  "idroidFwprep": "32bd1195dbabce74724660eef25a9bdbed6e68bc",
+  "unkernelRuntime": "e33fa0cd7c874eda0f3d586eb58832b14ccea7b1",
+  "unkernelInspected": "8d0d14abd98ff033ee5b5d74e2fbb756d41b3ffd",
+  "originalFsUuid": "d6966739-bf64-4aa0-8324-a0315c456b88",
+  "diskBytes": 36507222016,
+  "cacheFiles": 82,
+  "cacheBytes": 6249398272,
+  "filesChanged": 70,
+  "branchStubChanges": 10322,
+  "xpaciChanges": 39087,
+  "changedChunks": 350,
+  "changedCompressedBytes": 156878010,
+  "indexAndRawChunkHashesSha256": "18370d4163ad6b240b6ba5ad7b251a191d97b45a7a0d2c5f8830a1374ef1e7e9",
+  "sha256": {
+    "ikernel": "4b63c8ec09947955ae1913d41657d283276a2ccb5fe9b5d465bd262db080782f",
+    "kernelGzip": "2a8c3a50901a2df13d35bcb5d72aace889426d70d994bf354242ed9122308cb8",
+    "initrd": "789b41840003ffb31c7d0581c3148325773a4fc69f9bdcca74cc0529e51cb43f",
+    "eighthWeb": "14b7d47049f5593e6a44ca703642311820b50aaec350800874f1058d3ca41b28",
+    "switchWeb": "7c7ac1d7ec3f8aa4012428e0aeb964df601c5e78832e7710580066af824ed501",
+    "switchCore": "955cc9bc1970d561c4d17ce37aa3d8d9ef1813cef623e3a3a28a044dd1899230"
+  }
+}

@@ -1,0 +1,2 @@
+ok  	idroid/tools/fwprep	0.162s
+ok  	idroid/tools/fwprep/aea	0.131s

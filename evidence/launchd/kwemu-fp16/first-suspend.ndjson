@@ -1,0 +1,7 @@
+{"ms": 0, "event": "start", "chrome": "158.0.8127.108", "load1": 14.1103515625}
+{"ms": 1760, "event": "guest", "line": "Started ikernel, pid 119, root /ios/root, guest program /sbin/launchd"}
+{"ms": 306899, "event": "first-ready-sample"}
+{"ms": 429829, "event": "panel", "refreshHz": 60, "transport": "shm"}
+{"ms": 460071, "event": "suspended", "milliseconds": 29733}
+{"ms": 464920, "event": "guest", "line": "Started ikernel, pid 119, root /ios/root, guest program /sbin/launchd"}
+{"event": "measurement-error", "message": "120s timeout waiting for the rolling boot log to contain the resume marker. The PTY attached, but this run did not verify a usable frame."}

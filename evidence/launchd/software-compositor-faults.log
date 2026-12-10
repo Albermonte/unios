@@ -1,0 +1,4 @@
+ikernel: guest illegal instruction (/System/Library/CoreServices/iconservicesagent pid 110): signal 4 code 1 pc 0x1b36c8c38 lr 0x1b36c8910 sp 0x17010e0d0 fault 0x1b36c8c38
+ikernel: guest illegal instruction (/System/Library/CoreServices/iconservicesagent pid 110): signal 4 code 1 pc 0x1b374ce84 lr 0x1b374ce04 sp 0x1700863f0 fault 0x1b374ce84
+ikernel: guest illegal instruction (/usr/libexec/backboardd pid 36): signal 4 code 1 pc 0x184598ff4 lr 0x1845afc8c sp 0x1702b6280 fault 0x184598ff4
+ikernel: guest illegal instruction (/System/Library/CoreServices/iconservicesagent pid 137): signal 4 code 1 pc 0x1cd6be19c lr 0x1cd6be124 sp 0x170081f00 fault 0x1cd6be19c

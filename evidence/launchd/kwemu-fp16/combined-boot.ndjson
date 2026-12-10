@@ -1,0 +1,10 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":5.18017578125}
+{"ms":167,"event":"sample","ready":false,"tasks":{},"status":"Starting Linux...","load1":5.18017578125}
+{"ms":1286,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":5226,"event":"sample","ready":false,"tasks":{},"status":"Waiting for iDroid panel on port 27042...","load1":5.32568359375}
+{"ms":10257,"event":"sample","ready":false,"tasks":{},"status":"Waiting for iDroid panel on port 27042...","load1":5.61962890625}
+{"ms":15329,"event":"sample","ready":false,"tasks":{},"status":"Waiting for iDroid panel on port 27042...","load1":5.64990234375}
+{"ms":20342,"event":"runtime-error","status":"ikernel ended: {\"type\":\"signal\",\"signal\":5,\"coreDumped\":false}"}
+{"ms":20343,"event":"sample","ready":false,"tasks":{},"status":"ikernel ended: {\"type\":\"signal\",\"signal\":5,\"coreDumped\":false}","load1":5.7578125}
+{"ms":20343,"event":"result","outcome":"runtime-error"}
+{"ms":20345,"event":"execution"}

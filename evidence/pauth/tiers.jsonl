@@ -1,0 +1,15 @@
+{"tier":"reference","name":"control","status":0,"compiled":0}
+{"tier":"reference","name":"blraa","status":0,"compiled":0}
+{"tier":"reference","name":"retab","status":0,"compiled":0}
+{"tier":"reference","name":"offset","status":0,"compiled":0}
+{"tier":"reference","name":"writeback","status":0,"compiled":0}
+{"tier":"decoded","name":"control","status":0,"compiled":0}
+{"tier":"decoded","name":"blraa","status":0,"compiled":0}
+{"tier":"decoded","name":"retab","status":0,"compiled":0}
+{"tier":"decoded","name":"offset","status":0,"compiled":0}
+{"tier":"decoded","name":"writeback","status":0,"compiled":0}
+{"tier":"eager-jit","name":"control","status":0,"compiled":1}
+{"tier":"eager-jit","name":"blraa","status":0,"compiled":3}
+{"tier":"eager-jit","name":"retab","status":0,"compiled":2}
+{"tier":"eager-jit","name":"offset","status":0,"compiled":3}
+{"tier":"eager-jit","name":"writeback","status":0,"compiled":3}

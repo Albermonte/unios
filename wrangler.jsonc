@@ -1,0 +1,9 @@
+{
+  "name": "unios",
+  "account_id": "95a7d7d2d02e4b66398365b18a19a332",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "unios.run", "custom_domain": true }],
+  "assets": { "directory": "./.build/site", "not_found_handling": "none" }
+}

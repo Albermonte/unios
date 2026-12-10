@@ -1,0 +1,26 @@
+Linux guest: 384 MiB
+CONTROL disk marker=absent
+CONTROL touch finger=0 phase=0 x=0.50 y=0.78
+CONTROL touch finger=0 phase=1 x=0.50 y=0.76
+CONTROL touch finger=0 phase=1 x=0.50 y=0.74
+CONTROL touch finger=0 phase=1 x=0.50 y=0.72
+CONTROL touch finger=0 phase=1 x=0.50 y=0.70
+CONTROL touch finger=0 phase=1 x=0.50 y=0.68
+CONTROL touch finger=0 phase=1 x=0.50 y=0.66
+CONTROL touch finger=0 phase=1 x=0.50 y=0.64
+CONTROL touch finger=0 phase=1 x=0.50 y=0.62
+CONTROL touch finger=0 phase=1 x=0.50 y=0.60
+CONTROL touch finger=0 phase=1 x=0.50 y=0.58
+CONTROL touch finger=0 phase=1 x=0.50 y=0.56
+CONTROL touch finger=0 phase=1 x=0.50 y=0.54
+CONTROL touch finger=0 phase=1 x=0.50 y=0.53
+CONTROL touch finger=0 phase=2 x=0.50 y=0.53
+CONTROL touch finger=0 phase=0 x=0.50 y=0.50
+CONTROL touch finger=0 phase=1 x=0.75 y=0.25
+CONTROL touch finger=0 phase=2 x=0.75 y=0.25
+CONTROL key usage=c0040 down=1
+CONTROL key usage=c0040 down=0
+Guest changes saved
+Linux guest: 384 MiB
+CONTROL disk marker=present
+PASS guest framebuffer, wheel down/move/up, pointer drag, Home, PNG and persistent ext4 write

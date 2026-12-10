@@ -1,0 +1,6 @@
+{"event":"resumed","ms":8463.525084}
+{"event":"priority","stdout":"iconservicesage pid=1242 threads=18\nnice=15\nPerfPowerServic pid=234 threads=40\nnice=15\n","stderr":"","exitCode":0,"signal":null}
+{"event":"tap","destination":"settings","ms":3962.510000001639,"frames":3}
+{"event":"tap","destination":"general","ms":4874.349999997765,"frames":3}
+{"event":"tap","destination":"settings","ms":4989.359999999404,"frames":5}
+{"event":"tap","destination":"general","ms":4278.429999999702,"frames":3}

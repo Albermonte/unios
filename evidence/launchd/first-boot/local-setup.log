@@ -1,0 +1,32 @@
+M2 Pro, macOS, Google Chrome 158, 6 vCPUs, 2560 MiB guest RAM.
+Source: private iPhone14,7 / 24B156 firmware, blank Data overlay.
+Separate runtime directory. No interactive browser profile or memory checkpoint.
+Seconds from starting the initializer to publishing the disk: 472.4
+Initializing local iOS disk
+Starting Linux... (startup pending)
+Panel connected · Waiting for framebuffer (startup pending)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup pending, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 1 (startup finished, icon rows 0/0/0/0, dock 0)
+Panel connected · 1170 × 2532 · Frame 58 (startup finished, icon rows 3/1/0/0, dock 4)
+Panel connected · 1170 × 2532 · Frame 131 (startup finished, icon rows 4/3/0/0, dock 4)
+iOS Home verified. Saving initialized disk.
+Initialized disk saved and browser closed.
+Packing initialized disk
+{"base":"1ad596db8426e07f6c626a50064548c78355262b8c69ad2db2b65f808b1ce8fe","count":61397,"changed":511,"compressedBytes":67279501,"elapsedMs":8821}
+Installed disk ready <test runtime>/installed-six-local-32bd1195
+
+> unios-local@ setup:ios /Users/albermonte/.t3/projects/unios
+> experiments/boot-ui/setup-ios.command
+
+Reusing installed disk <test runtime>/installed-six-local-32bd1195
+Concurrent invocation while initialization was active: Another local disk preparation is running (exit 1).
+Additional flush control: 6/6 SDK acknowledgements with a read-only mount and an open guest writer.

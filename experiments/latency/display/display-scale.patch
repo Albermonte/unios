@@ -1,0 +1,207 @@
+diff --git a/kernel/iokit.cpp b/kernel/iokit.cpp
+index c8a358d..02fbdbf 100644
+--- a/kernel/iokit.cpp
++++ b/kernel/iokit.cpp
+@@ -31,6 +31,7 @@
+ #include "vm.h"
+ 
+ namespace idroid::iokit {
++uint32_t g_panel_scale = kNativePanelScale;
+ namespace {
+ 
+ // Whether this process has met `key` before: for a diagnostic that says the same thing each
+@@ -62,6 +63,11 @@ constexpr uint32_t kWrappedKeyMagic = 0x574b4449;  // 'IDKW': AppleKeyStore wrap
+ 
+ // The built-in panel the framebuffer service reports (iPhone14,7).
+ constexpr uint32_t kPanelWidth = 1170, kPanelHeight = 2532, kPanelPpi = 460;
++// The panel keeps its 390 x 844 points and physical size at every scale; only the pixels
++// per point change, as for the device tree, the framebuffer and the pixels per inch.
++uint32_t scaled_pixels(uint32_t native) {
++  return (native * g_panel_scale + kNativePanelScale / 2) / kNativePanelScale;
++}
+ bool g_panel_on = true;  // as iBoot leaves it, showing the logo
+ 
+ // ---- values (OSObject trees) ---------------------------------------------------------------
+@@ -415,6 +421,36 @@ int g_dt_root = -1;
+ int g_battery = -1;  // the power source (kernel/battery.h)
+ bool g_loaded = false;
+ 
++uint32_t data_u32(const Value& v, size_t at) {
++  uint32_t x;
++  memcpy(&x, v.s.data() + at * sizeof x, sizeof x);
++  return x;
++}
++void set_data_u32(Value& v, size_t at, uint32_t x) { memcpy(v.s.data() + at * sizeof x, &x, sizeof x); }
++// iBoot's and the factory's statements of the panel's scale (all 3 on iPhone14,7):
++// chosen/display-scale (MobileGestalt's main-screen-scale), product/artwork-scale-factor
++// (asset and icon variants), product/display-corner-radius (pixels, scale) and
++// disp0/dot-pitch (pixels per inch).
++void scale_panel_properties(Node& n) {
++  if (g_panel_scale == kNativePanelScale) return;
++  for (auto& [key, value] : n.props.dict) {
++    if (value.t != Value::kData || value.s.size() % 4) continue;
++    const size_t words = value.s.size() / 4;
++    const bool scale = (n.name == "chosen" && key == "display-scale") || (n.name == "product" && key == "artwork-scale-factor");
++    if (scale && words == 1 && data_u32(value, 0) == kNativePanelScale) {
++      set_data_u32(value, 0, g_panel_scale);
++    } else if (n.name == "product" && key == "display-corner-radius" && words == 2 && data_u32(value, 1) == kNativePanelScale) {
++      set_data_u32(value, 0, scaled_pixels(data_u32(value, 0)));
++      set_data_u32(value, 1, g_panel_scale);
++    } else if (n.name == "disp0" && key == "dot-pitch" && words == 1 && data_u32(value, 0) == kPanelPpi) {
++      set_data_u32(value, 0, scaled_pixels(kPanelPpi));
++    } else {
++      continue;
++    }
++    ILOG(kLoad, "IOKit registry: %s/%s for panel scale %u", n.name.c_str(), key.c_str(), g_panel_scale);
++  }
++}
++
+ int add_node(const Value& v, int parent) {
+   int idx = static_cast<int>(g_nodes.size());
+   g_nodes.emplace_back();
+@@ -427,6 +463,7 @@ int add_node(const Value& v, int parent) {
+   if (const Value* x = v.get("planes")) n.planes = static_cast<int>(x->num);
+   if (const Value* x = v.get("props")) n.props = *x;
+   n.parent = parent;
++  scale_panel_properties(n);
+   g_nodes[idx] = std::move(n);
+   if (const Value* x = v.get("children"))
+     for (const auto& c : x->arr) {
+@@ -1954,10 +1991,10 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
+         // The panel of iPhone14,7: 1170 x 2532 at 460 ppi. Everything else answers
+         // success with zeros.
+         if (selector == 8 && scalar_out >= 2) {  // GetDisplaySize
+-          oscal[0] = kPanelWidth;
+-          oscal[1] = kPanelHeight;
++          oscal[0] = scaled_pixels(kPanelWidth);
++          oscal[1] = scaled_pixels(kPanelHeight);
+         } else if (selector == 28 && scalar_out >= 1) {  // GetDotPitch
+-          oscal[0] = kPanelPpi;
++          oscal[0] = scaled_pixels(kPanelPpi);
+         } else if (selector == 29 && inband_out >= 8) {  // GetDisplayArea: mm, two floats
+           float mm[2] = {kPanelWidth * 25.4f / kPanelPpi, kPanelHeight * 25.4f / kPanelPpi};
+           memcpy(obytes.data(), mm, 8);
+diff --git a/kernel/iokit.h b/kernel/iokit.h
+index 11e6a91..89e872a 100644
+--- a/kernel/iokit.h
++++ b/kernel/iokit.h
+@@ -4,10 +4,17 @@
+ // /System/Library/Caches/idroid/registry.bin, built by tools/fwprep/registry.go), matching,
+ // properties in binary and XML form, iterators and user-client connections.
+ #pragma once
++#include <cstdint>
++
+ #include "mig.h"
+ 
+ namespace idroid::iokit {
+ 
++// Pixels per point of the built-in panel: 3 as on iPhone14,7, or 1 or 2 for a cheaper
++// framebuffer with the same 390 x 844 points (--panel-scale).
++inline constexpr uint32_t kNativePanelScale = 3;
++extern uint32_t g_panel_scale;
++
+ // Answers an IOKit MIG request (ids 2800..2899) sent to the main port or to an IOKit
+ // object. Returns false if the routine is not one handled here.
+ bool serve(mig::Kobj kind, const mig::Request& rq, mig::ReplySpec& out);
+diff --git a/kernel/main.cpp b/kernel/main.cpp
+index 855e09e..5531f7f 100644
+--- a/kernel/main.cpp
++++ b/kernel/main.cpp
+@@ -24,6 +24,7 @@
+ #include "shm.h"
+ #include "proc.h"
+ #include "iosurface.h"
++#include "iokit.h"
+ #include "memobj.h"
+ #include "vm.h"
+ 
+@@ -38,7 +39,7 @@ namespace {
+ void usage() {
+   fprintf(stderr,
+           "usage: ikernel --root DIR [--log trap,missing,load,vm,path] [-e KEY=VALUE]... "
+-          "[--panel-port N] [--refresh HZ] [--gpu SOCKET | --gpu-record FILE] [--gpu-not PROGRAM]... "
++          "[--panel-port N] [--panel-scale 1|2|3] [--refresh HZ] [--gpu SOCKET | --gpu-record FILE] [--gpu-not PROGRAM]... "
+           "[--scratch DIR] [--battery-socket PATH] "
+           "/guest/program [args...]\n");
+   exit(2);
+@@ -113,6 +114,12 @@ int main(int argc, char** argv) {
+     }
+     else if (!strcmp(argv[i], "--pid") && i + 1 < argc) first_pid = atoi(argv[++i]);
+     else if (!strcmp(argv[i], "--panel-port") && i + 1 < argc) hostlink::g_port = atoi(argv[++i]);
++    else if (!strcmp(argv[i], "--panel-scale") && i + 1 < argc) {
++      const char* scale = argv[++i];
++      if (strlen(scale) != 1 || *scale < '1' || *scale > '3') usage();
++      iokit::g_panel_scale = static_cast<uint32_t>(*scale - '0');
++      if (iokit::g_panel_scale != iokit::kNativePanelScale) path::set_mobilegestalt_variant(iokit::g_panel_scale);
++    }
+     else if (!strcmp(argv[i], "--battery-socket") && i + 1 < argc) battery_socket = argv[++i];
+     else if (!strcmp(argv[i], "--refresh") && i + 1 < argc) {
+       // The panel's refresh rate. The framebuffer here reports no timing, so Core Animation
+diff --git a/kernel/path.cpp b/kernel/path.cpp
+index 3c8f1c5..9daf398 100644
+--- a/kernel/path.cpp
++++ b/kernel/path.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "path.h"
+ 
++#include <cstdio>
+ #include <cstdlib>
+ 
+ #include <cstring>
+@@ -65,6 +66,27 @@ void set_shm_parent(const char* dir) {
+ }
+ 
+ const char* shm_dir() { return g_shm; }
++
++namespace {
++constexpr char kGestaltCacheDir[] = "/containers/Shared/SystemGroup/";
++constexpr char kGestaltCacheName[] = "/com.apple.MobileGestalt.plist";
++char g_gestalt_variant[64];
++
++bool redirect_gestalt_cache(char* out, size_t* olen) {
++  if (!g_gestalt_variant[0] || !strstr(out, kGestaltCacheDir)) return true;
++  const size_t name = sizeof kGestaltCacheName - 1;
++  if (*olen < name || strcmp(out + *olen - name, kGestaltCacheName) != 0) return true;
++  const size_t variant = strlen(g_gestalt_variant);
++  if (*olen - name + variant + 1 > kMax) return false;
++  memcpy(out + *olen - name, g_gestalt_variant, variant + 1);
++  *olen = *olen - name + variant;
++  return true;
++}
++}  // namespace
++
++void set_mobilegestalt_variant(unsigned panel_scale) {
++  snprintf(g_gestalt_variant, sizeof g_gestalt_variant, "/com.apple.MobileGestalt.scale%u.plist", panel_scale);
++}
+ const char* cwd() { return g_cwd; }
+ 
+ int chdir(const char* guest) {
+@@ -132,7 +154,11 @@ int resolve(const char* guest, bool follow_last, char* host_out, char* guest_out
+     memcpy(host_out, out, olen + 1);
+     return 0;
+   }
+-  if (!to_host(out, host_out)) return darwin::ENAMETOOLONG_;
++  char host_guest[kMax];
++  size_t host_len = olen;
++  memcpy(host_guest, out, olen + 1);
++  if (!redirect_gestalt_cache(host_guest, &host_len)) return darwin::ENAMETOOLONG_;
++  if (!to_host(host_guest, host_out)) return darwin::ENAMETOOLONG_;
+   ILOG(kPath, "path %s -> %s", guest, host_out);
+   return 0;
+ }
+diff --git a/kernel/path.h b/kernel/path.h
+index f41061a..f5bc6f6 100644
+--- a/kernel/path.h
++++ b/kernel/path.h
+@@ -28,6 +28,10 @@ int chdir(const char* guest);
+ // follow_last: resolve a symbolic link in the last component. Returns 0 or a Darwin
+ // errno (ELOOP, ENAMETOOLONG). A missing component is not an error here: the host call
+ // on the result reports it.
++// MobileGestalt's answer cache holds main-screen-scale and the sizes derived from it. A
++// panel scale other than the one the Data was first booted at keeps its own copy beside it.
++void set_mobilegestalt_variant(unsigned panel_scale);
++
+ int resolve(const char* guest, bool follow_last, char* host_out, char* guest_out = nullptr,
+             const char* base_guest = nullptr);
+ 

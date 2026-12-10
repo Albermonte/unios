@@ -1,0 +1,553 @@
+evidence,symbol_or_literal,translation_unit,iDroid_source_locations
+device or proc literal,/dev/,bsd.cpp,kernel/bsd.cpp:79
+device or proc literal,/dev/,darwin.cpp,kernel/darwin.cpp:139
+device or proc literal,/dev/,path.cpp,kernel/path.cpp:129
+device or proc literal,/dev/disk0s1s2,bsd_fs.cpp,kernel/bsd_fs.cpp:61
+device or proc literal,/dev/disk0s1s3,bsd_fs.cpp,kernel/bsd_fs.cpp:62
+device or proc literal,/dev/disk2s1,bsd_fs.cpp,kernel/bsd_fs.cpp:63
+device or proc literal,/dev/idroid-audio,hostlink.h,kernel/hostlink.h:75
+device or proc literal,/proc/%d/fd/%d,bsd_misc.cpp,kernel/bsd_misc.cpp:122
+device or proc literal,/proc/%d/maps,memobj.cpp,kernel/memobj.cpp:185
+device or proc literal,/proc/%d/stat,proc.cpp,kernel/proc.cpp:756
+device or proc literal,/proc/%u/stat,shm.cpp,kernel/shm.cpp:74
+device or proc literal,/proc/self/fd/%d,bsd.cpp,kernel/bsd.cpp:105 kernel/bsd.cpp:64 kernel/bsd.cpp:969
+device or proc literal,/proc/self/fd/%d,bsd_fs.cpp,kernel/bsd_fs.cpp:106 kernel/bsd_fs.cpp:475
+device or proc literal,/proc/self/fd/%d,darwin.cpp,kernel/darwin.cpp:183
+device or proc literal,/proc/self/fd/2,log.cpp,kernel/log.cpp:45
+device or proc literal,/proc/self/maps,memobj.cpp,kernel/memobj.cpp:319
+device or proc literal,/proc/self/maps,mig.cpp,kernel/mig.cpp:524
+device or proc literal,/proc/self/task,signals.cpp,kernel/signals.cpp:518
+external C call,__aarch64_cas1_acq_rel,threads.cpp,kernel/threads.cpp:166 kernel/threads.cpp:187 kernel/threads.cpp:397
+external C call,__aarch64_cas4_acq,kevent.cpp,kernel/lock.h:22
+external C call,__aarch64_cas4_acq,shm.cpp,kernel/shm.cpp:120 kernel/shm.cpp:94
+external C call,__aarch64_cas4_acq,threads.cpp,kernel/lock.h:22 kernel/threads.cpp:548
+external C call,__aarch64_cas4_acq_rel,bsd.cpp,kernel/bsd.cpp:782
+external C call,__aarch64_cas4_acq_rel,bsd_fs.cpp,kernel/bsd_fs.cpp:906
+external C call,__aarch64_cas4_acq_rel,signals.cpp,kernel/signals.cpp:179 kernel/signals.cpp:197
+external C call,__aarch64_cas4_relax,shm.cpp,kernel/shm.cpp:114
+external C call,__aarch64_cas8_acq_rel,bsd.cpp,kernel/bsd.cpp:466
+external C call,__aarch64_cas8_acq_rel,iokit.cpp,kernel/iokit.cpp:42
+external C call,__aarch64_cas8_acq_rel,signals.cpp,kernel/signals.cpp:103 kernel/signals.cpp:61
+external C call,__aarch64_ldadd4_acq_rel,bsd.cpp,kernel/bsd.cpp:792
+external C call,__aarch64_ldadd4_acq_rel,bsd_fs.cpp,kernel/bsd_fs.cpp:898
+external C call,__aarch64_ldadd4_acq_rel,bsd_misc.cpp,kernel/bsd_misc.cpp:264
+external C call,__aarch64_ldadd4_acq_rel,gpu.cpp,kernel/gpu.cpp:498
+external C call,__aarch64_ldadd4_acq_rel,iosurface.cpp,kernel/iosurface.cpp:292
+external C call,__aarch64_ldadd4_acq_rel,ipc.cpp,kernel/ipc.cpp:1218
+external C call,__aarch64_ldadd4_acq_rel,kevent.cpp,kernel/kevent.cpp:1003 kernel/kevent.cpp:1210 kernel/kevent.cpp:581 kernel/kevent.cpp:867
+external C call,__aarch64_ldadd4_acq_rel,memobj.cpp,kernel/memobj.cpp:234 kernel/memobj.cpp:445
+external C call,__aarch64_ldadd4_acq_rel,signals.cpp,kernel/signals.cpp:175 kernel/signals.cpp:187 kernel/signals.cpp:642
+external C call,__aarch64_ldadd4_acq_rel,threads.cpp,kernel/lock.h:17 kernel/threads.cpp:358 kernel/threads.cpp:519 kernel/threads.cpp:531 kernel/threads.cpp:538 kernel/threads.cpp:562
+external C call,__aarch64_ldadd4_rel,ipc.cpp,kernel/ipc.cpp:261 kernel/ipc.cpp:360 kernel/ipc.cpp:368 kernel/ipc.cpp:429 kernel/ipc.cpp:430 kernel/ipc.cpp:663
+external C call,__aarch64_ldadd4_rel,kevent.cpp,kernel/kevent.cpp:1091 kernel/kevent.cpp:270 kernel/kevent.cpp:530 kernel/kevent.cpp:863
+external C call,__aarch64_ldadd4_rel,proc.cpp,kernel/proc.cpp:793 kernel/proc.cpp:795
+external C call,__aarch64_ldadd4_rel,shm.cpp,kernel/shm.cpp:140
+external C call,__aarch64_ldadd4_relax,ipc.cpp,kernel/ipc.cpp:1125 kernel/ipc.cpp:1138 kernel/ipc.cpp:1143 kernel/ipc.cpp:1262
+external C call,__aarch64_ldadd4_relax,kevent.cpp,kernel/kevent.cpp:1402 kernel/kevent.cpp:1414 kernel/lock.h:17
+external C call,__aarch64_ldadd4_relax,memobj.cpp,kernel/memobj.cpp:101 kernel/memobj.cpp:420 kernel/memobj.cpp:463 kernel/memobj.cpp:78 kernel/memobj.cpp:79 kernel/memobj.cpp:99
+external C call,__aarch64_ldadd8_acq_rel,bsd_misc.cpp,kernel/bsd_misc.cpp:314
+external C call,__aarch64_ldadd8_acq_rel,iosurface.cpp,kernel/iosurface.cpp:206
+external C call,__aarch64_ldadd8_acq_rel,mach.cpp,kernel/mach.cpp:284
+external C call,__aarch64_swp1_acq,memobj.cpp,kernel/memobj.cpp:363 kernel/memobj.cpp:378 kernel/memobj.cpp:394 kernel/memobj.cpp:416 kernel/memobj.cpp:449 kernel/memobj.cpp:482 kernel/memobj.cpp:485 kernel/memobj.cpp:491 kernel/memobj.cpp:548 kernel/memobj.cpp:577 kernel/memobj.cpp:621 kernel/memobj.cpp:749 kernel/memobj.cpp:755 kernel/memobj.cpp:806 kernel/memobj.cpp:823
+external C call,__aarch64_swp1_acq,vm.cpp,kernel/vm.cpp:197 kernel/vm.cpp:208 kernel/vm.cpp:217 kernel/vm.cpp:278 kernel/vm.cpp:304 kernel/vm.cpp:311 kernel/vm.cpp:316
+external C call,__aarch64_swp1_acq_rel,hostlink.cpp,kernel/hostlink.cpp:396 kernel/hostlink.cpp:420
+external C call,__aarch64_swp1_acq_rel,iokit.cpp,kernel/iokit.cpp:907
+external C call,__aarch64_swp4_acq,bsd.cpp,kernel/bsd.cpp:539 kernel/bsd.cpp:668 kernel/bsd.cpp:714 kernel/bsd.cpp:798 kernel/bsd.cpp:848 kernel/bsd.cpp:852
+external C call,__aarch64_swp4_acq,kevent.cpp,kernel/lock.h:25 kernel/lock.h:31
+external C call,__aarch64_swp4_acq,signals.cpp,kernel/signals.cpp:272 kernel/signals.cpp:61 kernel/signals.cpp:80
+external C call,__aarch64_swp4_acq,threads.cpp,kernel/lock.h:25 kernel/lock.h:31
+external C call,__aarch64_swp4_acq_rel,signals.cpp,kernel/signals.cpp:157
+external C call,__aarch64_swp4_rel,kevent.cpp,kernel/kevent.cpp:160 kernel/kevent.cpp:173 kernel/kevent.cpp:734
+external C call,__aarch64_swp4_rel,shm.cpp,kernel/shm.cpp:131 kernel/shm.cpp:193 kernel/shm.cpp:230
+external C call,__aarch64_swp4_rel,threads.cpp,kernel/threads.cpp:259 kernel/threads.cpp:280 kernel/threads.cpp:372 kernel/threads.cpp:401 kernel/threads.cpp:506 kernel/threads.cpp:508 kernel/threads.cpp:517 kernel/trap.h:28
+external C call,__clear_cache,loader.cpp,kernel/loader.cpp:292 kernel/loader.cpp:539 kernel/loader.cpp:619
+external C call,__clear_cache,vm.cpp,kernel/vm.cpp:359
+external C call,__cmsg_nxthdr,gpu.cpp,kernel/gpu.cpp:221
+external C call,__cxa_atexit,codesign.cpp,kernel/codesign.cpp:238
+external C call,__cxa_atexit,gpu.cpp,kernel/gpu.cpp:574 kernel/gpu.cpp:797
+external C call,__cxa_atexit,iokit.cpp,kernel/iokit.cpp:782
+external C call,__cxa_atexit,iosurface.cpp,kernel/iosurface.cpp:494
+external C call,__cxa_atexit,vm.cpp,kernel/vm.cpp:426
+external C call,__cxa_guard_acquire,commpage.cpp,kernel/commpage.cpp:116
+external C call,__cxa_guard_acquire,gpu.cpp,kernel/gpu.cpp:574
+external C call,__cxa_guard_acquire,shm.cpp,kernel/shm.cpp:102
+external C call,__cxa_guard_release,commpage.cpp,kernel/commpage.cpp:116
+external C call,__cxa_guard_release,gpu.cpp,kernel/gpu.cpp:574
+external C call,__cxa_guard_release,shm.cpp,kernel/shm.cpp:102
+external C call,__cxa_thread_atexit,iosurface.cpp,kernel/iosurface.cpp:93
+external C call,__cxa_thread_atexit,mig.cpp,kernel/mig.cpp:601
+external C call,__errno,bsd.cpp,kernel/bsd.cpp:1044 kernel/bsd.cpp:1263 kernel/bsd.cpp:1349 kernel/bsd.cpp:152 kernel/bsd.cpp:167 kernel/bsd.cpp:212 kernel/bsd.cpp:316 kernel/bsd.cpp:326 kernel/bsd.cpp:363 kernel/bsd.cpp:439 kernel/bsd.cpp:58 kernel/bsd.cpp:851 kernel/bsd.cpp:864 kernel/bsd.cpp:882 kernel/bsd.cpp:896 kernel/bsd.cpp:905 kernel/bsd.cpp:918 kernel/bsd.cpp:962
+external C call,__errno,bsd_fs.cpp,kernel/bsd_fs.cpp:1006 kernel/bsd_fs.cpp:166 kernel/bsd_fs.cpp:177 kernel/bsd_fs.cpp:194 kernel/bsd_fs.cpp:200 kernel/bsd_fs.cpp:209 kernel/bsd_fs.cpp:264 kernel/bsd_fs.cpp:45 kernel/bsd_fs.cpp:608 kernel/bsd_fs.cpp:674 kernel/bsd_fs.cpp:717 kernel/bsd_fs.cpp:748 kernel/bsd_fs.cpp:784 kernel/bsd_fs.cpp:981 kernel/bsd_fs.cpp:994
+external C call,__errno,bsd_misc.cpp,kernel/bsd_misc.cpp:90 kernel/log.h:33
+external C call,__errno,darwin.cpp,kernel/darwin.cpp:118 kernel/darwin.cpp:155 kernel/darwin.cpp:165
+external C call,__errno,gpu.cpp,kernel/gpu.cpp:208 kernel/gpu.cpp:219 kernel/gpu.cpp:246 kernel/gpu.cpp:405 kernel/gpu.cpp:418 kernel/gpu.cpp:439 kernel/gpu.cpp:623
+external C call,__errno,hostlink.cpp,kernel/hostlink.cpp:246 kernel/hostlink.cpp:254 kernel/hostlink.cpp:286 kernel/hostlink.cpp:314 kernel/hostlink.cpp:325 kernel/hostlink.cpp:332 kernel/hostlink.cpp:348 kernel/hostlink.cpp:389 kernel/hostlink.cpp:56 kernel/hostlink.cpp:73
+external C call,__errno,iokit.cpp,kernel/iokit.cpp:967
+external C call,__errno,iosurface.cpp,kernel/iosurface.cpp:185
+external C call,__errno,kevent.cpp,kernel/lock.h:30
+external C call,__errno,loader.cpp,kernel/loader.cpp:102 kernel/loader.cpp:158 kernel/loader.cpp:199 kernel/loader.cpp:315 kernel/loader.cpp:440 kernel/loader.cpp:503 kernel/loader.cpp:510 kernel/loader.cpp:643 kernel/loader.cpp:666 kernel/loader.cpp:83
+external C call,__errno,memobj.cpp,kernel/memobj.cpp:160 kernel/memobj.cpp:189 kernel/memobj.cpp:268
+external C call,__errno,path.cpp,kernel/path.cpp:72
+external C call,__errno,proc.cpp,kernel/proc.cpp:358 kernel/proc.cpp:559 kernel/proc.cpp:595 kernel/proc.cpp:693 kernel/proc.cpp:750
+external C call,__errno,shm.cpp,kernel/shm.cpp:120 kernel/shm.cpp:152
+external C call,__errno,signals.cpp,kernel/signals.cpp:134 kernel/signals.cpp:182 kernel/signals.cpp:515 kernel/signals.cpp:692 kernel/signals.cpp:84
+external C call,__errno,threads.cpp,kernel/lock.h:30
+external C call,__errno,vm.cpp,kernel/vm.cpp:135
+external C call,_exit,bsd.cpp,kernel/bsd.cpp:1446 kernel/bsd.cpp:872
+external C call,_exit,log.cpp,kernel/log.cpp:90
+external C call,_exit,main.cpp,kernel/main.cpp:64
+external C call,_exit,proc.cpp,kernel/proc.cpp:248
+external C call,_exit,trap.cpp,kernel/trap.cpp:118
+external C call,accept4,hostlink.cpp,kernel/hostlink.cpp:252 kernel/hostlink.cpp:335
+external C call,access,bsd.cpp,kernel/bsd.cpp:1019 kernel/bsd.cpp:1044 kernel/bsd.cpp:145
+external C call,access,proc.cpp,kernel/proc.cpp:358 kernel/proc.cpp:595
+external C call,atoi,main.cpp,kernel/main.cpp:110 kernel/main.cpp:111 kernel/main.cpp:116 kernel/main.cpp:93
+external C call,atoi,memobj.cpp,kernel/memobj.cpp:203 kernel/memobj.cpp:211 kernel/memobj.cpp:434
+external C call,atoi,signals.cpp,kernel/signals.cpp:525
+external C call,bind,hostlink.cpp,kernel/hostlink.cpp:244 kernel/hostlink.cpp:285
+external C call,calloc,proc.cpp,kernel/proc.cpp:137 kernel/proc.cpp:225 kernel/proc.cpp:226
+external C call,chmod,darwin.cpp,kernel/darwin.cpp:117
+external C call,clock_gettime,bsd.cpp,kernel/bsd.cpp:546
+external C call,clock_gettime,bsd_sysctl.cpp,kernel/bsd_sysctl.cpp:85
+external C call,clock_gettime,commpage.cpp,kernel/commpage.cpp:122
+external C call,clock_gettime,gpu.cpp,kernel/gpu.cpp:570 kernel/gpu.cpp:572
+external C call,clock_gettime,hostlink.cpp,kernel/hostlink.cpp:115
+external C call,clock_gettime,iokit.cpp,kernel/iokit.cpp:1053 kernel/iokit.cpp:852
+external C call,clock_gettime,ipc.cpp,kernel/ipc.cpp:1073 kernel/ipc.cpp:1135
+external C call,clock_gettime,kevent.cpp,kernel/kevent.cpp:1380 kernel/kevent.cpp:1420 kernel/kevent.cpp:520
+external C call,clock_gettime,mig.cpp,kernel/mig.cpp:634
+external C call,clock_gettime,threads.cpp,kernel/threads.cpp:545 kernel/threads.cpp:559
+external C call,clock_gettime,vm.cpp,kernel/vm.cpp:376
+external C call,close,bsd.cpp,kernel/bsd.cpp:943
+external C call,close,bsd_fs.cpp,kernel/bsd_fs.cpp:194 kernel/bsd_fs.cpp:219 kernel/bsd_fs.cpp:220 kernel/bsd_fs.cpp:692 kernel/bsd_fs.cpp:693 kernel/bsd_fs.cpp:874 kernel/bsd_fs.cpp:884 kernel/bsd_fs.cpp:893
+external C call,close,bsd_misc.cpp,kernel/bsd_misc.cpp:118
+external C call,close,codesign.cpp,kernel/codesign.cpp:112
+external C call,close,gpu.cpp,kernel/gpu.cpp:190 kernel/gpu.cpp:191 kernel/gpu.cpp:230 kernel/gpu.cpp:258 kernel/gpu.cpp:259 kernel/gpu.cpp:267 kernel/gpu.cpp:280 kernel/gpu.cpp:286 kernel/gpu.cpp:290 kernel/gpu.cpp:423 kernel/gpu.cpp:449 kernel/gpu.cpp:523 kernel/gpu.cpp:524 kernel/gpu.cpp:527 kernel/gpu.cpp:669 kernel/gpu.cpp:708 kernel/gpu.cpp:743 kernel/gpu.cpp:760 kernel/gpu.cpp:761 kernel/gpu.cpp:784 kernel/gpu.cpp:786
+external C call,close,hostlink.cpp,kernel/hostlink.cpp:232 kernel/hostlink.cpp:247 kernel/hostlink.cpp:259 kernel/hostlink.cpp:287 kernel/hostlink.cpp:300 kernel/hostlink.cpp:367 kernel/hostlink.cpp:368 kernel/hostlink.cpp:387 kernel/hostlink.cpp:388
+external C call,close,iokit.cpp,kernel/iokit.cpp:489
+external C call,close,iosurface.cpp,kernel/iosurface.cpp:186 kernel/iosurface.cpp:194
+external C call,close,kevent.cpp,kernel/kevent.cpp:1238 kernel/kevent.cpp:1259
+external C call,close,loader.cpp,kernel/loader.cpp:142 kernel/loader.cpp:513 kernel/loader.cpp:575 kernel/loader.cpp:621 kernel/loader.cpp:642 kernel/loader.cpp:643
+external C call,close,log.cpp,kernel/log.cpp:53
+external C call,close,memobj.cpp,kernel/memobj.cpp:215 kernel/memobj.cpp:269 kernel/memobj.cpp:357 kernel/memobj.cpp:595 kernel/memobj.cpp:638 kernel/memobj.cpp:647 kernel/memobj.cpp:737 kernel/memobj.cpp:756 kernel/memobj.cpp:765 kernel/memobj.cpp:801 kernel/memobj.cpp:817 kernel/memobj.cpp:897
+external C call,close,mig.cpp,kernel/mig.cpp:552
+external C call,close,proc.cpp,kernel/proc.cpp:508 kernel/proc.cpp:513 kernel/proc.cpp:523 kernel/proc.cpp:760
+external C call,close,shm.cpp,kernel/shm.cpp:160 kernel/shm.cpp:78
+external C call,close,signals.cpp,kernel/signals.cpp:534
+external C call,close,vm.cpp,kernel/vm.cpp:388 kernel/vm.cpp:406
+external C call,closedir,bsd_fs.cpp,kernel/bsd_fs.cpp:188 kernel/bsd_fs.cpp:415
+external C call,closedir,loader.cpp,kernel/loader.cpp:451
+external C call,closedir,main.cpp,kernel/main.cpp:149
+external C call,connect,gpu.cpp,kernel/gpu.cpp:189
+external C call,dup,bsd.cpp,kernel/bsd.cpp:955
+external C call,dup2,bsd.cpp,kernel/bsd.cpp:958
+external C call,dup2,proc.cpp,kernel/proc.cpp:507 kernel/proc.cpp:514
+external C call,dup3,log.cpp,kernel/log.cpp:52 kernel/log.cpp:57
+external C call,epoll_create1,kevent.cpp,kernel/kevent.cpp:484
+external C call,epoll_ctl,kevent.cpp,kernel/kevent.cpp:502 kernel/kevent.cpp:557
+external C call,epoll_wait,kevent.cpp,kernel/kevent.cpp:293
+external C call,eventfd,bsd_fs.cpp,kernel/bsd_fs.cpp:682
+external C call,eventfd,kevent.cpp,kernel/kevent.cpp:1269
+external C call,exit,main.cpp,kernel/main.cpp:161 kernel/main.cpp:41
+external C call,fallocate,bsd.cpp,kernel/bsd.cpp:1124
+external C call,fallocate,iosurface.cpp,kernel/iosurface.cpp:246
+external C call,fchmod,darwin.cpp,kernel/darwin.cpp:117
+external C call,fcntl,bsd.cpp,kernel/bsd.cpp:1076 kernel/bsd.cpp:1078 kernel/bsd.cpp:1085 kernel/bsd.cpp:260 kernel/bsd.cpp:261 kernel/bsd.cpp:263 kernel/bsd.cpp:266 kernel/bsd.cpp:319 kernel/bsd.cpp:326
+external C call,fcntl,bsd_fs.cpp,kernel/bsd_fs.cpp:662 kernel/bsd_fs.cpp:691
+external C call,fcntl,bsd_misc.cpp,kernel/bsd_misc.cpp:113 kernel/bsd_misc.cpp:89
+external C call,fcntl,hostlink.cpp,kernel/hostlink.cpp:378 kernel/hostlink.cpp:379
+external C call,fcntl,kevent.cpp,kernel/kevent.cpp:628
+external C call,fcntl,proc.cpp,kernel/proc.cpp:239 kernel/proc.cpp:515
+external C call,fgetxattr,bsd_fs.cpp,kernel/bsd_fs.cpp:976
+external C call,fgetxattr,darwin.cpp,kernel/darwin.cpp:172 kernel/darwin.cpp:217 kernel/darwin.cpp:228
+external C call,flock,bsd_fs.cpp,kernel/bsd_fs.cpp:810
+external C call,fork,proc.cpp,kernel/proc.cpp:454 kernel/proc.cpp:557
+external C call,free,codesign.cpp,kernel/codesign.cpp:105 kernel/codesign.cpp:110 kernel/codesign.cpp:123 kernel/codesign.cpp:124
+external C call,free,proc.cpp,kernel/proc.cpp:462 kernel/proc.cpp:463 kernel/proc.cpp:464 kernel/proc.cpp:465
+external C call,fremovexattr,bsd_fs.cpp,kernel/bsd_fs.cpp:1001
+external C call,fremovexattr,darwin.cpp,kernel/darwin.cpp:124 kernel/darwin.cpp:157 kernel/darwin.cpp:198
+external C call,fsetxattr,bsd.cpp,kernel/bsd.cpp:1348
+external C call,fsetxattr,bsd_fs.cpp,kernel/bsd_fs.cpp:989
+external C call,fsetxattr,darwin.cpp,kernel/darwin.cpp:121 kernel/darwin.cpp:162 kernel/darwin.cpp:203
+external C call,fstat,bsd.cpp,kernel/bsd.cpp:109 kernel/bsd.cpp:218 kernel/bsd.cpp:290 kernel/bsd.cpp:962
+external C call,fstat,bsd_fs.cpp,kernel/bsd_fs.cpp:263 kernel/bsd_fs.cpp:607
+external C call,fstat,darwin.cpp,kernel/darwin.cpp:112 kernel/darwin.cpp:154
+external C call,fstat,loader.cpp,kernel/loader.cpp:140 kernel/loader.cpp:550
+external C call,fstat,log.cpp,kernel/log.cpp:48 kernel/log.cpp:62 kernel/log.cpp:63
+external C call,fstat,memobj.cpp,kernel/memobj.cpp:795
+external C call,fsync,bsd.cpp,kernel/bsd.cpp:1105
+external C call,ftruncate,bsd_fs.cpp,kernel/bsd_fs.cpp:657 kernel/bsd_fs.cpp:881
+external C call,ftruncate,iosurface.cpp,kernel/iosurface.cpp:184
+external C call,ftruncate,memobj.cpp,kernel/memobj.cpp:267 kernel/memobj.cpp:796
+external C call,ftruncate,shm.cpp,kernel/shm.cpp:157
+external C call,ftruncate,vm.cpp,kernel/vm.cpp:387
+external C call,futimes,bsd_fs.cpp,kernel/bsd_fs.cpp:641
+external C call,fwrite,main.cpp,kernel/main.cpp:36
+external C call,getauxval,commpage.cpp,kernel/commpage.cpp:38
+external C call,getenv,ipc.cpp,kernel/ipc.cpp:531
+external C call,getpid,bsd_fs.cpp,kernel/bsd_fs.cpp:877
+external C call,getpid,bsd_misc.cpp,kernel/bsd_misc.cpp:112 kernel/bsd_misc.cpp:264 kernel/bsd_misc.cpp:95
+external C call,getpid,gpu.cpp,kernel/gpu.cpp:118 kernel/gpu.cpp:625 kernel/gpu.cpp:707 kernel/gpu.cpp:710 kernel/gpu.cpp:742 kernel/gpu.cpp:745 kernel/gpu.cpp:760
+external C call,getpid,iokit.cpp,kernel/iokit.cpp:941 kernel/iokit.cpp:957 kernel/iokit.cpp:973
+external C call,getpid,memobj.cpp,kernel/memobj.cpp:251 kernel/memobj.cpp:282
+external C call,getpid,proc.cpp,kernel/proc.cpp:192 kernel/proc.cpp:475 kernel/proc.cpp:573
+external C call,getpid,signals.cpp,kernel/signals.cpp:182 kernel/signals.cpp:84
+external C call,getpid,threads.cpp,kernel/threads.cpp:452
+external C call,getrandom,bsd.cpp,kernel/bsd.cpp:1218
+external C call,getrandom,loader.cpp,kernel/loader.cpp:671
+external C call,getrlimit,bsd.cpp,kernel/bsd.cpp:1263
+external C call,gettid,bsd.cpp,kernel/bsd.cpp:1217
+external C call,gettid,kevent.cpp,kernel/lock.h:22 kernel/lock.h:32
+external C call,gettid,proc.cpp,kernel/proc.cpp:265 kernel/proc.cpp:583
+external C call,gettid,shm.cpp,kernel/shm.cpp:88
+external C call,gettid,signals.cpp,kernel/signals.cpp:260 kernel/signals.cpp:295 kernel/signals.cpp:440 kernel/signals.cpp:516
+external C call,gettid,threads.cpp,kernel/lock.h:22 kernel/lock.h:32 kernel/threads.cpp:452
+external C call,gettimeofday,bsd.cpp,kernel/bsd.cpp:1221
+external C call,getxattr,bsd_fs.cpp,kernel/bsd_fs.cpp:979
+external C call,getxattr,darwin.cpp,kernel/darwin.cpp:173 kernel/darwin.cpp:218 kernel/darwin.cpp:229
+external C call,ioctl,bsd.cpp,kernel/bsd.cpp:1065
+external C call,ioctl,bsd_fs.cpp,kernel/bsd_fs.cpp:199
+external C call,ioctl,kevent.cpp,kernel/kevent.cpp:727
+external C call,isatty,bsd.cpp,kernel/bsd.cpp:1063
+external C call,kill,gpu.cpp,kernel/gpu.cpp:623
+external C call,kill,proc.cpp,kernel/proc.cpp:750
+external C call,lgetxattr,bsd_fs.cpp,kernel/bsd_fs.cpp:231 kernel/bsd_fs.cpp:979
+external C call,lgetxattr,darwin.cpp,kernel/darwin.cpp:174 kernel/darwin.cpp:218 kernel/darwin.cpp:229
+external C call,link,bsd_fs.cpp,kernel/bsd_fs.cpp:574
+external C call,listen,hostlink.cpp,kernel/hostlink.cpp:244 kernel/hostlink.cpp:285
+external C call,llistxattr,bsd_fs.cpp,kernel/bsd_fs.cpp:228
+external C call,lremovexattr,darwin.cpp,kernel/darwin.cpp:159 kernel/darwin.cpp:200
+external C call,lseek,bsd.cpp,kernel/bsd.cpp:361 kernel/bsd.cpp:364 kernel/bsd.cpp:395 kernel/bsd.cpp:944
+external C call,lseek,bsd_fs.cpp,kernel/bsd_fs.cpp:933 kernel/bsd_fs.cpp:965
+external C call,lsetxattr,bsd_fs.cpp,kernel/bsd_fs.cpp:232
+external C call,lsetxattr,darwin.cpp,kernel/darwin.cpp:164 kernel/darwin.cpp:205
+external C call,lstat,bsd.cpp,kernel/bsd.cpp:164
+external C call,lstat,bsd_fs.cpp,kernel/bsd_fs.cpp:166 kernel/bsd_fs.cpp:263 kernel/bsd_fs.cpp:532 kernel/bsd_fs.cpp:607
+external C call,lstat,darwin.cpp,kernel/darwin.cpp:112 kernel/darwin.cpp:154
+external C call,lstat,path.cpp,kernel/path.cpp:113
+external C call,madvise,bsd.cpp,kernel/bsd.cpp:1181 kernel/bsd.cpp:1196
+external C call,madvise,shm.cpp,kernel/shm.cpp:212 kernel/shm.cpp:224
+external C call,malloc,codesign.cpp,kernel/codesign.cpp:70 kernel/codesign.cpp:76 kernel/codesign.cpp:95 kernel/codesign.cpp:99
+external C call,memchr,iokit.cpp,kernel/iokit.cpp:316 kernel/iokit.cpp:330 kernel/iokit.cpp:381 kernel/iokit.cpp:513 kernel/iokit.cpp:519 kernel/iokit.cpp:535 kernel/iokit.cpp:560
+external C call,memchr,signals.cpp,kernel/signals.cpp:345
+external C call,memcmp,bsd_sysctl.cpp,kernel/bsd_sysctl.cpp:164 kernel/bsd_sysctl.cpp:220
+external C call,memcmp,iokit.cpp,kernel/iokit.cpp:103 kernel/iokit.cpp:1308 kernel/iokit.cpp:1357 kernel/iokit.cpp:1428 kernel/iokit.cpp:335 kernel/iokit.cpp:336 kernel/iokit.cpp:498 kernel/iokit.cpp:512 kernel/iokit.cpp:516 kernel/iokit.cpp:522 kernel/iokit.cpp:528 kernel/iokit.cpp:547 kernel/iokit.cpp:567 kernel/iokit.cpp:642 kernel/iokit.cpp:76 kernel/iokit.cpp:79 kernel/iokit.cpp:95
+external C call,memcpy,bsd.cpp,kernel/bsd.cpp:1462 kernel/bsd.cpp:384 kernel/bsd.cpp:890 kernel/bsd.cpp:932
+external C call,memcpy,bsd_fs.cpp,kernel/bsd_fs.cpp:147 kernel/bsd_fs.cpp:45 kernel/bsd_fs.cpp:770 kernel/bsd_fs.cpp:960
+external C call,memcpy,bsd_misc.cpp,kernel/bsd_misc.cpp:151 kernel/bsd_misc.cpp:156 kernel/bsd_misc.cpp:172
+external C call,memcpy,bsd_proc.cpp,kernel/bsd_proc.cpp:108
+external C call,memcpy,bsd_sysctl.cpp,kernel/bsd_sysctl.cpp:200 kernel/bsd_sysctl.cpp:230 kernel/bsd_sysctl.cpp:256 kernel/bsd_sysctl.cpp:276 kernel/bsd_sysctl.cpp:285 kernel/bsd_sysctl.cpp:316 kernel/bsd_sysctl.cpp:321
+external C call,memcpy,codesign.cpp,kernel/codesign.cpp:100 kernel/codesign.cpp:145 kernel/codesign.cpp:178 kernel/codesign.cpp:96
+external C call,memcpy,gpu.cpp,kernel/gpu.cpp:187 kernel/gpu.cpp:424 kernel/gpu.cpp:428 kernel/gpu.cpp:797
+external C call,memcpy,hostlink.cpp,kernel/hostlink.cpp:125 kernel/hostlink.cpp:427
+external C call,memcpy,iokit.cpp,kernel/iokit.cpp:1027 kernel/iokit.cpp:1030 kernel/iokit.cpp:1100 kernel/iokit.cpp:1105 kernel/iokit.cpp:1112 kernel/iokit.cpp:1123 kernel/iokit.cpp:1294 kernel/iokit.cpp:1344 kernel/iokit.cpp:1405 kernel/iokit.cpp:1478 kernel/iokit.cpp:1482 kernel/iokit.cpp:1534 kernel/iokit.cpp:1565 kernel/iokit.cpp:1759 kernel/iokit.cpp:1858 kernel/iokit.cpp:209 kernel/iokit.cpp:297 kernel/iokit.cpp:400 kernel/iokit.cpp:421 kernel/iokit.cpp:501 kernel/iokit.cpp:508 kernel/iokit.cpp:578 kernel/iokit.cpp:583 kernel/iokit.cpp:655 kernel/iokit.cpp:66 kernel/iokit.cpp:679 kernel/iokit.cpp:706 kernel/iokit.cpp:953 kernel/mig.h:48
+external C call,memcpy,iosurface.cpp,kernel/iosurface.cpp:186 kernel/iosurface.cpp:494 kernel/iosurface.cpp:96
+external C call,memcpy,ipc.cpp,kernel/ipc.cpp:1006 kernel/ipc.cpp:1013 kernel/ipc.cpp:1017 kernel/ipc.cpp:1026 kernel/ipc.cpp:1239 kernel/ipc.cpp:1855 kernel/ipc.cpp:382 kernel/ipc.cpp:660 kernel/ipc.cpp:801 kernel/ipc.cpp:868 kernel/ipc.cpp:909 kernel/ipc.cpp:995
+external C call,memcpy,kevent.cpp,kernel/kevent.cpp:1160 kernel/kevent.cpp:1163 kernel/kevent.cpp:1202 kernel/kevent.cpp:1446
+external C call,memcpy,loader.cpp,kernel/loader.cpp:212 kernel/loader.cpp:307 kernel/loader.cpp:371 kernel/loader.cpp:666 kernel/loader.cpp:698 kernel/loader.cpp:714
+external C call,memcpy,main.cpp,kernel/main.cpp:167
+external C call,memcpy,memobj.cpp,kernel/memobj.cpp:850
+external C call,memcpy,mig.cpp,kernel/mig.cpp:141 kernel/mig.cpp:181 kernel/mig.cpp:192 kernel/mig.cpp:278 kernel/mig.cpp:330 kernel/mig.cpp:686 kernel/mig.h:34
+external C call,memcpy,path.cpp,kernel/path.cpp:122 kernel/path.cpp:127 kernel/path.cpp:130 kernel/path.cpp:24 kernel/path.cpp:39 kernel/path.cpp:40 kernel/path.cpp:52 kernel/path.cpp:85 kernel/path.cpp:92
+external C call,memcpy,proc.cpp,kernel/proc.cpp:127
+external C call,memcpy,vm.cpp,kernel/vm.cpp:184 kernel/vm.cpp:346 kernel/vm.cpp:351 kernel/vm.cpp:352
+external C call,memmem,codesign.cpp,kernel/codesign.cpp:161 kernel/codesign.cpp:175
+external C call,memmove,bsd_misc.cpp,kernel/bsd_misc.cpp:165
+external C call,memmove,gpu.cpp,kernel/gpu.cpp:276 kernel/gpu.cpp:797
+external C call,memmove,hostlink.cpp,kernel/hostlink.cpp:312 kernel/hostlink.cpp:427
+external C call,memmove,iokit.cpp,kernel/iokit.cpp:1123 kernel/iokit.cpp:1393 kernel/iokit.cpp:1478 kernel/iokit.cpp:1482 kernel/iokit.cpp:324 kernel/iokit.cpp:326 kernel/iokit.cpp:328 kernel/iokit.cpp:331 kernel/iokit.cpp:400 kernel/iokit.cpp:513 kernel/iokit.cpp:535 kernel/iokit.cpp:540 kernel/iokit.cpp:556 kernel/iokit.cpp:563 kernel/iokit.cpp:578 kernel/iokit.cpp:581 kernel/iokit.cpp:66 kernel/iokit.cpp:687 kernel/iokit.cpp:724 kernel/iokit.cpp:835 kernel/iokit.cpp:93 kernel/mig.h:48
+external C call,memmove,iosurface.cpp,kernel/iosurface.cpp:209
+external C call,memmove,kevent.cpp,kernel/kevent.cpp:766
+external C call,memmove,memobj.cpp,kernel/memobj.cpp:654
+external C call,memmove,mig.cpp,kernel/mig.h:34
+external C call,memmove,path.cpp,kernel/path.cpp:121
+external C call,memset,bsd.cpp,kernel/bsd.cpp:1183 kernel/bsd.cpp:1184 kernel/bsd.cpp:1187 kernel/bsd.cpp:1473
+external C call,memset,bsd_fs.cpp,kernel/bsd_fs.cpp:728 kernel/bsd_fs.cpp:786 kernel/bsd_fs.cpp:80 kernel/bsd_fs.cpp:957
+external C call,memset,bsd_misc.cpp,kernel/bsd_misc.cpp:340
+external C call,memset,bsd_proc.cpp,kernel/bsd_proc.cpp:157
+external C call,memset,codesign.cpp,kernel/codesign.cpp:125
+external C call,memset,gpu.cpp,kernel/gpu.cpp:209 kernel/gpu.cpp:417 kernel/gpu.cpp:424 kernel/gpu.cpp:428 kernel/gpu.cpp:574
+external C call,memset,hostlink.cpp,kernel/hostlink.cpp:125 kernel/hostlink.cpp:293
+external C call,memset,iokit.cpp,kernel/iokit.cpp:1078 kernel/iokit.cpp:1177 kernel/iokit.cpp:1294
+external C call,memset,iosurface.cpp,kernel/iosurface.cpp:123 kernel/iosurface.cpp:308 kernel/iosurface.cpp:494
+external C call,memset,ipc.cpp,kernel/ipc.cpp:1285
+external C call,memset,kevent.cpp,kernel/kevent.cpp:371
+external C call,memset,loader.cpp,kernel/loader.cpp:599
+external C call,memset,memobj.cpp,kernel/memobj.cpp:177 kernel/memobj.cpp:537
+external C call,memset,mig.cpp,kernel/mig.cpp:207 kernel/mig.cpp:215 kernel/mig.h:34
+external C call,memset,proc.cpp,kernel/proc.cpp:486
+external C call,memset,shm.cpp,kernel/shm.cpp:203 kernel/shm.cpp:211 kernel/shm.cpp:213 kernel/shm.cpp:214
+external C call,mincore,bsd.cpp,kernel/bsd.cpp:1165
+external C call,mkdir,bsd_fs.cpp,kernel/bsd_fs.cpp:177 kernel/bsd_fs.cpp:512 kernel/bsd_fs.cpp:848 kernel/bsd_fs.cpp:864
+external C call,mkdir,iosurface.cpp,kernel/iosurface.cpp:181
+external C call,mkdir,memobj.cpp,kernel/memobj.cpp:264
+external C call,mkfifo,bsd_fs.cpp,kernel/bsd_fs.cpp:815
+external C call,mmap,bsd.cpp,kernel/bsd.cpp:209
+external C call,mmap,bsd_fs.cpp,kernel/bsd_fs.cpp:895
+external C call,mmap,commpage.cpp,kernel/commpage.cpp:76
+external C call,mmap,gpu.cpp,kernel/gpu.cpp:359 kernel/gpu.cpp:402
+external C call,mmap,iosurface.cpp,kernel/iosurface.cpp:191
+external C call,mmap,loader.cpp,kernel/loader.cpp:100 kernel/loader.cpp:156 kernel/loader.cpp:258 kernel/loader.cpp:507 kernel/loader.cpp:596 kernel/loader.cpp:631 kernel/loader.cpp:664
+external C call,mmap,memobj.cpp,kernel/memobj.cpp:405 kernel/memobj.cpp:586 kernel/memobj.cpp:616 kernel/memobj.cpp:630 kernel/memobj.cpp:734 kernel/memobj.cpp:754 kernel/memobj.cpp:815 kernel/memobj.cpp:895 kernel/memobj.cpp:909
+external C call,mmap,shm.cpp,kernel/shm.cpp:158
+external C call,mmap,signals.cpp,kernel/signals.cpp:277
+external C call,mmap,vm.cpp,kernel/vm.cpp:131 kernel/vm.cpp:142 kernel/vm.cpp:158 kernel/vm.cpp:168 kernel/vm.cpp:278 kernel/vm.cpp:316 kernel/vm.cpp:349 kernel/vm.cpp:404
+external C call,mprotect,bsd.cpp,kernel/bsd.cpp:1149 kernel/bsd.cpp:222
+external C call,mprotect,commpage.cpp,kernel/commpage.cpp:125 kernel/commpage.cpp:126
+external C call,mprotect,loader.cpp,kernel/loader.cpp:173 kernel/loader.cpp:293 kernel/loader.cpp:627
+external C call,mprotect,memobj.cpp,kernel/memobj.cpp:128 kernel/memobj.cpp:384 kernel/memobj.cpp:408 kernel/memobj.cpp:422 kernel/memobj.cpp:458 kernel/memobj.cpp:477 kernel/memobj.cpp:514 kernel/memobj.cpp:527 kernel/memobj.cpp:911
+external C call,mprotect,vm.cpp,kernel/vm.cpp:331 kernel/vm.cpp:345 kernel/vm.cpp:347 kernel/vm.cpp:353 kernel/vm.cpp:398 kernel/vm.cpp:405
+external C call,mremap,vm.cpp,kernel/vm.cpp:354 kernel/vm.cpp:417
+external C call,msync,bsd.cpp,kernel/bsd.cpp:1202
+external C call,munmap,bsd_fs.cpp,kernel/bsd_fs.cpp:915
+external C call,munmap,loader.cpp,kernel/loader.cpp:285
+external C call,munmap,memobj.cpp,kernel/memobj.cpp:619 kernel/memobj.cpp:742
+external C call,munmap,signals.cpp,kernel/signals.cpp:253 kernel/signals.cpp:281 kernel/signals.cpp:283
+external C call,munmap,vm.cpp,kernel/vm.cpp:355
+external C call,nanosleep,bsd.cpp,kernel/bsd.cpp:1405
+external C call,nanosleep,mach.cpp,kernel/mach.cpp:240
+external C call,nanosleep,signals.cpp,kernel/signals.cpp:530
+external C call,open,bsd.cpp,kernel/bsd.cpp:150 kernel/bsd.cpp:155
+external C call,open,bsd_fs.cpp,kernel/bsd_fs.cpp:191 kernel/bsd_fs.cpp:193 kernel/bsd_fs.cpp:851 kernel/bsd_fs.cpp:873 kernel/bsd_fs.cpp:878 kernel/bsd_fs.cpp:886
+external C call,open,bsd_misc.cpp,kernel/bsd_misc.cpp:123 kernel/bsd_misc.cpp:124
+external C call,open,codesign.cpp,kernel/codesign.cpp:54
+external C call,open,gpu.cpp,kernel/gpu.cpp:416
+external C call,open,iokit.cpp,kernel/iokit.cpp:476
+external C call,open,iosurface.cpp,kernel/iosurface.cpp:183
+external C call,open,loader.cpp,kernel/loader.cpp:502 kernel/loader.cpp:547 kernel/loader.cpp:82
+external C call,open,log.cpp,kernel/log.cpp:50
+external C call,open,memobj.cpp,kernel/memobj.cpp:159 kernel/memobj.cpp:186 kernel/memobj.cpp:266 kernel/memobj.cpp:319 kernel/memobj.cpp:890
+external C call,open,mig.cpp,kernel/mig.cpp:524
+external C call,open,proc.cpp,kernel/proc.cpp:505 kernel/proc.cpp:757
+external C call,open,shm.cpp,kernel/shm.cpp:75
+external C call,open,signals.cpp,kernel/signals.cpp:518
+external C call,opendir,bsd_fs.cpp,kernel/bsd_fs.cpp:178 kernel/bsd_fs.cpp:412
+external C call,opendir,loader.cpp,kernel/loader.cpp:439
+external C call,opendir,main.cpp,kernel/main.cpp:142
+external C call,pause,threads.cpp,kernel/threads.cpp:455
+external C call,pipe,bsd_fs.cpp,kernel/bsd_fs.cpp:674
+external C call,poll,bsd_fs.cpp,kernel/bsd_fs.cpp:747 kernel/bsd_fs.cpp:783
+external C call,poll,hostlink.cpp,kernel/hostlink.cpp:324
+external C call,prctl,proc.cpp,kernel/proc.cpp:235
+external C call,prctl,signals.cpp,kernel/signals.cpp:309 kernel/signals.cpp:689
+external C call,pread,bsd.cpp,kernel/bsd.cpp:904 kernel/bsd.cpp:906
+external C call,pread,codesign.cpp,kernel/codesign.cpp:59 kernel/codesign.cpp:63 kernel/codesign.cpp:66 kernel/codesign.cpp:71 kernel/codesign.cpp:77
+external C call,pread,loader.cpp,kernel/loader.cpp:552 kernel/loader.cpp:559 kernel/loader.cpp:85 kernel/loader.cpp:93
+external C call,process_vm_readv,memobj.cpp,kernel/memobj.cpp:288
+external C call,process_vm_readv,mig.cpp,kernel/mig.cpp:604
+external C call,process_vm_readv,signals.cpp,kernel/signals.cpp:335
+external C call,pthread_attr_destroy,hostlink.cpp,kernel/hostlink.cpp:385 kernel/hostlink.cpp:402
+external C call,pthread_attr_destroy,threads.cpp,kernel/threads.cpp:253 kernel/threads.cpp:413
+external C call,pthread_attr_init,hostlink.cpp,kernel/hostlink.cpp:382 kernel/hostlink.cpp:399
+external C call,pthread_attr_init,threads.cpp,kernel/threads.cpp:248 kernel/threads.cpp:408
+external C call,pthread_attr_setdetachstate,hostlink.cpp,kernel/hostlink.cpp:383 kernel/hostlink.cpp:400
+external C call,pthread_attr_setdetachstate,threads.cpp,kernel/threads.cpp:249 kernel/threads.cpp:409
+external C call,pthread_attr_setstacksize,threads.cpp,kernel/threads.cpp:250 kernel/threads.cpp:410
+external C call,pthread_cond_broadcast,hostlink.cpp,kernel/hostlink.cpp:108 kernel/hostlink.cpp:410 kernel/hostlink.cpp:425
+external C call,pthread_cond_clockwait,iokit.cpp,kernel/iokit.cpp:782
+external C call,pthread_cond_wait,hostlink.cpp,kernel/hostlink.cpp:193
+external C call,pthread_create,signals.cpp,kernel/signals.cpp:48
+external C call,pthread_detach,hostlink.cpp,kernel/hostlink.cpp:262
+external C call,pthread_detach,iokit.cpp,kernel/iokit.cpp:972
+external C call,pthread_exit,threads.cpp,kernel/threads.cpp:458
+external C call,pthread_join,hostlink.cpp,kernel/hostlink.cpp:231
+external C call,pthread_mutex_lock,hostlink.cpp,kernel/hostlink.cpp:106 kernel/hostlink.cpp:181 kernel/hostlink.cpp:192 kernel/hostlink.cpp:211 kernel/hostlink.cpp:408 kernel/hostlink.cpp:422 kernel/hostlink.cpp:97
+external C call,pthread_mutex_unlock,hostlink.cpp,kernel/hostlink.cpp:109 kernel/hostlink.cpp:184 kernel/hostlink.cpp:202 kernel/hostlink.cpp:217 kernel/hostlink.cpp:411 kernel/hostlink.cpp:426 kernel/hostlink.cpp:99
+external C call,pthread_sigmask,signals.cpp,kernel/signals.cpp:47 kernel/signals.cpp:49 kernel/signals.cpp:61
+external C call,pwrite,bsd.cpp,kernel/bsd.cpp:912
+external C call,pwrite,bsd_fs.cpp,kernel/bsd_fs.cpp:881
+external C call,pwrite,vm.cpp,kernel/vm.cpp:399 kernel/vm.cpp:402
+external C call,raise,trap.cpp,kernel/trap.cpp:117
+external C call,read,bsd.cpp,kernel/bsd.cpp:881 kernel/bsd.cpp:883
+external C call,read,bsd_fs.cpp,kernel/bsd_fs.cpp:213
+external C call,read,gpu.cpp,kernel/gpu.cpp:422
+external C call,read,iokit.cpp,kernel/iokit.cpp:488
+external C call,read,memobj.cpp,kernel/memobj.cpp:194 kernel/memobj.cpp:347
+external C call,read,mig.cpp,kernel/mig.cpp:531
+external C call,read,proc.cpp,kernel/proc.cpp:759
+external C call,read,shm.cpp,kernel/shm.cpp:77
+external C call,readdir,bsd_fs.cpp,kernel/bsd_fs.cpp:181 kernel/bsd_fs.cpp:413
+external C call,readdir,loader.cpp,kernel/loader.cpp:445
+external C call,readdir,main.cpp,kernel/main.cpp:143
+external C call,readlink,bsd.cpp,kernel/bsd.cpp:1056 kernel/bsd.cpp:106 kernel/bsd.cpp:65 kernel/bsd.cpp:970
+external C call,readlink,bsd_fs.cpp,kernel/bsd_fs.cpp:107 kernel/bsd_fs.cpp:171 kernel/bsd_fs.cpp:476
+external C call,readlink,darwin.cpp,kernel/darwin.cpp:184
+external C call,readlink,log.cpp,kernel/log.cpp:46
+external C call,readlink,path.cpp,kernel/path.cpp:115
+external C call,readv,bsd.cpp,kernel/bsd.cpp:917 kernel/bsd.cpp:922
+external C call,realpath,path.cpp,kernel/path.cpp:49 kernel/path.cpp:62
+external C call,recv,bsd_fs.cpp,kernel/bsd_fs.cpp:716 kernel/bsd_fs.cpp:718
+external C call,recv,hostlink.cpp,kernel/hostlink.cpp:331 kernel/hostlink.cpp:345 kernel/hostlink.cpp:72
+external C call,recvmsg,gpu.cpp,kernel/gpu.cpp:218
+external C call,removexattr,bsd_fs.cpp,kernel/bsd_fs.cpp:1004
+external C call,removexattr,darwin.cpp,kernel/darwin.cpp:125 kernel/darwin.cpp:158 kernel/darwin.cpp:199
+external C call,rename,bsd_fs.cpp,kernel/bsd_fs.cpp:560
+external C call,rmdir,bsd_fs.cpp,kernel/log.h:33
+external C call,sched_yield,bsd.cpp,kernel/bsd.cpp:539 kernel/bsd.cpp:798
+external C call,sched_yield,mach.cpp,kernel/mach.cpp:258
+external C call,sched_yield,signals.cpp,kernel/signals.cpp:80
+external C call,send,bsd_fs.cpp,kernel/bsd_fs.cpp:712
+external C call,send,hostlink.cpp,kernel/hostlink.cpp:311 kernel/hostlink.cpp:55
+external C call,sendmsg,gpu.cpp,kernel/gpu.cpp:207
+external C call,setrlimit,bsd.cpp,kernel/bsd.cpp:1251
+external C call,setsid,bsd_fs.cpp,kernel/bsd_fs.cpp:1012
+external C call,setsid,proc.cpp,kernel/proc.cpp:525
+external C call,setsockopt,hostlink.cpp,kernel/hostlink.cpp:180 kernel/hostlink.cpp:239 kernel/hostlink.cpp:280 kernel/hostlink.cpp:339
+external C call,setxattr,bsd_fs.cpp,kernel/bsd_fs.cpp:992
+external C call,setxattr,darwin.cpp,kernel/darwin.cpp:122 kernel/darwin.cpp:163 kernel/darwin.cpp:204
+external C call,shutdown,gpu.cpp,kernel/gpu.cpp:289
+external C call,shutdown,hostlink.cpp,kernel/hostlink.cpp:230
+external C call,sigaction,main.cpp,kernel/main.cpp:74
+external C call,sigaction,signals.cpp,kernel/signals.cpp:672 kernel/signals.cpp:674 kernel/signals.cpp:675
+external C call,sigaddset,signals.cpp,kernel/signals.cpp:45 kernel/signals.cpp:46 kernel/signals.cpp:59 kernel/signals.cpp:60
+external C call,sigaltstack,signals.cpp,kernel/signals.cpp:305
+external C call,sigemptyset,signals.cpp,kernel/signals.cpp:44 kernel/signals.cpp:58 kernel/signals.cpp:670
+external C call,signal,signals.cpp,kernel/signals.cpp:602
+external C call,signal,trap.cpp,kernel/trap.cpp:116
+external C call,snprintf,bsd.cpp,kernel/bsd.cpp:105 kernel/bsd.cpp:64 kernel/bsd.cpp:80 kernel/bsd.cpp:89 kernel/bsd.cpp:92 kernel/bsd.cpp:969
+external C call,snprintf,bsd_fs.cpp,kernel/bsd_fs.cpp:106 kernel/bsd_fs.cpp:184 kernel/bsd_fs.cpp:185 kernel/bsd_fs.cpp:450 kernel/bsd_fs.cpp:475 kernel/bsd_fs.cpp:849 kernel/bsd_fs.cpp:865 kernel/bsd_fs.cpp:877 kernel/bsd_fs.cpp:942 kernel/bsd_fs.cpp:943
+external C call,snprintf,bsd_misc.cpp,kernel/bsd_misc.cpp:122
+external C call,snprintf,codesign.cpp,kernel/codesign.cpp:127 kernel/codesign.cpp:160 kernel/codesign.cpp:181 kernel/codesign.cpp:88 kernel/codesign.cpp:91
+external C call,snprintf,darwin.cpp,kernel/darwin.cpp:183
+external C call,snprintf,gpu.cpp,kernel/gpu.cpp:461
+external C call,snprintf,iokit.cpp,kernel/iokit.cpp:1447 kernel/iokit.cpp:1729 kernel/iokit.cpp:1814 kernel/iokit.cpp:282 kernel/iokit.cpp:872
+external C call,snprintf,iosurface.cpp,kernel/iosurface.cpp:80
+external C call,snprintf,ipc.cpp,kernel/ipc.cpp:1030 kernel/ipc.cpp:1044 kernel/ipc.cpp:540 kernel/ipc.cpp:549
+external C call,snprintf,loader.cpp,kernel/loader.cpp:111 kernel/loader.cpp:416 kernel/loader.cpp:436 kernel/loader.cpp:442 kernel/loader.cpp:448 kernel/loader.cpp:674 kernel/loader.cpp:675 kernel/loader.cpp:676 kernel/loader.cpp:678 kernel/loader.cpp:680 kernel/loader.cpp:682 kernel/loader.cpp:683 kernel/loader.cpp:685 kernel/loader.cpp:686 kernel/loader.cpp:687
+external C call,snprintf,main.cpp,kernel/main.cpp:120 kernel/main.cpp:128 kernel/main.cpp:134 kernel/main.cpp:146 kernel/main.cpp:51 kernel/main.cpp:62
+external C call,snprintf,memobj.cpp,kernel/memobj.cpp:146 kernel/memobj.cpp:185 kernel/memobj.cpp:343
+external C call,snprintf,path.cpp,kernel/path.cpp:54 kernel/path.cpp:62
+external C call,snprintf,proc.cpp,kernel/proc.cpp:221 kernel/proc.cpp:230 kernel/proc.cpp:231 kernel/proc.cpp:433 kernel/proc.cpp:553 kernel/proc.cpp:597 kernel/proc.cpp:756 kernel/proc.cpp:776
+external C call,snprintf,shm.cpp,kernel/shm.cpp:74
+external C call,snprintf,trap.cpp,kernel/trap.cpp:22 kernel/trap.cpp:29
+external C call,socket,gpu.cpp,kernel/gpu.cpp:182
+external C call,socket,hostlink.cpp,kernel/hostlink.cpp:237 kernel/hostlink.cpp:278
+external C call,socketpair,bsd_fs.cpp,kernel/bsd_fs.cpp:690 kernel/bsd_fs.cpp:805
+external C call,socketpair,hostlink.cpp,kernel/hostlink.cpp:377
+external C call,sscanf,memobj.cpp,kernel/memobj.cpp:332
+external C call,sscanf,mig.cpp,kernel/mig.cpp:540
+external C call,stat,bsd.cpp,kernel/bsd.cpp:164
+external C call,stat,bsd_fs.cpp,kernel/bsd_fs.cpp:263 kernel/bsd_fs.cpp:607
+external C call,stat,darwin.cpp,kernel/darwin.cpp:112 kernel/darwin.cpp:154
+external C call,stat,log.cpp,kernel/log.cpp:63
+external C call,stat,path.cpp,kernel/path.cpp:72
+external C call,statfs,bsd_fs.cpp,kernel/bsd_fs.cpp:357 kernel/bsd_fs.cpp:82
+external C call,strchr,log.cpp,kernel/log.cpp:32
+external C call,strchr,proc.cpp,kernel/proc.cpp:112
+external C call,strcmp,bsd.cpp,kernel/bsd.cpp:1293 kernel/bsd.cpp:1311
+external C call,strcmp,bsd_fs.cpp,kernel/bsd_fs.cpp:315 kernel/bsd_fs.cpp:94
+external C call,strcmp,codesign.cpp,kernel/codesign.cpp:119
+external C call,strcmp,darwin.cpp,kernel/darwin.cpp:139
+external C call,strcmp,gpu.cpp,kernel/gpu.cpp:468
+external C call,strcmp,loader.cpp,kernel/loader.cpp:337 kernel/loader.cpp:338 kernel/loader.cpp:340 kernel/loader.cpp:341 kernel/loader.cpp:342 kernel/loader.cpp:446 kernel/loader.cpp:496 kernel/loader.cpp:69 kernel/loader.cpp:70
+external C call,strcmp,main.cpp,kernel/main.cpp:110 kernel/main.cpp:111 kernel/main.cpp:112 kernel/main.cpp:124 kernel/main.cpp:125 kernel/main.cpp:126 kernel/main.cpp:127 kernel/main.cpp:128 kernel/main.cpp:155 kernel/main.cpp:54 kernel/main.cpp:88 kernel/main.cpp:89 kernel/main.cpp:91 kernel/main.cpp:93 kernel/main.cpp:94 kernel/main.cpp:99
+external C call,strcmp,proc.cpp,kernel/proc.cpp:175
+external C call,strcpy,bsd.cpp,kernel/bsd.cpp:70
+external C call,strcpy,bsd_fs.cpp,kernel/bsd_fs.cpp:111
+external C call,strcpy,path.cpp,kernel/path.cpp:74
+external C call,strdup,proc.cpp,kernel/proc.cpp:138 kernel/proc.cpp:139 kernel/proc.cpp:227 kernel/proc.cpp:228
+external C call,strerror,bsd_misc.cpp,kernel/bsd_misc.cpp:128
+external C call,strerror,iosurface.cpp,kernel/iosurface.cpp:185
+external C call,strerror,loader.cpp,kernel/loader.cpp:102 kernel/loader.cpp:158 kernel/loader.cpp:199 kernel/loader.cpp:315 kernel/loader.cpp:440 kernel/loader.cpp:503 kernel/loader.cpp:510 kernel/loader.cpp:666 kernel/loader.cpp:83
+external C call,strerror,memobj.cpp,kernel/memobj.cpp:160 kernel/memobj.cpp:268
+external C call,strerror,signals.cpp,kernel/signals.cpp:692
+external C call,strerror,vm.cpp,kernel/vm.cpp:135
+external C call,strlen,bsd.cpp,kernel/bsd.cpp:1348 kernel/bsd.cpp:1460 kernel/bsd.cpp:369 kernel/bsd.cpp:68 kernel/bsd.cpp:93
+external C call,strlen,bsd_fs.cpp,kernel/bsd_fs.cpp:110 kernel/bsd_fs.cpp:229 kernel/bsd_fs.cpp:321 kernel/bsd_fs.cpp:345 kernel/bsd_fs.cpp:370 kernel/bsd_fs.cpp:465
+external C call,strlen,bsd_proc.cpp,kernel/bsd_proc.cpp:106
+external C call,strlen,bsd_sysctl.cpp,kernel/bsd_sysctl.cpp:164 kernel/bsd_sysctl.cpp:183 kernel/bsd_sysctl.cpp:220
+external C call,strlen,codesign.cpp,kernel/codesign.cpp:218
+external C call,strlen,gpu.cpp,kernel/gpu.cpp:797
+external C call,strlen,iokit.cpp,kernel/iokit.cpp:1308 kernel/iokit.cpp:1448 kernel/iokit.cpp:642 kernel/iokit.cpp:66 kernel/iokit.cpp:76 kernel/iokit.cpp:79
+external C call,strlen,loader.cpp,kernel/loader.cpp:696
+external C call,strlen,log.cpp,kernel/log.cpp:31 kernel/log.cpp:34
+external C call,strlen,path.cpp,kernel/path.cpp:119 kernel/path.cpp:37 kernel/path.cpp:50 kernel/path.cpp:82 kernel/path.cpp:91
+external C call,strlen,proc.cpp,kernel/proc.cpp:111 kernel/proc.cpp:114
+external C call,strncmp,bsd.cpp,kernel/bsd.cpp:69 kernel/bsd.cpp:79 kernel/bsd.cpp:94
+external C call,strncmp,bsd_fs.cpp,kernel/bsd_fs.cpp:111 kernel/bsd_fs.cpp:230 kernel/bsd_fs.cpp:467 kernel/bsd_fs.cpp:469 kernel/bsd_fs.cpp:71
+external C call,strncmp,darwin.cpp,kernel/darwin.cpp:139 kernel/darwin.cpp:142 kernel/darwin.cpp:146
+external C call,strncmp,iokit.cpp,kernel/iokit.cpp:1301
+external C call,strncmp,loader.cpp,kernel/loader.cpp:66
+external C call,strncmp,log.cpp,kernel/log.cpp:35
+external C call,strncmp,proc.cpp,kernel/proc.cpp:115 kernel/proc.cpp:378
+external C call,strncmp,signals.cpp,kernel/signals.cpp:386
+external C call,strncpy,bsd.cpp,kernel/bsd.cpp:271
+external C call,strncpy,bsd_fs.cpp,kernel/bsd_fs.cpp:100 kernel/bsd_fs.cpp:101 kernel/bsd_fs.cpp:99
+external C call,strncpy,bsd_proc.cpp,kernel/bsd_proc.cpp:100 kernel/bsd_proc.cpp:116 kernel/bsd_proc.cpp:117 kernel/bsd_proc.cpp:87 kernel/bsd_proc.cpp:88
+external C call,strrchr,bsd.cpp,kernel/bsd.cpp:89
+external C call,strrchr,bsd_fs.cpp,kernel/bsd_fs.cpp:136
+external C call,strrchr,bsd_proc.cpp,kernel/bsd_proc.cpp:115 kernel/bsd_proc.cpp:86 kernel/bsd_proc.cpp:99
+external C call,strrchr,gpu.cpp,kernel/gpu.cpp:464
+external C call,strrchr,loader.cpp,kernel/loader.cpp:128 kernel/loader.cpp:446
+external C call,strrchr,proc.cpp,kernel/proc.cpp:108 kernel/proc.cpp:231 kernel/proc.cpp:762
+external C call,strrchr,shm.cpp,kernel/shm.cpp:80
+external C call,strrchr,signals.cpp,kernel/signals.cpp:397
+external C call,strstr,darwin.cpp,kernel/darwin.cpp:186
+external C call,strstr,memobj.cpp,kernel/memobj.cpp:200 kernel/memobj.cpp:209 kernel/memobj.cpp:433 kernel/memobj.cpp:434
+external C call,strstr,proc.cpp,kernel/proc.cpp:245
+external C call,strtok,main.cpp,kernel/main.cpp:52
+external C call,strtol,main.cpp,kernel/main.cpp:104 kernel/main.cpp:105
+external C call,strtoll,main.cpp,kernel/main.cpp:106 kernel/main.cpp:107
+external C call,strtoul,main.cpp,kernel/main.cpp:97
+external C call,strtoull,iokit.cpp,kernel/iokit.cpp:376
+external C call,strtoull,main.cpp,kernel/main.cpp:101 kernel/main.cpp:96
+external C call,symlink,bsd_fs.cpp,kernel/bsd_fs.cpp:174 kernel/bsd_fs.cpp:567
+external C call,syscall,bsd.cpp,kernel/bsd.cpp:1270 kernel/bsd.cpp:362 kernel/bsd.cpp:438 kernel/bsd.cpp:444 kernel/bsd.cpp:585 kernel/bsd.cpp:707 kernel/bsd.cpp:785 kernel/bsd.cpp:793 kernel/bsd.cpp:849 kernel/bsd.cpp:863
+external C call,syscall,bsd_fs.cpp,kernel/bsd_fs.cpp:206 kernel/bsd_fs.cpp:560 kernel/bsd_fs.cpp:883 kernel/bsd_fs.cpp:934
+external C call,syscall,bsd_misc.cpp,kernel/bsd_misc.cpp:115 kernel/bsd_misc.cpp:117
+external C call,syscall,ipc.cpp,kernel/lock.h:17
+external C call,syscall,kevent.cpp,kernel/kevent.cpp:143 kernel/kevent.cpp:157 kernel/lock.h:17
+external C call,syscall,shm.cpp,kernel/shm.cpp:118 kernel/shm.cpp:133 kernel/shm.cpp:137 kernel/shm.cpp:151 kernel/shm.cpp:156
+external C call,syscall,signals.cpp,kernel/signals.cpp:127 kernel/signals.cpp:182 kernel/signals.cpp:335 kernel/signals.cpp:520 kernel/signals.cpp:528 kernel/signals.cpp:691 kernel/signals.cpp:84
+external C call,syscall,threads.cpp,kernel/lock.h:17
+external C call,syscall,vm.cpp,kernel/vm.cpp:385 kernel/vm.cpp:409
+external C call,sysconf,bsd.cpp,kernel/bsd.cpp:1160
+external C call,sysconf,bsd_sysctl.cpp,kernel/bsd_sysctl.cpp:36
+external C call,sysconf,commpage.cpp,kernel/commpage.cpp:83
+external C call,sysconf,loader.cpp,kernel/loader.cpp:561
+external C call,sysconf,mig.cpp,kernel/mig.cpp:165
+external C call,sysinfo,bsd_sysctl.cpp,kernel/bsd_sysctl.cpp:39
+external C call,sysinfo,commpage.cpp,kernel/commpage.cpp:86
+external C call,sysinfo,mig.cpp,kernel/mig.cpp:168
+external C call,time,bsd_proc.cpp,kernel/bsd_proc.cpp:27
+external C call,time,bsd_sysctl.cpp,kernel/bsd_sysctl.cpp:241 kernel/bsd_sysctl.cpp:308
+external C call,truncate,bsd_fs.cpp,kernel/bsd_fs.cpp:648
+external C call,umask,bsd_fs.cpp,kernel/bsd_fs.cpp:812
+external C call,unlink,bsd_fs.cpp,kernel/bsd_fs.cpp:221 kernel/bsd_fs.cpp:549 kernel/bsd_fs.cpp:850 kernel/bsd_fs.cpp:866 kernel/bsd_fs.cpp:885
+external C call,unlink,iosurface.cpp,kernel/iosurface.cpp:232
+external C call,unlink,main.cpp,kernel/main.cpp:147
+external C call,unlink,memobj.cpp,kernel/memobj.cpp:169
+external C call,usleep,bsd.cpp,kernel/bsd.cpp:322
+external C call,usleep,hostlink.cpp,kernel/hostlink.cpp:210
+external C call,usleep,proc.cpp,kernel/proc.cpp:765
+external C call,utimes,bsd_fs.cpp,kernel/bsd_fs.cpp:643
+external C call,vsnprintf,log.cpp,kernel/log.cpp:69
+external C call,waitid,proc.cpp,kernel/proc.cpp:329
+external C call,waitpid,proc.cpp,kernel/proc.cpp:692
+external C call,wmemchr,gpu.cpp,kernel/gpu.cpp:377
+external C call,write,bsd.cpp,kernel/bsd.cpp:895 kernel/bsd.cpp:911
+external C call,write,bsd_fs.cpp,kernel/bsd_fs.cpp:214
+external C call,write,kevent.cpp,kernel/kevent.cpp:273
+external C call,write,log.cpp,kernel/log.cpp:73
+external C call,write,main.cpp,kernel/main.cpp:63
+external C call,writev,bsd.cpp,kernel/bsd.cpp:913 kernel/bsd.cpp:938
+prctl selector,PR_PAC_SET_ENABLED_KEYS,signals.cpp,kernel/signals.cpp:309 kernel/signals.cpp:310
+prctl selector,PR_SET_NAME,proc.cpp,kernel/proc.cpp:235
+prctl selector,PR_SET_NO_NEW_PRIVS,signals.cpp,kernel/signals.cpp:689
+raw Linux number,SYS_copy_file_range,bsd_fs.cpp,kernel/bsd_fs.cpp:206
+raw Linux number,SYS_futex,bsd.cpp,kernel/bsd.cpp:1270 kernel/bsd.cpp:438 kernel/bsd.cpp:444 kernel/bsd.cpp:585 kernel/bsd.cpp:707 kernel/bsd.cpp:785 kernel/bsd.cpp:793 kernel/bsd.cpp:849 kernel/bsd.cpp:863
+raw Linux number,SYS_futex,lock.h,kernel/lock.h:17
+raw Linux number,SYS_futex,shm.cpp,kernel/shm.cpp:118 kernel/shm.cpp:133 kernel/shm.cpp:137 kernel/shm.cpp:151
+raw Linux number,SYS_futex,signals.cpp,kernel/signals.cpp:127
+raw Linux number,SYS_futex,vm.cpp,kernel/vm.cpp:409
+raw Linux number,SYS_getdents64,bsd.cpp,kernel/bsd.cpp:362
+raw Linux number,SYS_getdents64,bsd_fs.cpp,kernel/bsd_fs.cpp:934
+raw Linux number,SYS_getdents64,signals.cpp,kernel/signals.cpp:520
+raw Linux number,SYS_getpid,signals.cpp,kernel/signals.cpp:335 kernel/signals.cpp:528
+raw Linux number,SYS_memfd_create,shm.cpp,kernel/shm.cpp:156
+raw Linux number,SYS_memfd_create,vm.cpp,kernel/vm.cpp:385
+raw Linux number,SYS_pidfd_getfd,bsd_misc.cpp,kernel/bsd_misc.cpp:117
+raw Linux number,SYS_pidfd_open,bsd_misc.cpp,kernel/bsd_misc.cpp:115
+raw Linux number,SYS_renameat2,bsd_fs.cpp,kernel/bsd_fs.cpp:560 kernel/bsd_fs.cpp:883
+raw Linux number,SYS_seccomp,signals.cpp,kernel/signals.cpp:691
+raw Linux number,SYS_tgkill,signals.cpp,kernel/signals.cpp:182 kernel/signals.cpp:528 kernel/signals.cpp:84

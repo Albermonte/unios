@@ -1,0 +1,1 @@
+{"adapter":{"vendor":"apple","architecture":"metal-3","fallback":false},"result":{"stdout":"kwvk (WebGPU) Vulkan 1.2.314 shaderInt64=0 bufferDeviceAddress=0 descriptorIndexing=0 timelineSemaphore=1\n","stderr":"","exitCode":0,"signal":null}}

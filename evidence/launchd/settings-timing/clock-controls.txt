@@ -1,0 +1,17 @@
+Chrome 158.0.8127.108, four-vCPU Linux timing fixture, two approximately one-second waits.
+Only the clock rate varies among the three generated SDKs. Hashes of web.mjs:
+e3310368261e6250e8f3fc6aed07602edd77c41f0571b68302259b4532361bea  sdk-one/web.mjs
+30837949e750fd129d6712f85cb7492285210883dfc6cf2929b5e42101a43b1c  sdk-quarter/web.mjs
+14b7d47049f5593e6a44ca703642311820b50aaec350800874f1058d3ca41b28  sdk-eighth/web.mjs
+First generated 1x control: assertion "Monotonic clock regressed at sample 1". That run did not record the magnitude.
+clockcheck-eighth host_ms=16004.659999966621 guest_monotonic_ms=2000.318115 state=pass
+clockcheck-one host_ms=2002.2799999713898 guest_monotonic_ms=2009.870117 state=pass
+clockcheck-quarter host_ms=7997.575000047684 guest_monotonic_ms=2000.434997 state=pass
+skew-baseline-1 host_ms=2019.3550000190735 guest_monotonic_ms=2017.514883 state=pass
+skew-baseline-2 host_ms=2019.9850000143051 guest_monotonic_ms=2018.780029 state=pass
+skew-baseline-3 host_ms=2009.5750000476837 guest_monotonic_ms=2004.739893 state=pass
+skew-baseline-4 host_ms=2027.5800000429153 guest_monotonic_ms=2016.864893 state=pass
+skew-sdk-one-1 host_ms=2007.5849999189377 guest_monotonic_ms=2006.594971 state=pass
+skew-sdk-one-2 host_ms=2026.6100000143051 guest_monotonic_ms=2017.770019 state=pass
+skew-sdk-one-3 host_ms=2028.0449999570847 guest_monotonic_ms=2017.985107 state=pass
+skew-sdk-one-4 host_ms=2019.3899999856949 guest_monotonic_ms=2015.640137 state=pass

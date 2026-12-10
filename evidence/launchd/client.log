@@ -1,0 +1,2 @@
+client lookup pid 31 ppid 1 name dev.unios.mach-service
+client received reply from pid 48 nonce 89e4df8a value 42

@@ -1,0 +1,11 @@
+iDroid f0847dced316a217af3b454047f6c2b973525b57; iPhone14,7 / 24B156; Unkernel SDK 0.3.0-261208-e33fa0c
+Chrome 158.0.8127.108, arm64 macOS; two vCPUs, 2048 MiB + zram; wasm32 CPU with data TBI and shared CNTVCT; software CA
+593f5e08aad1518dbfd5e26e6135ead2af97e352a94a319d55e595d228c08307 ikernel-stock
+0d0aee2b26b2e5f5e7de9bbffd65be9f4df829927e4888c5e81a3c224cda9cc3 ikernel
+db707648b438c1b169f68f42ba15552fe4b519cf3cdee730d9c0b3e0186adaa5 clock.wasm
+789b41840003ffb31c7d0581c3148325773a4fc69f9bdcca74cc0529e51cb43f base.cpio
+d0cfde15f20d4d8c2fc9bc398ef4d3a90fbe6bf8916ecb9a3cb4c7cbeaf08935 fp16.patch
+chunks 24019 compressed bytes 11081790483 disk geometry {"version": 1, "size": 36507222016, "chunkBytes": 1048576}
+Diagnostic builds add experiments/launchd/termination-log.patch. Early normal-clock interactive runs used two vCPUs and 2048 MiB. The normal-clock Settings control used four vCPUs and 2048 MiB.
+962a0c679aabe79b219de41b337448c074c354e009f28868562a9ff3d45d7588  ikernel-diag
+426e7e2f29c9a36f1264421f5777fd71f5e14d95f39f2bf9d6c530ab189e20eb  experiments/launchd/termination-log.patch

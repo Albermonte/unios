@@ -1,0 +1,96 @@
+--- a/kernel/isa_compat.cpp
++++ b/kernel/isa_compat.cpp
+@@ -38,6 +38,7 @@
+ }
+ 
+ #include "fp16_rsqrt.h"
++#include "fp16_render.h"
+ 
+ bool fcvtzs_half(mcontext_t& m, uint32_t insn) {
+   auto* fp = fp_context(m);
+@@ -378,6 +379,7 @@
+     return fmov_half(m, insn);
+   if (g_fp16 && ((insn & 0xffe0fc0fu) == 0x1ee02000u || (insn & 0xfffffc0fu) == 0x1ee02008u))
+     return fcmp_half(m, insn);
++  if (g_fp16 && fp16_render::dispatch(m, insn)) return true;
+   if (g_fp16 && (fp16_arithmetic::dispatch(m, insn) || fp16_arithmetic::dispatch_rsqrt(m, insn))) return true;
+   if (g_jscvt && (insn & 0xfffffc00u) == 0x1e7e0000u)
+     return jscvt(m, insn);
+--- /dev/null
++++ b/kernel/fp16_render.h
+@@ -0,0 +1,75 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++
++namespace fp16_render {
++
++inline uint16_t signed_to_half(int32_t value, uint32_t mode, uint32_t& flags) {
++  if (!value) return 0;
++  const uint32_t mag = value < 0 ? 0u - static_cast<uint32_t>(value) : static_cast<uint32_t>(value);
++  const uint16_t sign = value < 0 ? 0x8000 : 0;
++  const unsigned top = 31 - __builtin_clz(mag);
++  const unsigned shift = top > 10 ? top - 10 : 0;
++  const unsigned step = 1u << shift;
++  unsigned significand = top < 10 ? mag << (10 - top) : mag >> shift;
++  const unsigned remainder = mag & (step - 1);
++  const bool away = (mode == 1 && value > 0) || (mode == 2 && value < 0);
++  if (remainder) {
++    flags |= fp16_arithmetic::Inexact;
++    if (away || (mode == 0 && (2 * remainder > step || (2 * remainder == step && (significand & 1)))))
++      ++significand;
++  }
++  // An increment through bit 10 carries into the exponent.
++  const unsigned encoded = ((top + 14) << 10) + significand;
++  if (encoded < 0x7c00) return sign | encoded;
++  flags |= fp16_arithmetic::Overflow | fp16_arithmetic::Inexact;
++  return sign | ((mode == 0 || away) ? 0x7c00 : 0x7bff);
++}
++
++inline uint16_t truncate_lane(uint16_t half, uint32_t& flags) {
++  if (fp16_arithmetic::nan(half)) {
++    flags |= fp16_arithmetic::Invalid;
++    return 0;
++  }
++  // 0xf800 is exactly -32768. Its positive counterpart exceeds INT16_MAX.
++  if ((half & 0x7fff) >= 0x7800 && half != 0xf800) {
++    flags |= fp16_arithmetic::Invalid;
++    return half & 0x8000 ? 0x8000 : 0x7fff;
++  }
++  constexpr int64_t unit = int64_t{1} << 24;
++  const int64_t value = fp16_arithmetic::finite_units(half);
++  if (value % unit) flags |= fp16_arithmetic::Inexact;
++  return static_cast<uint16_t>(value / unit);
++}
++
++inline bool dispatch(mcontext_t& m, uint32_t insn) {
++  const uint32_t op = insn & 0xfffffc00u;
++  constexpr uint32_t scalar = 0x5e79d800u, general = 0x1ee20000u, packed = 0x0ef9b800u;
++  if (op != scalar && op != general && op != packed) return false;
++  auto* fp = fp_context(m);
++  if (!fp) return false;
++  // RMode, DN and FZ do not change signed truncation. FZ16 and AHP need separate handling there.
++  uint32_t controls = 15u << 22;
++  if (op != packed) controls |= 1u << 19;
++  if (op == scalar) controls |= 1u << 26;
++  if (fp->fpcr & ~controls) return false;
++  const unsigned rn = (insn >> 5) & 31;
++  fp16_arithmetic::Wide result = 0;
++  uint32_t flags = 0;
++  if (op == packed) {
++    const uint64_t input = fp->vregs[rn];
++    for (unsigned shift = 0; shift < 64; shift += 16) {
++      const auto lane = truncate_lane(static_cast<uint16_t>(input >> shift), flags);
++      result |= fp16_arithmetic::Wide{lane} << shift;
++    }
++  } else {
++    const int32_t value = op == scalar ? static_cast<int16_t>(fp->vregs[rn])
++                                      : rn == 31 ? 0 : static_cast<int32_t>(m.regs[rn]);
++    result = signed_to_half(value, (fp->fpcr >> 22) & 3, flags);
++  }
++  fp->vregs[insn & 31] = result;
++  fp->fpsr |= flags;
++  m.pc += 4;
++  return true;
++}
++
++}  // namespace fp16_render

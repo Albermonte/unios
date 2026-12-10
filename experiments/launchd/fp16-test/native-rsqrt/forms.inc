@@ -1,0 +1,8 @@
+FORM(estimate4, frsqrte v0.4h,v1.4h)
+FORM(estimate8, frsqrte v0.8h,v1.8h)
+FORM(step4, frsqrts v0.4h,v1.4h,v2.4h)
+FORM(step8, frsqrts v0.8h,v1.8h,v2.8h)
+FORM(estimate_in_place, frsqrte v1.4h,v1.4h)
+FORM(step_left, frsqrts v1.8h,v1.8h,v2.8h)
+FORM(step_right, frsqrts v2.4h,v1.4h,v2.4h)
+FORM(step_square, frsqrts v1.8h,v1.8h,v1.8h)

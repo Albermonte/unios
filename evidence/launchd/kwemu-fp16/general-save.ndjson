@@ -1,0 +1,16 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":21.18115234375}
+{"ms":1561,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":462901,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":462941,"event":"input","action":"settings","x":0.616,"y":0.695}
+{"ms":463087,"event":"browser-input","action":"settings","events":[["pointerdown",0.6159996552321139,0.6949858584646451,true],["pointerup",0.6159996552321139,0.6949858584646451,true]]}
+{"ms":481293,"event":"frame-change","screen":"other","home":179.71618903971844,"search":0.20224719101123595,"title":0,"rows":0,"general":0,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 21","start":481288,"end":481293}
+{"ms":524351,"event":"frame-change","screen":"settings","home":175.40924408571468,"search":0.20224719101123595,"title":0.9483870967741935,"rows":0.8667439165701043,"general":0.07917888563049853,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 81","start":524344,"end":524351}
+{"ms":525383,"event":"verified-frame","screen":"settings","previousSampleStart":523223,"firstSampleEnd":524351,"home":175.3902273314038,"search":0.20224719101123595,"title":0.9483870967741935,"rows":0.8597701149425288,"general":0.07917888563049853,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 82"}
+{"ms":525405,"event":"input","action":"general","x":0.45,"y":0.67}
+{"ms":525548,"event":"browser-input","action":"general","events":[["pointerdown",0.4499933583675614,0.6699999793101166,true],["pointerup",0.4499933583675614,0.6699999793101166,true]]}
+{"ms":547472,"event":"frame-change","screen":"other","home":167.34953732012556,"search":0.20224719101123595,"title":0.3866790009250694,"rows":0.2329192546583851,"general":0.035211267605633804,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 84","start":547467,"end":547472}
+{"event":"sample","ms":550415,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 85","ready":true,"tasks":{"lsd":483,"SpringBoard":243,"backboardd":252,"Preferences":3027}}
+{"ms":552432,"event":"frame-change","screen":"general","home":173.86468142350495,"search":0.20224719101123595,"title":0,"rows":0.05336179295624333,"general":0.8418708240534521,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 87","start":552426,"end":552432}
+{"ms":553462,"event":"verified-frame","screen":"general","previousSampleStart":551415,"firstSampleEnd":552432,"home":173.86468142350495,"search":0.20224719101123595,"title":0,"rows":0.05336179295624333,"general":0.8418708240534521,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 87"}
+{"ms":576654,"event":"suspended","milliseconds":23192}
+{"ms":576654,"event":"result","outcome":"interactive-saved-general"}

@@ -1,0 +1,18 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":4.94140625}
+{"ms":3790,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":3800,"event":"attached-saved-session"}
+{"ms":4930,"event":"restored-frame","screen":"general","springboard":246,"backboardd":260,"preferences":3151}
+{"ms":4930,"event":"boot-frame","screen":"general","home":173.86468142350495,"search":0.20224719101123595,"title":0,"rows":0.05336179295624333,"general":0.8418708240534521,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 78"}
+{"ms":10561,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":22605,"event":"input","action":"settings","x":0.09,"y":0.084}
+{"ms":23037,"event":"browser-input","action":"settings","events":[["pointerdown",0.08998180640462318,0.0839971768653999,true],["pointerup",0.08998180640462318,0.0839971768653999,true]]}
+{"ms":37672,"event":"frame-change","screen":"other","home":170.1560814207873,"search":0.1947449768160742,"title":0.21502890173410405,"rows":0.08800880088008801,"general":0.09926082365364308,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 83","start":37661,"end":37672}
+{"ms":38683,"event":"frame-change","screen":"settings","home":175.3375524846113,"search":0.20224719101123595,"title":0.8770226537216829,"rows":0.6892655367231638,"general":0.05571847507331378,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 85","start":38675,"end":38683}
+{"ms":39715,"event":"verified-frame","screen":"settings","previousSampleStart":37661,"firstSampleEnd":38683,"home":175.30425448072506,"search":0.20224719101123595,"title":0.9300813008130081,"rows":0.8475336322869955,"general":0.07803468208092486,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 86"}
+{"ms":51735,"event":"input","action":"general","x":0.45,"y":0.67}
+{"ms":52188,"event":"browser-input","action":"general","events":[["pointerdown",0.4499933583675614,0.6699999793101166,true],["pointerup",0.4499933583675614,0.6699999793101166,true]]}
+{"ms":65911,"event":"frame-change","screen":"other","home":166.958820811762,"search":0.20224719101123595,"title":0.49906191369606,"rows":0.19165378670788252,"general":0.028169014084507043,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 91","start":65905,"end":65911}
+{"ms":66340,"event":"sample","ready":true,"tasks":{"lsd":511,"SpringBoard":246,"backboardd":260,"Preferences":3151},"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 91","load1":7.95166015625}
+{"ms":69362,"event":"frame-change","screen":"general","home":173.81685758156345,"search":0.20224719101123595,"title":0,"rows":0.05537098560354374,"general":0.8456375838926175,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 93","start":69357,"end":69362}
+{"ms":70395,"event":"verified-frame","screen":"general","previousSampleStart":68350,"firstSampleEnd":69362,"home":173.81685758156345,"search":0.20224719101123595,"title":0,"rows":0.05537098560354374,"general":0.8456375838926175,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 93"}
+{"ms":70396,"event":"result","outcome":"interactive"}

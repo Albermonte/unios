@@ -1,0 +1,4 @@
+ikernel: guest illegal instruction (/usr/libexec/backboardd pid 36): signal 4 code 1 pc 0x1845b519c lr 0x1845b4568 sp 0x3136d6220 fault 0x1845b519c
+ikernel: guest illegal instruction (/usr/libexec/backboardd pid 36): signal 4 code 1 pc 0x1845b519c lr 0x1845b4568 sp 0x1702b5ff0 fault 0x1845b519c
+ikernel: pid 112 (/Applications/Preferences.app/Preferences, host 2985) ended without notice: host signal 9
+ikernel: pid 29 (/System/Library/CoreServices/SpringBoard.app/SpringBoard, host 247) ended without notice: host signal 9

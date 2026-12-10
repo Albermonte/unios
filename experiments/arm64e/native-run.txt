@@ -1,0 +1,63 @@
+Linux 7.0.14-linuxkit #1 SMP PREEMPT Mon Nov 16 18:31:34 UTC 2026 aarch64
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+  Class:                             ELF64
+  Type:                              EXEC (Executable file)
+  Machine:                           AArch64
+
+There is no dynamic section in this file.
+3ca719c5e07e44f6ca16f06f216395876c4a3261370863f852fa917901229be3  /out/arm64e-probe
+Fresh build matches published ELF after stripping GCC temporary object names
+    Build ID: a7b1470764f7f9a599fbc3918fcfc1f018989344
+  401770:	10000123 	adr	x3, 401794 <probe_blraa+0x2c>
+  401778:	dac10023 	pacia	x3, x1
+  401788:	d73f0861 	blraa	x3, x1
+  4017a8:	94000004 	bl	4017b8 <probe_retab+0x1c>
+  4017bc:	d503237f 	pacibsp
+  4017d0:	d65f0fff 	retab
+  4017d8:	dac12be0 	pacdza	x0
+  4017ec:	f8201402 	ldraa	x2, [x0, #8]
+  401808:	dac12be0 	pacdza	x0
+  40181c:	f8201c02 	ldraa	x2, [x0, #8]!
+
+Native suite
+{"type":"summary","total":10,"passed":10,"failed":0}
+exit=0 expected=0
+
+Case list and selection
+prctl.address_keys
+prctl.thread_local
+blraa.enabled
+blraa.disabled
+retab.enabled
+retab.disabled
+ldraa.offset.enabled
+ldraa.offset.disabled
+ldraa.preindex.enabled
+ldraa.preindex.disabled
+{"type":"suite","schema":1,"hwcap_paca":true,"hwcap_pacg":true}
+{"type":"start","case":"ldraa.preindex.enabled"}
+Unknown case: nonexistent
+{"type":"check","case":"ldraa.preindex.enabled","check":"indexed_value_matches","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"ldraa.preindex.enabled","check":"writeback_address_matches","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"ldraa.preindex.enabled","check":"signature_changes_observed","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"ldraa.preindex.enabled","status":"pass","exit":0}
+{"type":"summary","total":1,"passed":1,"failed":0}
+exit=0 expected=0
+exit=2 expected=2
+
+SIGILL control, UDF substituted for BLRAA in a temporary ELF
+{"type":"result","case":"blraa.enabled","status":"signal","signal":4,"signal_name":"SIGILL"}
+{"type":"result","case":"blraa.disabled","status":"signal","signal":4,"signal_name":"SIGILL"}
+{"type":"summary","total":10,"passed":8,"failed":2}
+exit=1 expected=1
+
+Mismatch control, callee returns a different payload in a temporary ELF
+{"type":"result","case":"blraa.enabled","status":"fail","exit":1}
+{"type":"summary","total":1,"passed":0,"failed":1}
+exit=1 expected=1
+
+Missing prctl control, invalid SET opcode in a temporary ELF
+{"type":"check","case":"ldraa.preindex.disabled","check":"disable_all","actual":-1,"expected":0,"errno":22,"ok":false}
+{"type":"result","case":"ldraa.preindex.disabled","status":"blocked","exit":2}
+{"type":"summary","total":1,"passed":0,"failed":1}
+exit=1 expected=1

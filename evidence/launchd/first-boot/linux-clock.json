@@ -1,0 +1,58 @@
+{
+  "chrome": "158.0.8127.108",
+  "cpus": 4,
+  "first": {
+    "monoWaitMs": 1000.215,
+    "realtimeWaitMs": 1003.758125,
+    "migrations": 11,
+    "firstMonoMs": 1161.165,
+    "lastMonoMs": 3165.66625,
+    "firstRealMs": 1796919949827.0652,
+    "lastRealMs": 1796919951831.5664,
+    "hostMonoWaitMs": 7090.93994140625,
+    "hostRealWaitMs": 1204.610107421875
+  },
+  "second": {
+    "monoWaitMs": 1000.13375,
+    "realtimeWaitMs": 1000.11125,
+    "migrations": 11,
+    "firstMonoMs": 3249.27625,
+    "lastMonoMs": 5249.73875,
+    "firstRealMs": 1796919951930.3838,
+    "lastRealMs": 1796919953930.845,
+    "hostMonoWaitMs": 3999.5,
+    "hostRealWaitMs": 4003.68505859375
+  },
+  "third": {
+    "monoWaitMs": 1000.158,
+    "realtimeWaitMs": 1000.1,
+    "migrations": 11,
+    "firstMonoMs": 635.608,
+    "lastMonoMs": 2636.16,
+    "firstRealMs": 1796919967975.354,
+    "lastRealMs": 1796919969975.904,
+    "hostMonoWaitMs": 2495.3701171875,
+    "hostRealWaitMs": 2503.264892578125
+  },
+  "resumedRealtimeMs": 2028.23486328125,
+  "transitions": [
+    {
+      "rate": 0.125,
+      "hostTimeMs": 1796919949973.355,
+      "monotonicMs": 1320.485,
+      "realtimeMs": 1796919949972.485
+    },
+    {
+      "rate": 0.25,
+      "hostTimeMs": 1796919957056.925,
+      "monotonicMs": 2205.93125,
+      "realtimeMs": 1796919950857.9312
+    },
+    {
+      "rate": 1,
+      "hostTimeMs": 1796919957177.645,
+      "monotonicMs": 2236.11125,
+      "realtimeMs": 1796919950888.1113
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+ok   a64 kwemu.o imports no functions
+ok   a64 kwemu-jit.o imports no functions
+Comparing the 74-check Linux ELF against the Apple M2 Pro native transcript.
+ok   a64 native            fp16-test-linux = Apple M2 Pro (0.22M insns, 137.7 MIPS)
+ok   a64 wasm64            fp16-test-linux = Apple M2 Pro (0.22M insns, 7.4 MIPS)
+ok   a64 wasm64+jit        fp16-test-linux = Apple M2 Pro (0.22M insns, 0.3 MIPS; jit: 247 compiled, 2013 KiB, 588 ms)
+ok   a64 wasm64+jit/thr    fp16-test-linux = Apple M2 Pro (0.22M insns, 33.3 MIPS)
+ok   a64 wasm32+jit        fp16-test-linux = Apple M2 Pro (0.22M insns, 0.4 MIPS; jit: 247 compiled, 2066 KiB, 342 ms)
+ok   a64 wasm64+jit/nosimd fp16-test-linux = Apple M2 Pro (0.22M insns, 0.9 MIPS; jit: 247 compiled, 2100 KiB, 214 ms)
+ok   a64 wasm64+jit/v2     fp16-test-linux = Apple M2 Pro (0.22M insns, 0.8 MIPS; jit: 247 compiled, 524 KiB, 222 ms)
+ok   a64 wasm64+jit/v2thr  fp16-test-linux = Apple M2 Pro (0.22M insns, 74.9 MIPS)
+ok   a64 lockstep          fp16-test-linux = Apple M2 Pro ()

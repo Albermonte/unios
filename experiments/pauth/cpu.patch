@@ -1,0 +1,550 @@
+diff --git a/include/kw_emu.h b/include/kw_emu.h
+index 78f9684..b491e3b 100644
+--- a/include/kw_emu.h
++++ b/include/kw_emu.h
+@@ -8,8 +8,8 @@
+  * task's pt_regs).
+  *
+  * Guest ISA: AArch64, A64 instruction set, ARMv8.0-A user mode (EL0),
+- * little-endian, with FP and AdvSIMD. No SVE, pointer authentication or
+- * MTE; the PAC and BTI encodings in the hint space run as NOPs. The crypto
++ * little-endian, with FP and AdvSIMD. Address PAC and PACGA use the current
++ * task's keys (kw_set_pauth). No SVE, BTI enforcement or MTE. The crypto
+  * extensions, LSE atomics, SHA-512, SHA-3, JSCVT and the dot product are
+  * optional features (KW_ISA_*, below), enabled only when this build
+  * implements them.
+@@ -81,7 +81,7 @@
+ extern "C" {
+ #endif
+ 
+-#define KW_ABI_VERSION 6
++#define KW_ABI_VERSION 8
+ 
+ /*
+  * A64 register state of one task. Fixed layout (offsets in bytes): x[0..30]
+@@ -177,6 +177,15 @@ void kw_cpu_init(struct kw_cpu *cpu);
+  */
+ uint32_t kw_run(struct kw_cpu *cpu, struct kw_regs *regs);
+ 
++/* Install the task's pointer authentication state before kw_run. Rows are
++ * IA, IB, DA, DB and GA (low and high u64). Bits 0..3 of enabled govern
++ * the four address keys, initially disabled. PACGA always uses GA. */
++struct kw_pauth {
++	uint64_t enabled;
++	uint64_t keys[5][2];
++};
++void kw_set_pauth(struct kw_cpu *cpu, const struct kw_pauth *state);
++
+ /* Switch address space: sets cpu->pgd, drops the TLB and the exclusive monitor. */
+ void kw_set_pgd(struct kw_cpu *cpu, uint64_t pgd);
+ 
+diff --git a/src/a64/branch.zig b/src/a64/branch.zig
+index b15ca25..b87a47a 100644
+--- a/src/a64/branch.zig
++++ b/src/a64/branch.zig
+@@ -4,4 +4,3 @@
+ //! B, BL, B.cond, CBZ, CBNZ, TBZ, TBNZ, BR, BLR, RET; SVC, BRK; the hint
+-//! space (all NOPs: NOP, YIELD, WFE, WFI, SEV, SEVL, and the PAC/BTI hints,
+-//! no FEAT_PAuth/FEAT_BTI); barriers (CLREX, DMB, DSB, ISB); cache
++//! space (address PAC and NOPs); authenticated calls, jumps and returns; barriers (CLREX, DMB, DSB, ISB); cache
+ //! maintenance EL0 may use (DC ZVA, DC CVAU/CVAC/CIVAC, IC IVAU); MRS/MSR of
+@@ -11,4 +10,3 @@
+ //!
+-//! ILLEGAL: HVC, SMC, HLT, DCPS, ERET, DRPS, UDF (decode.zig), the PAC
+-//! branch forms (BRAA, RETAA, ...), MSR (immediate) PSTATE fields, SYSL,
++//! ILLEGAL: HVC, SMC, HLT, DCPS, ERET, DRPS, UDF (decode.zig), MSR (immediate) PSTATE fields, SYSL,
+ //! SB, DSB nXS, and every system register or SYS operation not listed in
+@@ -56,2 +54,3 @@ fn condBranch(s: c.St, inst: u32) c.Exit {
+ fn branchReg(s: c.St, inst: u32) c.Exit {
++    if (@import("pauth.zig").isBranch(inst)) return @import("pauth.zig").branch(s, inst);
+     // opc<24:21> op2<20:16> = 11111, op3<15:10> = 0, op4<4:0> = 0
+@@ -91,8 +90,3 @@ fn system(s: c.St, inst: u32) c.Error!c.Exit {
+         switch (crn) {
+-            // Hints: every one is a NOP here, including WFE and WFI (Linux
+-            // sets SCTLR_EL1.nTWE/nTWI, so they do not trap at EL0 and may
+-            // return at once), YIELD, SEV, SEVL, the PAC hints (PACIASP,
+-            // AUTIASP, XPACLRI, ...), BTI, and unallocated hints (the
+-            // architecture makes those NOPs).
+-            2 => return .next,
++            2 => return @import("pauth.zig").hint(s, inst),
+             3 => switch (op2) { // barriers
+diff --git a/src/a64/dp_reg.zig b/src/a64/dp_reg.zig
+index 2d48f55..b9f16f6 100644
+--- a/src/a64/dp_reg.zig
++++ b/src/a64/dp_reg.zig
+@@ -7,7 +7,7 @@
+ //! 2-source (UDIV, SDIV, LSLV, LSRV, ASRV, RORV) and 3-source (MADD, MSUB,
+ //! SMADDL, SMSUBL, UMADDL, UMSUBL, SMULH, UMULH). Complete for ARMv8.0;
+ //! CRC32/CRC32C (optional, KW_ISA_CRC32) are crypto.crc32, called from
+-//! `twoSource`. FEAT_FlagM (RMIF, SETF8/16), PAC and MTE forms are ILLEGAL.
++//! `twoSource`. FEAT_FlagM (RMIF, SETF8/16) and MTE forms are ILLEGAL.
+ 
+ const std = @import("std");
+ const c = @import("common.zig");
+@@ -123,7 +123,8 @@ fn condSelect(s: c.St, inst: u32) c.Exit {
+ 
+ fn oneSource(s: c.St, inst: u32) c.Exit {
+     const sf = c.bit(inst, 31);
+-    if (c.bit(inst, 29) or c.bits(inst, 20, 16) != 0) return c.ill(s, inst); // PAC (opcode2 = 1), unallocated
++    if (inst & 0xffff_0000 == 0xdac1_0000) return @import("pauth.zig").register(s, inst);
++    if (c.bit(inst, 29) or c.bits(inst, 20, 16) != 0) return c.ill(s, inst);
+     const a = c.reg(s, sf, c.rn(inst));
+     const r: u64 = switch (c.bits(inst, 15, 10)) {
+         0 => if (sf) @bitReverse(a) else @bitReverse(@as(u32, @truncate(a))), // RBIT
+@@ -162,8 +163,9 @@ fn twoSource(s: c.St, inst: u32) c.Exit {
+         2 => udiv(sf, a, b),
+         3 => sdiv(sf, a, b),
+         8, 9, 10, 11 => c.shiftReg(sf, a, @intCast(c.bits(inst, 11, 10)), @truncate(if (sf) b & 63 else b & 31)), // LSLV, LSRV, ASRV, RORV
++        12 => if (sf) @import("pauth.zig").generic(&s.priv().pauth, a, c.xsp(s, c.rm(inst))) else return c.ill(s, inst),
+         16...23 => return @import("crypto.zig").crc32(s, inst), // CRC32B/H/W/X, CRC32CB/CH/CW/CX
+-        else => return c.ill(s, inst), // MTE, PACGA
++        else => return c.ill(s, inst), // MTE
+     };
+     c.setR(s, sf, c.rd(inst), r);
+     return .next;
+diff --git a/src/a64/jit/emit.zig b/src/a64/jit/emit.zig
+index 09f0cbd..f304862 100644
+--- a/src/a64/jit/emit.zig
++++ b/src/a64/jit/emit.zig
+@@ -225,9 +225,16 @@ fn generic(e: *Emit, o: Op, at: At) void {
+     // FP and AdvSIMD arithmetic: straight into their group file (jitFp)
+     const g = @import("../decode.zig").route(@truncate(o.aux()));
+     e.callTable(if (g == .fp or g == .simd_arith) @intFromPtr(&opexec.jitFp) else @intFromPtr(&opexec.jitGeneric));
+-    e.set(cm.l_t);
+     e.x.stale = true;
+     alu.exactNow(e);
++    if (@import("../pauth.zig").isBranch(o.aux())) {
++        e.set(cm.l_npc);
++        sync(e);
++        e.k64(jc.code_done);
++        e.set(cm.l_code);
++        return;
++    }
++    e.set(cm.l_t);
+     e.get(cm.l_t);
+     e.op(W.i64_eqz);
+     e.op(W.i32_eqz);
+diff --git a/src/a64/ldst.zig b/src/a64/ldst.zig
+index ef7c035..6fe366b 100644
+--- a/src/a64/ldst.zig
++++ b/src/a64/ldst.zig
+@@ -14,7 +14,7 @@
+ //! LDAXP, STLXP, LDAR, STLR and the B/H forms) are excl.zig; the LSE
+ //! atomics (LDADD and the other atomic memory operations, SWP; CAS and
+ //! CASP through excl.zig) are lse.zig. ILLEGAL: LDAPUR (FEAT_LRCPC2), MTE tag
+-//! loads/stores, LDRAA/LDRAB, LDLAR/STLLR.
++//! loads/stores, LDLAR/STLLR. LDRAA/LDRAB use address PAC.
+ 
+ const std = @import("std");
+ const c = @import("common.zig");
+@@ -148,6 +148,7 @@ inline fn writeback(s: c.St, idx: u32, n: u32, base: u64, off: u64) void {
+ const Mode = enum { uimm, unscaled, post, unpriv, pre, regoff };
+ 
+ fn single(s: c.St, inst: u32) c.Error!c.Exit {
++    if (inst & 0xff20_0400 == 0xf820_0400) return @import("pauth.zig").load(s, inst);
+     // Atomic memory operations (FEAT_LSE): bit 24 = 0, bit 21 = 1, bits 11..10 = 00.
+     if (inst & 0x0120_0c00 == 0x0020_0000) return lse.atomicOp(s, inst);
+     const mode: Mode = if (c.bit(inst, 24)) .uimm else if (!c.bit(inst, 21)) switch (c.bits(inst, 11, 10)) {
+@@ -156,7 +157,7 @@ fn single(s: c.St, inst: u32) c.Error!c.Exit {
+         2 => .unpriv,
+         3 => .pre,
+         else => unreachable,
+-    } else if (c.bits(inst, 11, 10) == 2) .regoff else return c.ill(s, inst); // LDRAA/LDRAB
++    } else if (c.bits(inst, 11, 10) == 2) .regoff else return c.ill(s, inst);
+     if (c.bit(inst, 25)) return c.ill(s, inst);
+     const size = c.bits(inst, 31, 30);
+     const opc = c.bits(inst, 23, 22);
+diff --git a/src/a64/opexec.zig b/src/a64/opexec.zig
+index 1f25340..e1cd53f 100644
+--- a/src/a64/opexec.zig
++++ b/src/a64/opexec.zig
+@@ -206,7 +206,7 @@ noinline fn execGeneric(cpu: *Cpu, x: [*]u64, raw: u32, pc: u64) Next {
+             x[ops.zr] = 0;
+             break :blk .cont;
+         },
+-        .jump => unreachable, // every A64 branch has its own op
++        .jump => .done, // authenticated branch, pc already set
+         .trap => if (cpu.priv.hart.trap == .counter) .counter else .trap,
+     };
+ }
+@@ -222,6 +222,8 @@ pub fn jitGeneric(x: u64, cpu: u64, raw: u64, pc: u64) callconv(.c) u64 {
+     if (kwemu.stats_on) kwemu.countGenWord(cp, @truncate(raw), true);
+     return switch (execGeneric(cp, @ptrFromInt(@as(usize, @intCast(x))), @truncate(raw), pc)) {
+         .cont => 0,
++        // A decoded authenticated terminator returns its target to compiled code.
++        .done => @as(*Regs, @ptrFromInt(@as(usize, @intCast(x)))).pc,
+         .stop => blk: {
+             cp.priv.smc = 0;
+             break :blk 2;
+diff --git a/src/a64/ops.zig b/src/a64/ops.zig
+index 5409089..56bec62 100644
+--- a/src/a64/ops.zig
++++ b/src/a64/ops.zig
+@@ -603,7 +603,7 @@ fn branch(inst: u32, pc: u64) Decoded {
+         const op2 = bits(inst, 7, 5);
+         const rt = c.rd(inst);
+         if (op0 == 0 and !l and op1 == 3 and rt == 31) {
+-            if (crn == 2) return nop(); // hints
++            if (crn == 2) return if (@import("pauth.zig").isHint(inst)) generic(inst, pc, false) else nop();
+             if (crn == 3 and op2 == 6) return generic(inst, pc, true); // ISB: a context synchronisation point
+             if (crn == 3 and (op2 == 4 or op2 == 5) and !c.smp) return nop(); // DSB, DMB on one CPU
+         }
+diff --git a/src/a64/run.zig b/src/a64/run.zig
+index 5b908b9..d1404ce 100644
+--- a/src/a64/run.zig
++++ b/src/a64/run.zig
+@@ -29,6 +29,9 @@ const poll_every = 64;
+ 
+ comptime {
+     // Layout must match struct kw_regs in include/kw_emu.h exactly.
++    const PAuth = @import("state.zig").PAuth;
++    std.debug.assert(@sizeOf(PAuth) == @sizeOf(kw_h.struct_kw_pauth));
++    std.debug.assert(@offsetOf(PAuth, "keys") == @offsetOf(kw_h.struct_kw_pauth, "keys"));
+     const H = kw_h.struct_kw_regs;
+     std.debug.assert(@sizeOf(Regs) == @sizeOf(H));
+     std.debug.assert(@sizeOf(Regs) == 800);
+@@ -127,6 +130,7 @@ pub fn setIsa(cpu: *Cpu, isa: u64) u64 {
+ pub fn exportAbi() void {
+     @export(&kw_cpu_init, .{ .name = "kw_cpu_init" });
+     @export(&kw_run, .{ .name = "kw_run" });
++    @export(&kw_set_pauth, .{ .name = "kw_set_pauth" });
+     @export(&kw_set_pgd, .{ .name = "kw_set_pgd" });
+     @export(&kw_flush_tlb_all, .{ .name = "kw_flush_tlb_all" });
+     @export(&kw_flush_tlb_range, .{ .name = "kw_flush_tlb_range" });
+@@ -172,6 +176,9 @@ fn kw_cpu_init(cpu: *Cpu) callconv(.c) void {
+ fn kw_run(cpu: *Cpu, regs: *Regs) callconv(.c) u32 {
+     return run(cpu, regs);
+ }
++pub fn kw_set_pauth(cpu: *Cpu, state: *const @import("state.zig").PAuth) callconv(.c) void {
++    cpu.priv.a64.pauth = state.*;
++}
+ fn kw_set_pgd(cpu: *Cpu, pgd: u64) callconv(.c) void {
+     kwemu.setPgd(cpu, pgd);
+ }
+diff --git a/src/a64/state.zig b/src/a64/state.zig
+index 9ffd762..11faf4f 100644
+--- a/src/a64/state.zig
++++ b/src/a64/state.zig
+@@ -31,6 +31,11 @@ pub const Regs = extern struct {
+     v: [32]u128 align(16) = @splat(0),
+ };
+ 
++pub const PAuth = extern struct {
++    enabled: u64 = 0,
++    keys: [5][2]u64 = @splat(.{ 0, 0 }),
++};
++
+ /// The A64 part of kwemu's private area in struct kw_cpu. Everything here
+ /// is emulator-private (not ABI); the exclusive monitor's address is
+ /// `core.Hart.resv` (cleared by kw_clear_reservation and kw_set_pgd), its
+@@ -62,4 +67,5 @@ pub const Priv = extern struct {
+     stop_tier: u32 = 0,
+     _stop_pad: u32 = 0,
+     stop_block: u64 = 0,
++    pauth: PAuth = .{},
+ };
+diff --git a/src/a64/tests_excl.zig b/src/a64/tests_excl.zig
+index 181b3ea..0cf509f 100644
+--- a/src/a64/tests_excl.zig
++++ b/src/a64/tests_excl.zig
+@@ -474,7 +474,7 @@ test "a64 system: what EL0 may not do is ILLEGAL" {
+         0xd4000002, 0xd4000003, // hvc, smc
+         0xd4400000, 0xd4a00001, 0xd4a00002, 0xd4a00003, // hlt, dcps1..3
+         0xd69f03e0, 0xd6bf03e0, // eret, drps
+-        0xd65f0bff, 0xd71f0820, 0xd63f081f, // retaa, braa, blraaz
++        0xd65f0bdf, 0xd61f0820, 0xd63f081e, // reserved authenticated branch operands
+         0xd50330ff, // sb (FEAT_SB)
+         0xd5033a3f, // dsb nXS (FEAT_XS)
+         0xd503307f, // tcommit
+diff --git a/src/a64/tier.zig b/src/a64/tier.zig
+index 08d6d60..46b5a0b 100644
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -109,7 +109,7 @@ pub const Blocks = struct {
+             if (end or cur & page_mask == 0 or cur & ~page_mask != vpage) break;
+         }
+         const ninsn = n;
+-        if (!end or o[n - 1].h == .generic) {
++        if (!end or (o[n - 1].h == .generic and !@import("pauth.zig").isBranch(raw[n - 1]))) {
+             o[n] = .{ .h = .goto, .imm = cur };
+             n += 1;
+         }
+diff --git a/src/a64/tier_tests.zig b/src/a64/tier_tests.zig
+index 91c4105..56b71a4 100644
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -1285,3 +1285,136 @@ test "a64 tier fuzz: random instruction soups, tier (wasm64 unit tests: the JIT)
+         n, jit_totals.compiles, jit_totals.grows, jit_totals.entries, jit_totals.handbacks, jit_totals.flushes,
+     });
+ }
++
++test "a64 tier: authenticated call, return and load with live task keys" {
++    const run = @import("run.zig");
++    const PAuth = @import("state.zig").PAuth;
++    for ([_]bool{ true, false }) |reference| {
++        var m = try Machine.init(t.allocator);
++        defer m.deinit();
++        if (jc.enabled) m.cpu.priv.jit.threshold = 1;
++        const execute = if (reference) &Machine.runRef else &Machine.run;
++        m.mapData(0x20000, 1);
++        std.mem.writeInt(u64, m.at(0x20008)[0..8], 0x1234, .little);
++        m.code(0x10000, &.{
++            0xdac10023, // pacia x3, x1
++            0xd73f0861, // blraa x3, x1
++            0xdac12be0, // pacdza x0
++            0xf8201402, // ldraa x2, [x0, #8]
++            0xf8201c05, // ldraa x5, [x0, #8]!
++            mach.svc0,
++            0xd503237f, // pacibsp
++            0xaa1e03e4, // mov x4, x30
++            0xd65f0fff, // retab
++        });
++        var keys: PAuth = .{ .keys = .{ .{ 1, 2 }, .{ 3, 4 }, .{ 5, 6 }, .{ 7, 8 }, .{ 9, 10 } } };
++        for ([_]u64{ 15, 0, 5, 2, 15 }) |mask| {
++            keys.enabled = mask;
++            run.kw_set_pauth(m.cpu, &keys);
++            m.regs = .{ .pc = 0x10000, .sp = 0x24000 };
++            m.regs.x[0] = 0x20000;
++            m.regs.x[1] = 0x79;
++            m.regs.x[3] = 0x10018;
++            const start = m.cpu.icount;
++            try expectEv(&m, mach.EV_SYSCALL, execute(&m, 100));
++            try t.expectEqual(@as(u64, 9), m.cpu.icount - start);
++            try t.expectEqual(@as(u64, 0x10018), m.regs.pc);
++            try t.expectEqual(mask & 1 != 0, m.regs.x[3] != 0x10018);
++            try t.expectEqual(mask & 2 != 0, m.regs.x[4] != 0x10008);
++            try t.expectEqual(@as(u64, 0x1234), m.regs.x[2]);
++            try t.expectEqual(@as(u64, 0x1234), m.regs.x[5]);
++            try t.expectEqual(@as(u64, 0x20008), m.regs.x[0]);
++        }
++        if (jc.enabled and !reference) try t.expect(m.cpu.priv.jit.entries != 0);
++
++        // A data PAC includes the top-byte tag in its MAC and preserves it.
++        m.code(0x14000, &.{
++            0xdac12fe0, // pacdzb x0
++            0xaa0003e3, // mov x3, x0
++            0xdac147e3, // xpacd x3
++            0xdac13fe0, // autdzb x0
++            mach.svc0,
++        });
++        const tagged: u64 = 0xb400_0000_0002_0000;
++        m.regs.x[0] = tagged;
++        try expectEv(&m, mach.EV_SYSCALL, execute(&m, 100));
++        try t.expectEqual(tagged, m.regs.x[3]);
++        try t.expectEqual(tagged, m.regs.x[0]);
++
++        // Sign LR, then change SP in the callee. A bad return retires, and
++        // fetching its poisoned target faults even with the good target mapped.
++        m.code(0x11000, &.{ 0xd503237f, A.addi(31, 31, 16), 0xd65f0fff });
++        m.regs.x[30] = 0x10000;
++        const before_ret = m.cpu.icount;
++        try expectEv(&m, mach.EV_FAULT, execute(&m, 100));
++        try t.expectEqual(@as(u64, 3), m.cpu.icount - before_ret);
++        try t.expectEqual(@as(u32, 2), m.cpu.ev.access);
++        try t.expectEqual(@as(u64, 0x4000_0000_0001_0000), m.regs.pc);
++        try t.expectEqual(m.regs.pc, m.cpu.ev.addr);
++
++        // Use the wrong modifier for DA. A faulting pre-indexed LDRAA
++        // preserves the signed base, destination and faulting pc.
++        m.code(0x12000, &.{ 0xdac10820, 0xaa0003e4, 0xf8201c02 }); // pacda x0,x1; mov x4,x0; ldraa x2,[x0,#8]!
++        m.regs.x[0] = tagged;
++        m.regs.x[2] = 0x7777;
++        const before_load = m.cpu.icount;
++        try expectEv(&m, mach.EV_FAULT, execute(&m, 100));
++        try t.expectEqual(@as(u64, 2), m.cpu.icount - before_load);
++        try t.expectEqual(@as(u32, 0), m.cpu.ev.access);
++        try t.expectEqual(@as(u64, 0xb420_0000_0002_0008), m.cpu.ev.addr);
++        try t.expectEqual(@as(u64, 0x12008), m.regs.pc);
++        try t.expectEqual(m.regs.x[4], m.regs.x[0]);
++        try t.expectEqual(@as(u64, 0x7777), m.regs.x[2]);
++
++        // Rotate the IA key across calls into the same cached code.
++        m.code(0x13000, &.{ 0xdac10023, mach.svc0, 0xd73f0861 }); // pacia x3,x1; svc; blraa x3,x1
++        m.regs.x[3] = 0x10000;
++        try expectEv(&m, mach.EV_SYSCALL, execute(&m, 100));
++        keys.keys[0][1] ^= 0x10;
++        run.kw_set_pauth(m.cpu, &keys);
++        try expectEv(&m, mach.EV_FAULT, execute(&m, 100));
++        try t.expectEqual(@as(u64, 0x2000_0000_0001_0000), m.regs.pc);
++        try t.expectEqual(@as(u64, 0x1300c), m.regs.x[30]);
++    }
++}
++
++test "a64 tier: dyld PACGA uses GA with the address keys disabled and enabled" {
++    const run = @import("run.zig");
++    for ([_]bool{ true, false }) |reference| {
++        var m = try Machine.init(t.allocator);
++        defer m.deinit();
++        const execute = if (reference) &Machine.runRef else &Machine.run;
++        m.code(0x10000, &.{
++            0x9ad432a8, // pacga x8, x21, x20 (dyld)
++            0x9adf33e0, // pacga x0, xzr, sp
++            0x9ac1301f, // pacga xzr, x0, x1
++            mach.svc0,
++        });
++        m.regs.sp = 0x0123456789abcdef;
++        m.regs.x[21] = 0x0706050403020100;
++        m.regs.x[20] = 0x0f0e0d0c0b0a0908;
++        var keys: @import("state.zig").PAuth = .{};
++        keys.keys[4] = .{ m.regs.x[21], m.regs.x[20] };
++        for ([_]u64{ 0, 15, 0 }) |mask| {
++            keys.enabled = mask;
++            keys.keys[0][0] += 1;
++            run.kw_set_pauth(m.cpu, &keys);
++            m.regs.pc = 0x10000;
++            try expectEv(&m, mach.EV_SYSCALL, execute(&m, 100));
++            // SipHash-2-4 reference vector, 16 input bytes 00..0f.
++            try t.expectEqual(@as(u64, 0x3f2acc7f00000000), m.regs.x[8]);
++            try t.expectEqual(@as(u64, 0x086a599800000000), m.regs.x[0]);
++            try t.expectEqual(@as(u64, 0x0123456789abcdef), m.regs.sp);
++        }
++        keys.keys[4] = .{ 0x0807060504030201, 0x100f0e0d0c0b0a09 };
++        run.kw_set_pauth(m.cpu, &keys);
++        m.regs.pc = 0x10000;
++        try expectEv(&m, mach.EV_SYSCALL, execute(&m, 100));
++        try t.expectEqual(@as(u64, 0xa351792d00000000), m.regs.x[8]);
++        try t.expectEqual(@as(u64, 0xc4f1b78100000000), m.regs.x[0]);
++        if (jc.enabled and !reference) try t.expect(m.cpu.priv.jit.entries != 0);
++
++        m.code(0x11000, &.{0x1ad432a8}); // reserved sf=0 form
++        try expectEv(&m, mach.EV_ILLEGAL, execute(&m, 100));
++    }
++}
+diff --git a/src/emu/kwemu.zig b/src/emu/kwemu.zig
+index 60903ce..52c5ea2 100644
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -22,7 +22,7 @@ const std = @import("std");
+ const core = @import("../cpu/core.zig");
+ const c = @import("kw_h"); // include/kw_emu.h via translate-c
+ 
+-pub const abi_version: u32 = 6;
++pub const abi_version: u32 = 8;
+ pub const cpu_size: usize = 9 << 20;
+ 
+ pub const Event = extern struct {
+diff --git a/src/a64/pauth.zig b/src/a64/pauth.zig
+new file mode 100644
+index 0000000..77f63e4
+--- /dev/null
++++ b/src/a64/pauth.zig
+@@ -0,0 +1,119 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// Copyright (C) 2026 UniOS contributors
++//! Baseline address PAC for 48-bit VA with data TBI and untagged fetches.
++//! SipHash-2-4 supplies the implementation-defined keyed PAC function.
++const std = @import("std");
++const c = @import("common.zig");
++const State = @import("state.zig").PAuth;
++
++pub const Key = enum(u2) { ia, ib, da, db };
++const address_mask: u64 = 0x0000_ffff_ffff_ffff;
++const range_bit: u64 = 1 << 55;
++const tag_mask: u64 = 0xff00_0000_0000_0000;
++
++fn canonical(ptr: u64, high: bool, data: bool) u64 {
++    const keep = address_mask | (if (data) tag_mask else 0);
++    return (ptr & keep) | (if (high) ~keep else 0);
++}
++
++fn code(key: *const [2]u64, ptr: u64, modifier: u64) u64 {
++    const input = [2]u64{ ptr, modifier };
++    return std.crypto.auth.siphash.SipHash64(2, 4).toInt(std.mem.asBytes(&input), std.mem.asBytes(key));
++}
++
++pub fn generic(state: *const State, value: u64, modifier: u64) u64 {
++    return code(&state.keys[4], value, modifier) & 0xffff_ffff_0000_0000;
++}
++
++pub fn transform(state: *const State, key: Key, ptr: u64, modifier: u64, auth: bool) u64 {
++    const idx = @intFromEnum(key);
++    if (state.enabled & (@as(u64, 1) << idx) == 0) return ptr;
++    const data = key == .da or key == .db;
++    const top: u6 = if (data) 55 else 63;
++    const ext_mask = ~(address_mask | (if (data) tag_mask else 0));
++    const pac_mask = ext_mask & ~range_bit;
++    const sel = if (auth or data) range_bit else @as(u64, 1) << 63;
++    const original = canonical(ptr, ptr & sel != 0, data);
++    var pac = code(&state.keys[idx], original, modifier);
++    if (auth) {
++        if ((pac ^ ptr) & pac_mask == 0) return original;
++        // Put 01 (A) or 10 (B) below the top of the translated address.
++        const error_code: u64 = if (idx & 1 == 0) 1 else 2;
++        return (original & ~(@as(u64, 3) << (top - 2))) | (error_code << (top - 2));
++    }
++    // Signing a pointer with malformed extension bits corrupts its new PAC.
++    if (ptr != original) pac ^= @as(u64, 1) << (top - 1);
++    return (original & ~pac_mask) | (pac & pac_mask);
++}
++
++fn update(s: c.St, rd: u32, key: Key, modifier: u64, auth: bool) void {
++    c.setX(s, rd, transform(&s.priv().pauth, key, c.xr(s, rd), modifier, auth));
++}
++
++fn strip(ptr: u64, data: bool) u64 {
++    return canonical(ptr, ptr & range_bit != 0, data);
++}
++
++pub fn register(s: c.St, inst: u32) c.Exit {
++    const op = c.bits(inst, 15, 10);
++    const rd = c.rd(inst);
++    const rn = c.rn(inst);
++    if (op >= 8 and rn != 31) return c.ill(s, inst);
++    switch (op) {
++        0...15 => update(s, rd, @enumFromInt(@as(u2, @truncate(op))), if (op & 8 == 0) c.xsp(s, rn) else 0, op & 4 != 0),
++        16, 17 => c.setX(s, rd, strip(c.xr(s, rd), op == 17)), // XPACI, XPACD
++        else => return c.ill(s, inst),
++    }
++    return .next;
++}
++
++pub fn isHint(inst: u32) bool {
++    return switch (c.bits(inst, 11, 5)) {
++        7, 8, 10, 12, 14, 24...31 => true,
++        else => false,
++    };
++}
++
++pub fn hint(s: c.St, inst: u32) c.Exit {
++    const op = c.bits(inst, 11, 5);
++    const key: Key = if (op & 2 == 0) .ia else .ib;
++    switch (op) {
++        7 => s.r.x[30] = strip(s.r.x[30], false), // XPACLRI
++        8, 10, 12, 14 => update(s, 17, key, s.r.x[16], op & 4 != 0),
++        24...31 => update(s, 30, key, if (op & 1 != 0) s.r.sp else 0, op & 4 != 0),
++        else => {},
++    }
++    return .next;
++}
++
++pub fn isBranch(inst: u32) bool {
++    // RETAA/B; BRAA/B and BLRAA/B with register/SP or zero modifier.
++    return inst & 0xffff_fbff == 0xd65f_0bff or
++        inst & 0xffdf_f800 == 0xd71f_0800 or
++        inst & 0xffdf_f81f == 0xd61f_081f;
++}
++
++pub fn branch(s: c.St, inst: u32) c.Exit {
++    const ret = c.bit(inst, 22);
++    const key: Key = if (c.bit(inst, 10)) .ib else .ia;
++    const ptr = if (ret) s.r.x[30] else c.xr(s, c.rn(inst));
++    const modifier = if (ret) s.r.sp else if (c.bit(inst, 24)) c.xsp(s, c.rd(inst)) else 0;
++    const target = transform(&s.priv().pauth, key, ptr, modifier, true);
++    if (c.bit(inst, 21)) s.r.x[30] = s.r.pc +% 4;
++    return c.jump(s, target);
++}
++
++pub fn load(s: c.St, inst: u32) c.Error!c.Exit {
++    const rn = c.rn(inst);
++    const rt = c.rd(inst);
++    const wb = c.bit(inst, 11);
++    if (wb and rn == rt and rn != 31) return c.ill(s, inst); // constrained UNPREDICTABLE
++    const key: Key = if (c.bit(inst, 23)) .db else .da;
++    const base = transform(&s.priv().pauth, key, c.xsp(s, rn), 0, true);
++    const imm10 = (c.bits(inst, 22, 22) << 9) | c.bits(inst, 20, 12);
++    const addr = base +% (c.sextN(imm10, 10) << 3);
++    const value = try c.load(s, u64, addr);
++    c.setX(s, rt, value);
++    if (wb) c.setXsp(s, rn, addr);
++    return .next;
++}

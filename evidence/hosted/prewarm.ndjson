@@ -1,0 +1,15 @@
+{"event":"visible-home","ms":152274.420959}
+{"event":"home-flushed","ms":157199.821625}
+{"event":"guest","record":{"event":"start","ms":16623.15,"pid":27,"uid":501}}
+{"event":"guest","record":{"event":"home-ready","marker":0,"ms":38283.62,"springboard":{"pid":28,"taskState":4},"waitedMs":18537.425000000003}}
+{"event":"guest","record":{"event":"before","ms":63309.515,"state":{"code":3,"error":"The operation couldn\u2019t be completed. Specified predicate did not match any processes","pid":0}}}
+{"event":"guest","record":{"callMs":149.27000000000407,"error":"security policy error","event":"result","method":"SBS","ms":63468.655,"status":9}}
+{"event":"guest","record":{"afterMs":167.75,"event":"state","method":"SBS","ms":63486.81,"state":{"code":3,"error":"The operation couldn\u2019t be completed. Specified predicate did not match any processes","pid":0}}}
+{"event":"guest","record":{"event":"watch-end","method":"SBS","ms":93338.7,"seconds":30}}
+{"event":"guest","record":{"callMs":105.17500000000291,"code":4,"domain":"FBSOpenApplicationServiceErrorDomain","error":"The request to open \"com.apple.Preferences\" failed.","event":"result","method":"FBS","ms":93745.39,"pid":0,"reason":""}}
+{"event":"guest","record":{"afterMs":119.27000000000407,"event":"state","method":"FBS","ms":93759.395,"state":{"code":3,"error":"The operation couldn\u2019t be completed. Specified predicate did not match any processes","pid":0}}}
+{"event":"guest","record":{"event":"watch-end","method":"FBS","ms":123713.94,"seconds":30}}
+{"event":"guest","record":{"event":"end","ms":123717.865}}
+{"event":"tap","destination":"settings","ms":20538.789999999106,"frames":23}
+{"event":"tap","destination":"general","ms":9168.574999999255,"frames":5}
+{"event":"tap","destination":"settings","ms":4777.289999999106,"frames":3}

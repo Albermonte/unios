@@ -1,0 +1,5 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":6.501953125}
+{"ms":3036,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":404922,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":428724,"event":"suspended","milliseconds":23770}
+{"ms":428724,"event":"result","outcome":"saved-home"}

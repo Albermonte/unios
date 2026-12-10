@@ -1,0 +1,15 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":5.08984375}
+{"ms":3220,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":3221,"event":"attached-saved-session"}
+{"ms":3702,"event":"restored-frame","screen":"general","springboard":246,"backboardd":260,"preferences":3151}
+{"ms":3702,"event":"boot-frame","screen":"general","home":173.86468142350495,"search":0.20224719101123595,"title":0,"rows":0.05336179295624333,"general":0.8418708240534521,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 78"}
+{"ms":8839,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":20874,"event":"input","action":"settings","x":0.09,"y":0.084}
+{"ms":21311,"event":"browser-input","action":"settings","events":[["pointerdown",0.08998180640462318,0.0839971768653999,true],["pointerup",0.08998180640462318,0.0839971768653999,true]]}
+{"ms":40214,"event":"frame-change","screen":"other","home":172.32448058918646,"search":0.20224719101123595,"title":0.031161473087818695,"rows":0.07364341085271318,"general":0.27335299901671584,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 83","start":40209,"end":40214}
+{"ms":42231,"event":"frame-change","screen":"settings","home":175.3038468332586,"search":0.20224719101123595,"title":0.9293257514216084,"rows":0.8462401795735129,"general":0.07803468208092486,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 85","start":42225,"end":42231}
+{"ms":43257,"event":"verified-frame","screen":"settings","previousSampleStart":41216,"firstSampleEnd":42231,"home":175.3902273314038,"search":0.20224719101123595,"title":0.9483870967741935,"rows":0.8597701149425288,"general":0.07917888563049853,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 86"}
+{"ms":43636,"event":"sample","ready":true,"tasks":{"lsd":511,"SpringBoard":246,"backboardd":260,"Preferences":3151},"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 86","load1":5.2802734375}
+{"ms":43638,"event":"back-navigation","springboard":246,"backboardd":260,"preferences":3151,"guestLogChars":20329}
+{"ms":43638,"event":"result","outcome":"interactive-settings"}
+{"ms":43640,"event":"available","screen":"settings"}

@@ -1,0 +1,241 @@
+probe=check-clock jit=on exit=0
+frequency=1000000000
+sample_ticks=786782458 sample_mono_ns=[578894917,578897042]
+sleep_counter_ns=60216958 sleep_monotonic_bounds_ns=[60210416,60219333]
+migrations=128 backwards=0
+probe=fp16-probe jit=on exit=0
+FMOV h1,#1.0 V=00000000000000000000000000003c00 PASS
+backboardd pair less NZCV=8 FPSR=00000000 PASS
+FCMP less NZCV=8 FPSR=00000000 PASS
+FCMPE less NZCV=8 FPSR=00000000 PASS
+FMOV h1,#1.0 V=00000000000000000000000000003c00 PASS
+backboardd pair equal NZCV=6 FPSR=00000000 PASS
+FCMP equal NZCV=6 FPSR=00000000 PASS
+FCMPE equal NZCV=6 FPSR=00000000 PASS
+FMOV h1,#1.0 V=00000000000000000000000000003c00 PASS
+backboardd pair greater NZCV=2 FPSR=00000000 PASS
+FCMP greater NZCV=2 FPSR=00000000 PASS
+FCMPE greater NZCV=2 FPSR=00000000 PASS
+FCMP +zero,-zero NZCV=6 FPSR=00000000 PASS
+FCMPE +zero,-zero NZCV=6 FPSR=00000000 PASS
+FCMP -zero,+zero NZCV=6 FPSR=00000000 PASS
+FCMPE -zero,+zero NZCV=6 FPSR=00000000 PASS
+FCMP negative NZCV=8 FPSR=00000000 PASS
+FCMPE negative NZCV=8 FPSR=00000000 PASS
+FCMP infinity NZCV=2 FPSR=00000000 PASS
+FCMPE infinity NZCV=2 FPSR=00000000 PASS
+FCMP subnormal NZCV=2 FPSR=00000000 PASS
+FCMPE subnormal NZCV=2 FPSR=00000000 PASS
+FMOV h1,#1.0 V=00000000000000000000000000003c00 PASS
+backboardd pair qNaN lhs NZCV=3 FPSR=00000000 PASS
+FCMP qNaN lhs NZCV=3 FPSR=00000000 PASS
+FCMPE qNaN lhs NZCV=3 FPSR=00000001 PASS
+FCMP qNaN rhs NZCV=3 FPSR=00000000 PASS
+FCMPE qNaN rhs NZCV=3 FPSR=00000001 PASS
+FMOV h1,#1.0 V=00000000000000000000000000003c00 PASS
+backboardd pair sNaN lhs NZCV=3 FPSR=00000001 PASS
+FCMP sNaN lhs NZCV=3 FPSR=00000001 PASS
+FCMPE sNaN lhs NZCV=3 FPSR=00000001 PASS
+FCMP sNaN rhs NZCV=3 FPSR=00000001 PASS
+FCMPE sNaN rhs NZCV=3 FPSR=00000001 PASS
+FCMP qNaN,sNaN NZCV=3 FPSR=00000001 PASS
+FCMPE qNaN,sNaN NZCV=3 FPSR=00000001 PASS
+FCMP #0.0 less NZCV=8 FPSR=00000000 PASS
+FCMPE #0.0 less NZCV=8 FPSR=00000000 PASS
+FCMP #0.0 +zero NZCV=6 FPSR=00000000 PASS
+FCMPE #0.0 +zero NZCV=6 FPSR=00000000 PASS
+FCMP #0.0 -zero NZCV=6 FPSR=00000000 PASS
+FCMPE #0.0 -zero NZCV=6 FPSR=00000000 PASS
+FCMP #0.0 greater NZCV=2 FPSR=00000000 PASS
+FCMPE #0.0 greater NZCV=2 FPSR=00000000 PASS
+FCMP #0.0 qNaN NZCV=3 FPSR=00000000 PASS
+FCMPE #0.0 qNaN NZCV=3 FPSR=00000001 PASS
+FCMP #0.0 sNaN NZCV=3 FPSR=00000001 PASS
+FCMPE #0.0 sNaN NZCV=3 FPSR=00000001 PASS
+FCMP sNaN with DZC set NZCV=3 FPSR=00000003 PASS
+FCMP ordered with IOC set NZCV=6 FPSR=00000001 PASS
+FCMPE qNaN with DZC set NZCV=3 FPSR=00000003 PASS
+FMOV h31,#-1.5 V=0000000000000000000000000000be00 PASS
+FMOV h16,#0.125 V=00000000000000000000000000003000 PASS
+FMOV h0,#31.0 V=00000000000000000000000000004fc0 PASS
+FMOV H <- W V=0000000000000000000000000000ceef PASS
+FMOV X <- H V=0000000000000000000000000000ceef PASS
+FMOV H <- X -> W V=0000000000000000000000000000abcd PASS
+FMOV H <- WZR V=00000000000000000000000000000000 PASS
+FCCMPE condition true NZCV=6 FPSR=00000000 PASS
+FCCMPE condition false ignores sNaN NZCV=9 FPSR=00000000 PASS
+FCCMPE condition true and qNaN NZCV=3 FPSR=00000001 PASS
+FNEG 4H/8H sign and payload PASS
+FCMGT/FCMLT lane masks and FPSR PASS
+FMOV FCSEL MI true V=00000000000000000000000000003c00 PASS
+FMOV FCSEL MI false V=00000000000000000000000000004000 PASS
+FCMEQ signed zeros, equal values and quiet NaN PASS
+FMOV FADD 2+3 V=00000000000000000000000000004500 PASS
+FMOV FADDP 2+2 V=00000000000000000000000000004400 PASS
+FMUL and FMLA packed half PASS
+FCMEQ zero immediate, signed zero, subnormal and qNaN PASS
+UCVTF, FCMGT zero and FMLS color blend PASS
+FDIV and FCVTZS truncate, saturate and update FPSR PASS
+FMOV FMINNM min(4,2) V=00000000000000000000000000004000 PASS
+FMAXNM, FRSQRTE and FRSQRTS PASS
+fp16-test: 74/74 checks passed
+probe=pauth-probe jit=on exit=0
+{"type":"suite","schema":1,"fixture":"pauth","hwcap_paca":false,"hwcap_pacg":false,"hwcap_cpuid":true,"pauth_level":0,"isar1":"0000000000001000","isar2":"0000000000000000"}
+{"type":"start","case":"fail.blraa.modifier"}
+{"type":"check","case":"fail.blraa.modifier","check":"differing_signature_found","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.blraa.modifier","op":"control_matching_modifier","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.blraa.modifier","check":"control_matching_modifier","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.blraa.modifier","op":"wrong_modifier_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.blraa.modifier","check":"wrong_modifier_fails","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"fail.blraa.modifier","status":"pass","exit":0}
+{"type":"start","case":"fail.blrab.key"}
+{"type":"check","case":"fail.blrab.key","check":"differing_signature_found","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.blrab.key","op":"control_matching_key","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.blrab.key","check":"control_matching_key","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.blrab.key","op":"ia_signed_ib_auth_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.blrab.key","check":"ia_signed_ib_auth_fails","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"fail.blrab.key","status":"pass","exit":0}
+{"type":"start","case":"fail.autia.modifier"}
+{"type":"check","case":"fail.autia.modifier","check":"differing_signature_found","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.autia.modifier","op":"control_matching_modifier","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.autia.modifier","check":"control_matching_modifier","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.autia.modifier","op":"wrong_modifier_fails","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.autia.modifier","check":"wrong_modifier_fails","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"fail.autia.modifier","status":"pass","exit":0}
+{"type":"start","case":"fail.autdb.key"}
+{"type":"check","case":"fail.autdb.key","check":"differing_signature_found","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.autdb.key","op":"control_matching_key","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.autdb.key","check":"control_matching_key","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.autdb.key","op":"da_signed_db_auth_fails","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.autdb.key","check":"da_signed_db_auth_fails","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"fail.autdb.key","status":"pass","exit":0}
+{"type":"start","case":"fail.ldraa.key"}
+{"type":"check","case":"fail.ldraa.key","check":"differing_signature_found","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.ldraa.key","op":"control_matching_key","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.ldraa.key","check":"control_matching_key","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.ldraa.key","op":"db_signed_ldraa_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.ldraa.key","check":"db_signed_ldraa_fails","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"fail.ldraa.key","status":"pass","exit":0}
+{"type":"start","case":"fail.retab.modifier"}
+{"type":"observe","case":"fail.retab.modifier","op":"control_matching_sp","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.retab.modifier","check":"control_matching_sp","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"fail.retab.modifier","op":"wrong_sp_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"check","case":"fail.retab.modifier","check":"wrong_sp_fails","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"fail.retab.modifier","status":"pass","exit":0}
+{"type":"start","case":"disabled.wrong_auth_returns"}
+{"type":"check","case":"disabled.wrong_auth_returns","check":"disable_all","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"disabled.wrong_auth_returns","check":"read_disabled","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"observe","case":"disabled.wrong_auth_returns","op":"blraa_wrong_modifier_returns","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"disabled.wrong_auth_returns","check":"blraa_wrong_modifier_returns","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"disabled.wrong_auth_returns","op":"blrab_wrong_key_returns","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"disabled.wrong_auth_returns","check":"blrab_wrong_key_returns","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"disabled.wrong_auth_returns","op":"autia_wrong_modifier_returns","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"disabled.wrong_auth_returns","check":"autia_wrong_modifier_returns","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"disabled.wrong_auth_returns","op":"autdb_wrong_key_returns","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"disabled.wrong_auth_returns","check":"autdb_wrong_key_returns","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"disabled.wrong_auth_returns","op":"ldraa_wrong_key_returns","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"disabled.wrong_auth_returns","check":"ldraa_wrong_key_returns","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"disabled.wrong_auth_returns","op":"retab_wrong_sp_returns","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"disabled.wrong_auth_returns","check":"retab_wrong_sp_returns","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"disabled.wrong_auth_returns","status":"pass","exit":0}
+{"type":"start","case":"disabled.partial_ia"}
+{"type":"check","case":"disabled.partial_ia","check":"differing_signature_found","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"disabled.partial_ia","check":"disable_ia","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"disabled.partial_ia","check":"read_partial","actual":14,"expected":14,"errno":0,"ok":true}
+{"type":"check","case":"disabled.partial_ia","check":"ia_sign_is_identity","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"disabled.partial_ia","op":"ia_wrong_modifier_returns","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"disabled.partial_ia","check":"ia_wrong_modifier_returns","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"disabled.partial_ia","op":"ib_wrong_modifier_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"check","case":"disabled.partial_ia","check":"ib_wrong_modifier_fails","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"disabled.partial_ia","status":"pass","exit":0}
+{"type":"start","case":"fork.keys_inherited"}
+{"type":"check","case":"fork.keys_inherited","check":"fork","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"fork.keys_inherited","check":"child_ia_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"fork.keys_inherited","check":"child_ib_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"fork.keys_inherited","check":"child_da_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"fork.keys_inherited","check":"child_db_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"fork.keys_inherited","check":"child_auths_parent_pointer","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"fork.keys_inherited","check":"child_status","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"result","case":"fork.keys_inherited","status":"pass","exit":0}
+{"type":"start","case":"fork.mask_inherited"}
+{"type":"check","case":"fork.mask_inherited","check":"disable_ia_da","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"fork.mask_inherited","check":"parent_mask","actual":10,"expected":10,"errno":0,"ok":true}
+{"type":"check","case":"fork.mask_inherited","check":"fork","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"fork.mask_inherited","check":"child_mask","actual":10,"expected":10,"errno":0,"ok":true}
+{"type":"check","case":"fork.mask_inherited","check":"child_ia_unchanged","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"fork.mask_inherited","check":"child_da_unchanged","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"fork.mask_inherited","check":"child_ib_changes","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"fork.mask_inherited","check":"child_db_changes","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"fork.mask_inherited","check":"child_status","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"result","case":"fork.mask_inherited","status":"pass","exit":0}
+{"type":"start","case":"exec.rekey"}
+{"type":"check","case":"exec.rekey","check":"fork","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"exec.rekey","check":"exec_mask","actual":15,"expected":15,"errno":0,"ok":true}
+{"type":"check","case":"exec.rekey","check":"exec_ia_signatures_change","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"exec.rekey","check":"exec_ib_signatures_change","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"exec.rekey","check":"exec_da_signatures_change","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"exec.rekey","check":"exec_db_signatures_change","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"exec.rekey","check":"differing_signature_found","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"exec.rekey","op":"exec_pointer_auths","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"exec.rekey","check":"exec_pointer_auths","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"exec.rekey","op":"pre_exec_pointer_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"check","case":"exec.rekey","check":"pre_exec_pointer_fails","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"exec.rekey","check":"exec_child_status","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"result","case":"exec.rekey","status":"pass","exit":0}
+{"type":"start","case":"exec.mask_reset"}
+{"type":"check","case":"exec.mask_reset","check":"disable_all","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"read_disabled","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"parent_ia_sign_is_identity","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"parent_ib_sign_is_identity","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"parent_da_sign_is_identity","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"parent_db_sign_is_identity","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"fork","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"exec_mask","actual":15,"expected":15,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"exec_ia_sign_changes","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"exec_ib_sign_changes","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"exec_da_sign_changes","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"exec_db_sign_changes","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"exec.mask_reset","check":"exec_child_status","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"result","case":"exec.mask_reset","status":"pass","exit":0}
+{"type":"start","case":"reset.ia_only"}
+{"type":"check","case":"reset.ia_only","check":"reset_ia","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"reset.ia_only","check":"mask_unchanged","actual":15,"expected":15,"errno":0,"ok":true}
+{"type":"check","case":"reset.ia_only","check":"ia_signatures_change","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"check","case":"reset.ia_only","check":"ib_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"reset.ia_only","check":"da_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"reset.ia_only","check":"db_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"reset.ia_only","check":"differing_signature_found","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"reset.ia_only","op":"new_key_pointer_auths","outcome":"returned","wait_status":0,"signal":0,"si_code":0,"phase":0,"si_addr_is_instruction":false}
+{"type":"check","case":"reset.ia_only","check":"new_key_pointer_auths","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"reset.ia_only","op":"old_key_pointer_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"check","case":"reset.ia_only","check":"old_key_pointer_fails","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"reset.ia_only","status":"pass","exit":0}
+{"type":"start","case":"thread.keys_shared"}
+{"type":"check","case":"thread.keys_shared","check":"worker_create","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"thread.keys_shared","check":"worker_join","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"thread.keys_shared","check":"worker_ia_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"thread.keys_shared","check":"worker_ib_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"thread.keys_shared","check":"worker_da_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"thread.keys_shared","check":"worker_db_signatures_equal","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"result","case":"thread.keys_shared","status":"pass","exit":0}
+{"type":"start","case":"thread.mask_inherited"}
+{"type":"check","case":"thread.mask_inherited","check":"disable_ia","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"thread.mask_inherited","check":"worker_create","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"thread.mask_inherited","check":"worker_join","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"check","case":"thread.mask_inherited","check":"worker_mask","actual":14,"expected":14,"errno":0,"ok":true}
+{"type":"check","case":"thread.mask_inherited","check":"worker_ia_unchanged","actual":16,"expected":16,"errno":0,"ok":true}
+{"type":"check","case":"thread.mask_inherited","check":"worker_ib_changes","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"thread.mask_inherited","status":"pass","exit":0}
+{"type":"start","case":"thread.local_auth"}
+{"type":"check","case":"thread.local_auth","check":"differing_signature_found","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"observe","case":"thread.local_auth","op":"main_wrong_modifier_fails_while_worker_disabled","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"check","case":"thread.local_auth","check":"worker_wrong_modifier_returned","actual":23130,"expected":23130,"errno":0,"ok":true}
+{"type":"check","case":"thread.local_auth","check":"main_wrong_modifier_fails_while_worker_disabled","actual":1,"expected":1,"errno":0,"ok":true}
+{"type":"result","case":"thread.local_auth","status":"pass","exit":0}
+{"type":"summary","total":16,"passed":16,"failed":0}
+probe=lifecycle jit=on exit=0
+PASS pthread and signal
+PASS exec resets mask and rekeys
+PASS fork inheritance and key reset
+PASS PACGA output, mask independence, inheritance, reset and exec
+jit={"enabled":true,"requested":true,"compiled":5,"live":5,"maxLive":5,"freed":0,"failed":0,"compileMs":1.8328330000000506,"maxCompileMs":0.6718329999999924,"bytes":37979,"collected":0,"retained":0,"maxRetained":0,"gcNudges":0,"refused":0}

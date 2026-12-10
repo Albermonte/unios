@@ -1,0 +1,182 @@
+[
+  {
+    "mnemonic": "fmul",
+    "samples": 69,
+    "distinct_pcs": 16,
+    "first_half_operand": {
+      "4h": 61,
+      "h": 8
+    }
+  },
+  {
+    "mnemonic": "faddp",
+    "samples": 21,
+    "distinct_pcs": 4,
+    "first_half_operand": {
+      "h": 18,
+      "other": 3
+    }
+  },
+  {
+    "mnemonic": "frsqrts",
+    "samples": 17,
+    "distinct_pcs": 4,
+    "first_half_operand": {
+      "4h": 17
+    }
+  },
+  {
+    "mnemonic": "fminnm",
+    "samples": 14,
+    "distinct_pcs": 2,
+    "first_half_operand": {
+      "h": 7,
+      "4h": 7
+    }
+  },
+  {
+    "mnemonic": "fcmp",
+    "samples": 11,
+    "distinct_pcs": 3,
+    "first_half_operand": {
+      "h": 11
+    }
+  },
+  {
+    "mnemonic": "fneg",
+    "samples": 10,
+    "distinct_pcs": 1,
+    "first_half_operand": {
+      "4h": 10
+    }
+  },
+  {
+    "mnemonic": "fsub",
+    "samples": 7,
+    "distinct_pcs": 1,
+    "first_half_operand": {
+      "4h": 7
+    }
+  },
+  {
+    "mnemonic": "mov",
+    "samples": 7,
+    "distinct_pcs": 3,
+    "first_half_operand": {
+      "other": 7
+    }
+  },
+  {
+    "mnemonic": "fmaxnm",
+    "samples": 7,
+    "distinct_pcs": 2,
+    "first_half_operand": {
+      "4h": 7
+    }
+  },
+  {
+    "mnemonic": "ldr",
+    "samples": 7,
+    "distinct_pcs": 3,
+    "first_half_operand": {
+      "other": 7
+    }
+  },
+  {
+    "mnemonic": "fcvtzs",
+    "samples": 5,
+    "distinct_pcs": 2,
+    "first_half_operand": {
+      "h": 5
+    }
+  },
+  {
+    "mnemonic": "fmla",
+    "samples": 5,
+    "distinct_pcs": 2,
+    "first_half_operand": {
+      "4h": 5
+    }
+  },
+  {
+    "mnemonic": "fcvtl",
+    "samples": 5,
+    "distinct_pcs": 3,
+    "first_half_operand": {
+      "4h": 5
+    }
+  },
+  {
+    "mnemonic": "fcsel",
+    "samples": 5,
+    "distinct_pcs": 1,
+    "first_half_operand": {
+      "h": 5
+    }
+  },
+  {
+    "mnemonic": "fadd",
+    "samples": 5,
+    "distinct_pcs": 2,
+    "first_half_operand": {
+      "other": 2,
+      "h": 3
+    }
+  },
+  {
+    "mnemonic": "movi",
+    "samples": 4,
+    "distinct_pcs": 2,
+    "first_half_operand": {
+      "other": 4
+    }
+  },
+  {
+    "mnemonic": "frsqrte",
+    "samples": 3,
+    "distinct_pcs": 2,
+    "first_half_operand": {
+      "4h": 3
+    }
+  },
+  {
+    "mnemonic": "csetm",
+    "samples": 3,
+    "distinct_pcs": 1,
+    "first_half_operand": {
+      "other": 3
+    }
+  },
+  {
+    "mnemonic": "bsl",
+    "samples": 2,
+    "distinct_pcs": 1,
+    "first_half_operand": {
+      "other": 2
+    }
+  },
+  {
+    "mnemonic": "fmov",
+    "samples": 1,
+    "distinct_pcs": 1,
+    "first_half_operand": {
+      "h": 1
+    }
+  },
+  {
+    "mnemonic": "fcvtn",
+    "samples": 1,
+    "distinct_pcs": 1,
+    "first_half_operand": {
+      "4h": 1
+    }
+  },
+  {
+    "mnemonic": "bif",
+    "samples": 1,
+    "distinct_pcs": 1,
+    "first_half_operand": {
+      "other": 1
+    }
+  }
+]

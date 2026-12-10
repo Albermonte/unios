@@ -1,0 +1,16 @@
+{
+  "compressedFileBytes": 630659265,
+  "memoryBytes": 2684354560,
+  "guestCPUs": 4,
+  "kernelFingerprint": "Linux version 7.3.8 (unios@local) (Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80), LLD 22.1.8) #clock-test SMP 2026-12-09 00:00:00 UTC / switch-clock-v1",
+  "beforeClose": {
+    "springboardLinuxPid": 4434,
+    "backboarddLinuxPid": 4394
+  },
+  "privateFrameSha256": {
+    "general.png": "672d06cb3ca351d7ea66ced0b1574e58c81e4116f587077eb72fe109ce6b9d5f",
+    "home.png": "16ed238a02c5312f23b25c3792f4767fc310bb53102a8aaf00fc9c6778daf23b",
+    "restored-home.png": "415e669fe08330d91282f3ac2475e4f61db33e2b71c0a75a305eb96f9392a266",
+    "settings.png": "281573c8a2c1795b617d5a8fbbf390bc8f25544a3bb8a708571e32ea6a69bd38"
+  }
+}

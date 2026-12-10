@@ -1,0 +1,22 @@
+memory32 JIT on: fp16-test: 74/74 checks passed
+memory32 JIT off: fp16-test: 74/74 checks passed
+frequency=1000000000
+sample_ticks=554407792 sample_mono_ns=[370195792,370198417]
+sleep_counter_ns=60131833 sleep_monotonic_bounds_ns=[60127917,60134375]
+migrations=128 backwards=0
+frequency=1000000000
+sample_ticks=731719542 sample_mono_ns=[547507792,547510167]
+sleep_counter_ns=60397333 sleep_monotonic_bounds_ns=[60393250,60399792]
+migrations=128 backwards=0
+restore_counter_ns=177311750 restore_monotonic_bounds_ns=[177309375,177314375]
+memory64 JIT on: fp16-test: 74/74 checks passed
+memory64 JIT off: fp16-test: 74/74 checks passed
+frequency=1000000000
+sample_ticks=391219875 sample_mono_ns=[260561041,260563666]
+sleep_counter_ns=60805458 sleep_monotonic_bounds_ns=[60801709,60808209]
+migrations=128 backwards=0
+frequency=1000000000
+sample_ticks=560777458 sample_mono_ns=[430117875,430121500]
+sleep_counter_ns=60650125 sleep_monotonic_bounds_ns=[60643000,60653625]
+migrations=128 backwards=0
+restore_counter_ns=169557583 restore_monotonic_bounds_ns=[169554209,169560459]

@@ -1,0 +1,9 @@
+frequency=1000000000
+sample_ticks=503109542 sample_mono_ns=[366223000,366225958]
+sleep_counter_ns=60357250 sleep_monotonic_bounds_ns=[60350917,60360041]
+migrations=128 backwards=0
+frequency=1000000000
+sample_ticks=689683792 sample_mono_ns=[552796666,552800291]
+sleep_counter_ns=60176500 sleep_monotonic_bounds_ns=[60171792,60180083]
+migrations=128 backwards=0
+restore_counter_ns=186574250 restore_monotonic_bounds_ns=[186570708,186577291]

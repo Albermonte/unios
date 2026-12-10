@@ -1,0 +1,7 @@
+8d0d14abd98ff033ee5b5d74e2fbb756d41b3ffd js: fetch pipelined requests concurrently in string routes (#313)
+d362fa55b5b3e75f6c8fb6158201fd888a34cd0c js: split the kernel worker boot entry point (#314)
+29f3bb1e02b066e0562b3b1c28720984f61c75ea kwtty: wake the host when the guest starts listening (#312)
+8e8304e06c04bf88810c8fdca17dbdd148d81a20 kernel: drive hvc_wasm console input from its IRQ (#311)
+0de96fdaf0eb216e63bee9013f7e59dd2b897eb8 test: add a benchmark for SMP scaling (#280)
+d1e09c71e0f74671fe59901f7329a00f1704a749 kernel: speed up Wasm CRC32 and CRC32C with slicing by eight (#277)
+ef483026f968dd0eaefa80b09527d2288f808b4c sched/fair: keep a fork child local when its parent is the only runnable task (#281)

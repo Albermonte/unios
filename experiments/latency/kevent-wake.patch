@@ -1,0 +1,14 @@
+--- a/kernel/kevent.cpp
++++ b/kernel/kevent.cpp
+@@ -1533,9 +1533,10 @@
+     {
+       KevHold h;
+       int max = nevents < 64 ? nevents : 64;
++      // collect can drop the lock and let another knote become ready.
++      seq = g_kqs[kq].seq.load(std::memory_order_relaxed);
+       n = collect(kq, evs, max, data_top ? &data_top : nullptr, data_bottom, flags & KEVENT_FLAG_STACK_DATA);
+       if (n == 0 && timeout_ns != 0) {
+-        seq = g_kqs[kq].seq.load(std::memory_order_relaxed);
+         g_kqs[kq].waiters.fetch_add(1, std::memory_order_relaxed);
+         will_wait = true;
+       }

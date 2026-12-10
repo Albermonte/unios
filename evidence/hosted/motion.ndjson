@@ -1,0 +1,9 @@
+{"event":"visible-home","ms":151548.690792}
+{"event":"home-flushed","ms":155691.448125}
+{"event":"guest","record":{"event":"before","motion":0,"crossFade":0}}
+{"event":"guest","record":{"event":"set","motion":0,"crossFade":0}}
+{"event":"guest","record":{"event":"end","motion":1,"crossFade":1}}
+{"event":"tap","destination":"settings","ms":19284.30999999866,"frames":11}
+{"event":"tap","destination":"general","ms":9077.054999999702,"frames":5}
+{"event":"tap","destination":"settings","ms":4969.094999998808,"frames":2}
+{"event":"tap","destination":"general","ms":5914.240000002086,"frames":2}

@@ -1,0 +1,9 @@
+Filesystem                Size      Used Available Use% Mounted on
+/dev/loop7               33.4G     21.2G     12.2G  64% /mnt/ios
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/loop7: 493786/2228224 files (3.6% non-contiguous), 5717934/8912896 blocks

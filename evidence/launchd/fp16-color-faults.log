@@ -1,0 +1,6 @@
+UCVTF (packed half)
+ikernel: guest illegal instruction (/System/Library/CoreServices/iconservicesagent pid 143): signal 4 code 1 pc 0x183fbbf34 lr 0 sp 0x17010f8e0 fault 0x183fbbf34
+FDIV (scalar half)
+ikernel: guest illegal instruction (/System/Library/CoreServices/iconservicesagent pid 134): signal 4 code 1 pc 0x1b36e7d2c lr 0x1b376ae5c sp 0x170083440 fault 0x1b36e7d2c
+FCVTZS Wd,Hn
+ikernel: guest illegal instruction (/usr/libexec/backboardd pid 36): signal 4 code 1 pc 0x184599140 lr 0x1845afc8c sp 0x3136cd640 fault 0x184599140

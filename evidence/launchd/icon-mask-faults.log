@@ -1,0 +1,2 @@
+ikernel: guest illegal instruction (/System/Library/CoreServices/iconservicesagent pid 110): signal 4 code 1 pc 0x1b368b6cc lr 0x1b368b124 sp 0x17010e360 fault 0x1b368b6cc
+ikernel: guest illegal instruction (/System/Library/CoreServices/SpringBoard.app/SpringBoard pid 27): signal 4 code 1 pc 0x1b3671a78 lr 0x1b36720c4 sp 0x16fffa6a0 fault 0x1b3671a78

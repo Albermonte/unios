@@ -1,0 +1,92 @@
+Saved General scroll control, 2026-12-10
+
+Server http://127.0.0.1:18358, saved build
+5465ccbf6a84df2c04a0d561b0cd127c75bba741accd60dfa27377103494d81c
+URL options suspend=1&sharedPanel=1&diagnostics=quiet&cpus=2.
+Each trial opened a separate APFS clone of the closed scvtf-general profile.
+The 1170 × 2532 native canvas used SHM. SpringBoard 247, backboardd 254 and
+Preferences 2985 stayed live at every measured checkpoint. The probe logged
+no matching guest exit, instruction fault, watchdog or boot error.
+
+Pointer drag
+The first short sample ended with no list movement around +7 s. On a fresh
+clone, the probe let General settle for 10 s and sent a trusted down, 20 moves
+from normalized y=0.80 to y=0.52, and up. Picture in Picture still started at
+native y=2383 at +7 s. It moved to y=1653 at +20 s and y=378 from +40 through
++85 s. The black glyph box was 381 × 38 px at x=233 in each frame.
+
+One-move wheel
+After the same 10 s settle, Playwright requested a wheel delta of +198.24 CSS
+px over the canvas. Chrome dispatched a trusted +396.48 deltaY, which the
+panel prevented from scrolling the web page. The General content crop
+(1170 × 2200 px at x=0, y=320) had zero changed pixels at +7, +20, +40, +60
+and +85 s. The full +85 s PNG also matched the baseline byte for byte.
+
+Paced wheel
+The served panel.mjs SHA-256 was
+771237e8ca96feb847c69142851944a59ad0ed70dc5cf881648c0884c94afda1.
+It steps the touch position by 0.02 of the canvas height at 65 ms intervals
+and holds for 240 ms before lifting. The same trusted wheel event left the
+list at its initial position at +7 s. At +20 s General showed lower rows
+including AutoFill & Passwords, Transfer or Reset iPhone and Shut Down.
+Background App Refresh started at native y=512 at +20 s and y=449 at +40 and
++65 s. The pointer-drag +20 s frame shows that same 561 × 47 px glyph box at
+x=233, y=2382, with its list displaced by 730 px. The initial pointer and
+paced-wheel list crops were pixel-identical. The overlapping rows therefore
+put list travel at 2600 px at +20 s and 2663 px at +40 and +65 s.
+
+Method
+Run experiments/launchd/settings-timing/scroll.mjs with the panel URL, a fresh
+profile clone, and a precreated output directory. Set SCROLL_SETTLE_MS=10000,
+SCROLL_CHECKPOINT_MS=7000,20000,40000,65000 and SCROLL_INPUT=wheel for the paced
+check. The probe captured native PNGs through canvas.toDataURL and inspected
+live PID records via inspectBoot. ImageMagick located glyphs from 40% threshold
+masks and compared the crop using the absolute image difference.
+
+Native image SHA-256 digests
+5ca080724ab8ca3ebe93779d894883e087c5f6836eaf6035bbd653e8b7dcec73  repeat/before.png
+20fba564c8628fdf0e063d1ace2526b0293cdfc52cd94a6c83105267b8152277  repeat/after-20000.png
+4ad7b6664a40de8719195c5d60a3d5f7f788b50f1058fc4f1ea6d932671a5024  repeat/after-40000.png
+d8cf6e57e637a2f7b151a75bc363c4e6ce1f9c08f8a8528b9608eba022bed0d6  repeat/after-60000.png
+d7b148874d6477af78bad0d8b409bff09335427a620bd4ded050dfb0781e5a51  repeat/after-7000.png
+ded13b5167669d10d65420f3324d719e322f1017a28f1105ef9d52e1421df32d  repeat/after-85000.png
+5ca080724ab8ca3ebe93779d894883e087c5f6836eaf6035bbd653e8b7dcec73  wheel/before.png
+5ca080724ab8ca3ebe93779d894883e087c5f6836eaf6035bbd653e8b7dcec73  wheel/after-20000.png
+5ca080724ab8ca3ebe93779d894883e087c5f6836eaf6035bbd653e8b7dcec73  wheel/after-40000.png
+5ca080724ab8ca3ebe93779d894883e087c5f6836eaf6035bbd653e8b7dcec73  wheel/after-60000.png
+5ca080724ab8ca3ebe93779d894883e087c5f6836eaf6035bbd653e8b7dcec73  wheel/after-7000.png
+5ca080724ab8ca3ebe93779d894883e087c5f6836eaf6035bbd653e8b7dcec73  wheel/after-85000.png
+5ca080724ab8ca3ebe93779d894883e087c5f6836eaf6035bbd653e8b7dcec73  paced-wheel/before.png
+be8e0531b4b4a2d234549dc7c2023294780eba17f2963a74b5306b27a61f827c  paced-wheel/after-20000.png
+cfbc4078a8712d97f9bd9596450a1c5f023056011421913a1990a822fc23c488  paced-wheel/after-40000.png
+3f443e4a70b201c07a70e021418e86c2e732e588d7ac56770aa0e766d88badb3  paced-wheel/after-65000.png
+5ca080724ab8ca3ebe93779d894883e087c5f6836eaf6035bbd653e8b7dcec73  paced-wheel/after-7000.png
+
+repeat event log
+{"event":"restored","ms":4712,"width":1170,"height":2532,"transport":"shm"}
+{"event":"before","ms":5342,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985}}
+{"event":"drag","ms":17542,"x":0.51,"fromY":0.8,"toY":0.52,"moves":20,"observed":[{"type":"pointermove","trusted":true,"y":663.4000244140625},{"type":"pointerdown","trusted":true,"y":663.4000244140625},{"type":"pointermove","trusted":true,"y":653.4879760742188},{"type":"pointermove","trusted":true,"y":643.5759887695312},{"type":"pointermove","trusted":true,"y":633.6640014648438},{"type":"pointermove","trusted":true,"y":623.7520141601562},{"type":"pointermove","trusted":true,"y":613.8400268554688},{"type":"pointermove","trusted":true,"y":603.927978515625},{"type":"pointermove","trusted":true,"y":594.0159912109375},{"type":"pointermove","trusted":true,"y":584.10400390625},{"type":"pointermove","trusted":true,"y":574.1920166015625},{"type":"pointermove","trusted":true,"y":564.280029296875},{"type":"pointermove","trusted":true,"y":554.3679809570312},{"type":"pointermove","trusted":true,"y":544.4559936523438},{"type":"pointermove","trusted":true,"y":534.5440063476562},{"type":"pointermove","trusted":true,"y":524.6320190429688},{"type":"pointermove","trusted":true,"y":514.719970703125},{"type":"pointermove","trusted":true,"y":504.8080139160156},{"type":"pointermove","trusted":true,"y":494.89599609375},{"type":"pointermove","trusted":true,"y":484.9840087890625},{"type":"pointermove","trusted":true,"y":475.0719909667969},{"type":"pointermove","trusted":true,"y":465.1600036621094},{"type":"pointerup","trusted":true,"y":465.1600036621094}]}
+{"event":"after","ms":24736,"checkpoint":7000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 95"}
+{"event":"after","ms":37696,"checkpoint":20000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 106"}
+{"event":"after","ms":57786,"checkpoint":40000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 113"}
+{"event":"after","ms":77890,"checkpoint":60000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 114"}
+{"event":"after","ms":102890,"checkpoint":85000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 116"}
+
+wheel event log
+{"event":"restored","ms":4239,"width":1170,"height":2532,"transport":"shm"}
+{"event":"before","ms":4519,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985}}
+{"event":"wheel","ms":14603,"x":0.51,"y":0.5,"deltaY":198.24,"observed":[{"type":"pointermove","trusted":true,"y":451,"defaultPrevented":false},{"type":"wheel","trusted":true,"y":451,"deltaY":396.4800109863281,"defaultPrevented":true}]}
+{"event":"after","ms":21892,"checkpoint":7000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 94"}
+{"event":"after","ms":35145,"checkpoint":20000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 100"}
+{"event":"after","ms":54881,"checkpoint":40000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 100"}
+{"event":"after","ms":74887,"checkpoint":60000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 100"}
+{"event":"after","ms":99976,"checkpoint":85000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 100"}
+
+paced-wheel event log
+{"event":"restored","ms":4140,"width":1170,"height":2532,"transport":"shm"}
+{"event":"before","ms":4715,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985}}
+{"event":"wheel","ms":14788,"x":0.51,"y":0.5,"deltaY":198.24,"observed":[{"type":"pointermove","trusted":true,"y":451,"defaultPrevented":false},{"type":"wheel","trusted":true,"y":451,"deltaY":396.4800109863281,"defaultPrevented":true}]}
+{"event":"after","ms":21871,"checkpoint":7000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 94"}
+{"event":"after","ms":35110,"checkpoint":20000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 123"}
+{"event":"after","ms":55004,"checkpoint":40000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 138"}
+{"event":"after","ms":79992,"checkpoint":65000,"pids":{"SpringBoard":247,"backboardd":254,"Preferences":2985},"status":"Panel connected · 1170 × 2532 · Frame 141"}

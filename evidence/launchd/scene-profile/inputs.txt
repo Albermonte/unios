@@ -1,0 +1,10 @@
+iPhone14,7 / 24B156; iDroid f0847dced316a217af3b454047f6c2b973525b57; Unkernel e33fa0cd7c874eda0f3d586eb58832b14ccea7b1
+Chrome 158.0.8127.108; two vCPUs, 1536 MiB, software Core Animation, 60 Hz, zram, JIT. Sequential fresh VM boots from copies of one closed seed profile.
+Seed IndexedDB before opening: 9c31215c956e02a17274d01dd168820937cacda5e50508967c0fa710187e2012. Opened under original origin: 80036 block records, 3 meta records.
+Seed site storage after origin validation: 514c4304bb05371e0300517fdfb40c4264b2892b7e359cd4143a8d17977e06dd. Matching firmware and kernel hashes in ../settings-timing/config.txt.
+e3310368261e6250e8f3fc6aed07602edd77c41f0571b68302259b4532361bea sdk-one/web.mjs
+86ed448898254a648d445a1a8eeaa0095d36a3c972ecfb6fd32ab11032d58641 sdk-one/_chunks/core.mjs
+f3c78d2bb83c780f5c67a76b2aa2fd2f1fbdc6e8c8ea03b548093e4a2e311de9 sdk-half/web.mjs
+ee5904cb6975e4a731ca3df89dec7424c63e2c2e1040f3976b90fda6aa014710 sdk-half/_chunks/core.mjs
+1d73b4514a28175653e4efe5552daf44afa7d79bcd14fa8012683dde37d6a11d sdk-profile/web.mjs
+86ed448898254a648d445a1a8eeaa0095d36a3c972ecfb6fd32ab11032d58641 sdk-profile/_chunks/core.mjs

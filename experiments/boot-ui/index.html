@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniOS</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #101316; color: #eff3f5; }
+  body { margin: 0 auto; padding: 1.25rem; max-width: 62rem; }
+  h1 { font-size: 1.4rem; margin: 0; }
+  #status { color: #abd7ca; overflow-wrap: anywhere; }
+  .screen { display: grid; place-items: center; min-height: 12rem; background: black; }
+  canvas { display: block; max-width: 100%; max-height: max(45dvh, calc(100dvh - 12rem)); width: auto; height: auto; touch-action: none; }
+  canvas[data-power="off"] { opacity: 0; }
+  nav { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; }
+  button { font: inherit; padding: .5rem 1rem; }
+  pre { font-size: .82rem; max-height: 14rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<main>
+<h1>UniOS</h1>
+<p id="status" role="status">Starting Linux...</p>
+<div class="screen"><canvas width="1" height="1" aria-label="iOS touch screen"></canvas></div>
+<nav aria-label="Panel controls">
+  <button id="home" disabled>Home</button>
+  <button id="save" disabled>Save frame as PNG</button>
+  <button id="suspend" hidden disabled>Suspend</button>
+  <button id="sync" disabled>Save guest changes</button>
+</nav>
+<details><summary>Boot log</summary><pre id="log"></pre></details>
+</main>
+<script type="module" src="/boot.mjs"></script>
+</html>

@@ -1,0 +1,15 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":14.58056640625}
+{"ms":3383,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":3388,"event":"attached-saved-session"}
+{"ms":3586,"event":"boot-frame","screen":"waiting","width":1,"height":1,"status":"Panel connected \u00b7 Waiting for framebuffer"}
+{"ms":8829,"event":"restored-frame","screen":"general","springboard":243,"backboardd":252,"preferences":3027}
+{"ms":14337,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":14380,"event":"input","action":"settings","x":0.09,"y":0.084}
+{"ms":14500,"event":"browser-input","action":"settings","events":[["pointerdown",0.08998180640462318,0.0839971768653999,true],["pointerup",0.08998180640462318,0.0839971768653999,true]]}
+{"ms":38954,"event":"frame-change","screen":"other","home":165.5936705936706,"search":0.20224719101123595,"title":0.3744030563514804,"rows":0.16306156405990016,"general":0.014705882352941176,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 94","start":38949,"end":38954}
+{"ms":39962,"event":"frame-change","screen":"settings","home":175.3431440490264,"search":0.20224719101123595,"title":0.873581847649919,"rows":0.6780432309442548,"general":0.056129985228951254,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 95","start":39956,"end":39962}
+{"ms":40989,"event":"verified-frame","screen":"settings","previousSampleStart":38949,"firstSampleEnd":39962,"home":175.3902273314038,"search":0.20224719101123595,"title":0.9483870967741935,"rows":0.8597701149425288,"general":0.07917888563049853,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 96"}
+{"ms":41004,"event":"input","action":"general","x":0.45,"y":0.67}
+{"ms":41120,"event":"browser-input","action":"general","events":[["pointerdown",0.4499933583675614,0.6699999793101166,true],["pointerup",0.4499933583675614,0.6699999793101166,true]]}
+{"event":"sample","ms":187765,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 113","ready":true,"tasks":{"lsd":483,"SpringBoard":243,"backboardd":252,"Preferences":3027}}
+{"ms":191789,"event":"result","outcome":"observation-censored"}

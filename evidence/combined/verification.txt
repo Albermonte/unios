@@ -1,0 +1,60 @@
+Combined clock, FP16, and pointer authentication kernel, 2026-12-10
+
+The interrupted --fp16-pauth build had patched the source and compiled kwemu
+and LLD. Its generated Linux auto.conf was empty after the interruption. The
+recovery reused the source and tools from the stopped container and generated
+a fresh Linux build directory. The regenerated .config matched the interrupted
+one byte for byte. Linux linked with six build jobs.
+
+Inputs pinned by experiments/clock/build-linux.sh --fp16-pauth
+Unkernel e33fa0cd7c874eda0f3d586eb58832b14ccea7b1
+Undroid 306622246db9d315bc8b6bf5f48e9bc8aa5ca476
+LLVM ca7933e47d3a3451d81e72ac174dcb5aa28b59d1
+Linux 7.3.8 tar.xz
+92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec
+
+The ARM64 Linux container used Zig 0.16.0, Clang/LLVM 22.1.8 and GCC 13.3.0.
+Binaryen 133 lowered the kernel with -g --memory64-lowering --table64-lowering
+-O2, and gzip -n compressed the result.
+
+SHA-256 digests
+
+68e5652d60cb856b07f98b607100888f00d6df98ad3996c1f3c622861d6e4209  linked memory64 kernel
+cd243b5dd27d091c3c61fc6d751814ea8087574b34a62970ad36d054461ad610  lowered memory32 kernel
+97852c19e4d7e415311434882220605da88e0d0c96806f02eb68afbccd87fd94  artifacts/combined-kernel.wasm.gz
+b5d3203655b3a01c9e04d3a8f93b2f6db8c82c24038957d8ad19220850eb8463  Linux .config
+789b41840003ffb31c7d0581c3148325773a4fc69f9bdcca74cc0529e51cb43f  Undroid base.cpio
+d4e94f2e9900abb4d674d311e35bba963ff1beb0eb75d364b052ef12b09353f1  Unkernel SDK node.mjs
+13ed61c129873b0fbd545762c06ddfa4052ef46393e4c310dc43048d456e2441  check-clock ELF
+d9cd4fd3ca81e0bb523f9c6bb394e54d977d4d5639447d149db688c52a15eba7  FP16 ELF
+b4372f8dfb7b9c710d9a8103d50a6e755e83106d13d3d7f0f50855ca032d3897  PAuth negative and lifecycle ELF
+98c7bc8b4e9cab1c3144876a2ad328900d37a8156f45ac6ba342082e5fcaedc8  PACGA lifecycle ELF
+
+The SDK was the pinned Unkernel 0.3.0-261208-e33fa0c distribution. All four
+matrix runs used Node 24.21.0 with --experimental-wasm-jspi, 384 MiB and two
+vCPUs. The Node SDK createKernel() ran a worker-backed guest with explicit
+jit true or false. Its cmdline was console=hvc0 rdinit=/init kw.user=root
+selinux_permissive. Static AArch64 probes were mounted at /fixtures, copied to
+/tmp, made executable and run by absolute path with vm.exec(). Each probe
+exited zero with empty stderr. Both JIT-on runs compiled five modules with
+zero failures. Neither JIT-off run compiled modules.
+
+check-clock.c used zig cc -target aarch64-linux-musl -static -O2. Every run
+reported 1 GHz, and each 60 ms sleep reading fell inside its Linux monotonic
+bounds. All 128 CPU migrations per run had zero backward samples. The separate
+experiments/clock/run-probe.mjs --snapshot run passed for each width.
+
+The FP16 fixture used experiments/launchd/fp16-test/main.c and instructions.S.
+The latter had its Darwin _fp16_ symbol prefix changed to fp16_ for ELF. It was
+built with clang -O2 -Wall -Wextra -Werror -march=armv8.2-a+fp16 -static
+-fuse-ld=lld. All 74 checks passed and stdout matched native ARM64 Linux byte
+for byte. The native output also matched evidence/launchd/fp16-conversion-native.log.
+
+The PAuth ELF used the GCC command in experiments/pauth/negative-tests.md.
+It passed all 16 cases, including wrong modifier and wrong key operations,
+disabling keys, and fork, exec, reset, and thread behavior. The separate
+experiments/pauth/lifecycle.c ELF used the same GCC flags without -std=c11 and
+checked signal behavior plus PACGA across mask changes, inheritance and resets.
+Its output matched native ARM64 Linux. The guest reported PAuth level zero,
+with PACA and PACG absent from HWCAP. These runs exercise explicitly executed
+instructions and Linux key controls.

@@ -1,0 +1,32 @@
+terminate_with_payload: pid 26 ends pid 139 namespace 10 code 0x8badf00d: <RBSTerminateContext| domain:10 code:0x8BADF00D explanation:scene-create watchdog transgression: app<com.apple.Preferences(FEEDEEEE-DDDD-CCCC-BBBB-3333000001F5)>:139 exhausted real (wall clock) time allowance of 10.61 seconds
+
+ProcessVisibility: Foreground
+ProcessState: Running
+WatchdogEvent: scene-create
+WatchdogVisibility: Foreground
+WatchdogCPUStatistics: (
+    "Elapsed total CPU time (seconds): 0.000 (user 0.000, system 0.000), 0% CPU",
+    "Elapsed application CPU time (seconds): 0.000, 0% CPU"
+)
+ThermalInfo: (
+    "Thermal Level:   -1",
+    "Thermal State:   nominal"
+) reportType:CrashLog maxTerminationResistance:Interactive>
+ipc: receive right of port 20911 arrives in task 30 (pid 56) as 0x20703 (queued 1)
+SIGKILL: /usr/libexec/runningboardd pid 26 ends pid 139
+
+terminate_with_payload: pid 26 ends pid 160 namespace 10 code 0x8badf00d: <RBSTerminateContext| domain:10 code:0x8BADF00D explanation:scene-create watchdog transgression: app<com.apple.Preferences(FEEDEEEE-DDDD-CCCC-BBBB-3333000001F5)>:160 exhausted real (wall clock) time allowance of 17.85 seconds
+
+ProcessVisibility: Foreground
+ProcessState: Running
+WatchdogEvent: scene-create
+WatchdogVisibility: Foreground
+WatchdogCPUStatistics: (
+    "Elapsed total CPU time (seconds): 0.000 (user 0.000, system 0.000), 0% CPU",
+    "Elapsed application CPU time (seconds): 0.000, 0% CPU"
+)
+ThermalInfo: (
+    "Thermal Level:   -1",
+    "Thermal State:   nominal"
+) reportType:CrashLog maxTerminationResistance:Interactive>
+SIGKILL: /usr/libexec/runningboardd pid 26 ends pid 160

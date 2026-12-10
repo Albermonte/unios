@@ -1,0 +1,3 @@
+32bd1195dbabce74724660eef25a9bdbed6e68bc fix(fwprep): dispatch LZVN segments correctly (#32)
+fb8b888fa2a5fa20c7fd53b350f53c807b45cfa3 fwprep/aea: fall back to IPv4 and retry when fetching fcs-key URL (#143)
+46b578ecbae64d750f728182c758b48ebb5eed51 app: deduct downloaded firmware bytes from storage check (#142)

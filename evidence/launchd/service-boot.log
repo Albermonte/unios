@@ -1,0 +1,3 @@
+exec /sbin/launchd: dyld 0x1040059f0 sp 0x16ffffd70
+ikernel: pid 31 (/usr/local/bin/unios-mach-client) exits, status 0
+ikernel: pid 48 (/usr/local/bin/unios-mach-service) exits, status 0

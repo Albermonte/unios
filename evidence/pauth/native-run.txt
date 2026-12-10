@@ -1,0 +1,43 @@
+== host
+Linux 7.0.14-linuxkit #1 SMP PREEMPT Mon Nov 16 18:31:34 UTC 2026 aarch64
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+  Class:                             ELF64
+  Type:                              EXEC (Executable file)
+  Machine:                           AArch64
+
+bcba4e6f6a0a74ce608d4c388e1a46a3d4647b790d532468733fc212f31a8fd0  /lab/pauth/pauth-probe
+== native suite
+{"type":"suite","schema":1,"fixture":"pauth","hwcap_paca":true,"hwcap_pacg":true,"hwcap_cpuid":true,"pauth_level":4,"isar1":"0000101110211402","isar2":"0000000000000000"}
+{"type":"summary","total":16,"passed":16,"failed":0}
+exit=0 expected=0
+== replay
+exit=0 expected=0
+{"type":"summary","total":16,"passed":16,"failed":0}
+== fault observations (native)
+{"type":"observe","case":"fail.blraa.modifier","op":"wrong_modifier_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"observe","case":"fail.blrab.key","op":"ia_signed_ib_auth_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"observe","case":"fail.autia.modifier","op":"wrong_modifier_fails","outcome":"trapped","wait_status":21760,"signal":4,"si_code":2,"phase":1,"si_addr_is_instruction":true}
+{"type":"observe","case":"fail.autdb.key","op":"da_signed_db_auth_fails","outcome":"trapped","wait_status":21760,"signal":4,"si_code":2,"phase":1,"si_addr_is_instruction":true}
+{"type":"observe","case":"fail.ldraa.key","op":"db_signed_ldraa_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"observe","case":"fail.retab.modifier","op":"wrong_sp_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"observe","case":"disabled.partial_ia","op":"ib_wrong_modifier_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"observe","case":"exec.rekey","op":"pre_exec_pointer_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"observe","case":"reset.ia_only","op":"old_key_pointer_fails","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+{"type":"observe","case":"thread.local_auth","op":"main_wrong_modifier_fails_while_worker_disabled","outcome":"trapped","wait_status":21760,"signal":11,"si_code":1,"phase":1,"si_addr_is_instruction":false}
+== list
+16
+== single case
+{"type":"check","case":"exec.rekey","check":"exec_child_status","actual":0,"expected":0,"errno":0,"ok":true}
+{"type":"result","case":"exec.rekey","status":"pass","exit":0}
+{"type":"summary","total":1,"passed":1,"failed":0}
+exit=0
+exit=2 expected=2
+== control: wrong_modifier returns the matching modifier (temporary copy)
+Unknown case: nonexistent
+{"type":"result","case":"fail.blraa.modifier","status":"fail","exit":1}
+{"type":"result","case":"fail.autia.modifier","status":"fail","exit":1}
+{"type":"result","case":"disabled.partial_ia","status":"fail","exit":1}
+{"type":"result","case":"thread.local_auth","status":"fail","exit":1}
+{"type":"summary","total":16,"passed":12,"failed":4}
+exit=0
+suite_exit=1 expected=1

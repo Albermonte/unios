@@ -1,0 +1,14 @@
+--- a/src/emu/harness.zig
++++ b/src/emu/harness.zig
+@@ -423,6 +423,11 @@
+         m.print("[kwemu-stats] lookups_slow={d} revalidated={d} decoded={d} resets={d} blocks={d} block_insns={d} single_steps={d} walks r/w/x={d}/{d}/{d} generic={d}\n", .{
+             st[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8], st[9], st[10],
+         });
++        const groups = st[11 + 192 + 2 + 192 + 40 + 64 ..];
++        for (0..256) |bucket| {
++            const row = groups[bucket * 3 ..][0..3];
++            if (row[0] != 0) m.print("[opcode] key={x} executions={d} from_jit={d}\n", .{ @as(u32, @truncate(row[0])), row[1], row[2] });
++        }
+         const hist = st[11..][0..192];
+         var total: u64 = 0;
+         for (hist) |v| total += v;

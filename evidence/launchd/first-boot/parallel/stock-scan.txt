@@ -1,0 +1,1 @@
+entries 525047 dirs 259866 skips {} store candidates [] formats Counter({('Info.plist', b'bplist'): 186, ('InfoPlist.strings', b'bplist'): 64})

@@ -1,0 +1,14 @@
+/node_modules/
+
+/.build/
+/.wrangler/
+/.impeccable/
+/.pnpm-store/
+.DS_Store
+__pycache__/
+.env
+.dev.vars
+*.ipsw
+*.dmg.aea
+*.ext4
+*.pem

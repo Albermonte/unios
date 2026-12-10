@@ -1,0 +1,14 @@
+{ chromium: '158.0.8127.108', sdk: 'sdk-half', rate: 0.5 }
+Failed to load resource: the server responded with a status of 404 (Not Found)
+{
+  cpuSequence: [
+    0, 1, 2, 3, 0,
+    1, 2, 3, 0, 1,
+    2, 3
+  ],
+  hostMs: 4006.1599999666214,
+  guestMonoMs: 2000.609985,
+  guestRealMs: 2000.609985,
+  monoWaitMs: 1000.137451,
+  realtimeWaitMs: 1000.095093
+}

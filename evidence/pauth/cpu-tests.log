@@ -1,0 +1,69 @@
+Address-only ABI 7, e33fa0c, CPU patch SHA256 76b703eebeeba8e96ae94b4d70d9167b8d47b360c3cce3332075d6082183da4e
+Zig 0.16.0, Node 24.21.0
+
+Unkernel plus CPU patch
+zig build test
+a64-chain unit (wasm64+jit): 184 passed, 1 skipped, 0 failed; host: 74720 compiles, 74720 frees, 0 compile failures, 0 left installed, 10483 ms compiling 227322 KiB
+a64-v2 unit (wasm64+jit): 184 passed, 1 skipped, 0 failed; host: 74708 compiles, 74708 frees, 0 compile failures, 0 left installed, 11241 ms compiling 231526 KiB
+a64-nosimd unit (wasm64+jit): 184 passed, 1 skipped, 0 failed; host: 75006 compiles, 75006 frees, 0 compile failures, 0 left installed, 12291 ms compiling 252752 KiB
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+skipped a64 wasm32+jit: /private/tmp/unios-pauth.aX6KYETj/u/vendor/toolchain/binaryen/bin/wasm-opt not found (set WASM_OPT)
+a64-v2-notail unit (wasm64+jit): 184 passed, 1 skipped, 0 failed; host: 74817 compiles, 74817 frees, 0 compile failures, 0 left installed, 10280 ms compiling 234382 KiB
+a64 unit (wasm64+jit): 184 passed, 1 skipped, 0 failed; host: 74835 compiles, 74835 frees, 0 compile failures, 0 left installed, 18349 ms compiling 231073 KiB
+a64-nofma unit (wasm64+jit): 184 passed, 1 skipped, 0 failed; host: 74835 compiles, 74835 frees, 0 compile failures, 0 left installed, 14586 ms compiling 234119 KiB
+Build Summary: 61/61 steps succeeded; 242/252 tests passed (10 skipped)
+96 guest runs passed
+
+Unkernel plus Undroid data-TBI and CPU patch, Binaryen 133
+zig build test
+a64-v2-notail unit (wasm64+jit): 185 passed, 1 skipped, 0 failed; host: 74822 compiles, 74822 frees, 0 compile failures, 0 left installed, 11632 ms compiling 234436 KiB
+a64 unit (wasm64+jit): 185 passed, 1 skipped, 0 failed; host: 74840 compiles, 74840 frees, 0 compile failures, 0 left installed, 11098 ms compiling 231128 KiB
+a64-v2 unit (wasm64+jit): 185 passed, 1 skipped, 0 failed; host: 74713 compiles, 74713 frees, 0 compile failures, 0 left installed, 10474 ms compiling 231586 KiB
+a64-chain unit (wasm64+jit): 185 passed, 1 skipped, 0 failed; host: 74725 compiles, 74725 frees, 0 compile failures, 0 left installed, 9744 ms compiling 227380 KiB
+a64-nofma unit (wasm64+jit): 185 passed, 1 skipped, 0 failed; host: 74840 compiles, 74840 frees, 0 compile failures, 0 left installed, 15501 ms compiling 234175 KiB
+a64-nosimd unit (wasm64+jit): 185 passed, 1 skipped, 0 failed; host: 75011 compiles, 75011 frees, 0 compile failures, 0 left installed, 20221 ms compiling 252814 KiB
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+Build Summary: 61/61 steps succeeded; 243/253 tests passed (10 skipped)
+108 guest runs passed
+
+Existing control, BLRAA, RETAB, offset and writeback ELF fixtures, address keys disabled
+{"tier":"reference","name":"control","status":0,"compiled":0}
+{"tier":"reference","name":"blraa","status":0,"compiled":0}
+{"tier":"reference","name":"retab","status":0,"compiled":0}
+{"tier":"reference","name":"offset","status":0,"compiled":0}
+{"tier":"reference","name":"writeback","status":0,"compiled":0}
+{"tier":"decoded","name":"control","status":0,"compiled":0}
+{"tier":"decoded","name":"blraa","status":0,"compiled":0}
+{"tier":"decoded","name":"retab","status":0,"compiled":0}
+{"tier":"decoded","name":"offset","status":0,"compiled":0}
+{"tier":"decoded","name":"writeback","status":0,"compiled":0}
+{"tier":"eager-jit","name":"control","status":0,"compiled":1}
+{"tier":"eager-jit","name":"blraa","status":0,"compiled":3}
+{"tier":"eager-jit","name":"retab","status":0,"compiled":2}
+{"tier":"eager-jit","name":"offset","status":0,"compiled":3}
+{"tier":"eager-jit","name":"writeback","status":0,"compiled":3}
+
+With TBI and CNTVCT patches, tagged LDRAB positive writeback and wrong-modifier load/return
+Native test runs the reference and decoded paths. Wasm test runs the reference and eager JIT paths.
+ok   wasm64+jit a64.tier_tests.test.a64 tier: authenticated call, return and load with live task keys
+a64 unit (wasm64+jit): 3 passed, 0 skipped, 0 failed; host: 9 compiles, 9 frees, 0 compile failures, 0 left installed, 1 ms compiling 5 KiB
+Build Summary: 9/9 steps succeeded; 3/3 tests passed
+
+Address + generic PAC ABI 8, e33fa0c, CPU patch SHA256 69c179c7a607c863df70fecf3c5c52e835dfa4715120f5bfda6cd4896190d54e
+Unkernel plus Undroid data-TBI, CNTVCT and CPU patches, Binaryen 133
+zig build test
+a64-v2-notail unit (wasm64+jit): 187 passed, 1 skipped, 0 failed; host: 74818 compiles, 74818 frees, 0 compile failures, 0 left installed, 14198 ms compiling 234386 KiB
+a64 unit (wasm64+jit): 187 passed, 1 skipped, 0 failed; host: 74836 compiles, 74836 frees, 0 compile failures, 0 left installed, 10199 ms compiling 231083 KiB
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+a64-chain unit (wasm64+jit): 187 passed, 1 skipped, 0 failed; host: 74723 compiles, 74723 frees, 0 compile failures, 0 left installed, 11254 ms compiling 227352 KiB
+a64-nofma unit (wasm64+jit): 187 passed, 1 skipped, 0 failed; host: 74836 compiles, 74836 frees, 0 compile failures, 0 left installed, 21589 ms compiling 234129 KiB
+a64-v2 unit (wasm64+jit): 187 passed, 1 skipped, 0 failed; host: 74711 compiles, 74711 frees, 0 compile failures, 0 left installed, 26335 ms compiling 231550 KiB
+a64-nosimd unit (wasm64+jit): 187 passed, 1 skipped, 0 failed; host: 75007 compiles, 75007 frees, 0 compile failures, 0 left installed, 32738 ms compiling 252766 KiB
+Build Summary: 61/61 steps succeeded; 244/254 tests passed (10 skipped)
+108 guest runs passed
+
+Focused known-answer PACGA, address masks and rotation, tagged writeback and fault paths
+ok   wasm64+jit a64.tier_tests.test.a64 tier: authenticated call, return and load with live task keys
+ok   wasm64+jit a64.tier_tests.test.a64 tier: dyld PACGA uses GA with the address keys disabled and enabled
+a64 unit (wasm64+jit): 4 passed, 0 skipped, 0 failed; host: 11 compiles, 11 frees, 0 compile failures, 0 left installed, 1 ms compiling 5 KiB
+Build Summary: 9/9 steps succeeded; 4/4 tests passed

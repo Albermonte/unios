@@ -1,0 +1,200 @@
+diff --git a/arch/wasm/include/asm/kw_emu.h b/arch/wasm/include/asm/kw_emu.h
+--- a/arch/wasm/include/asm/kw_emu.h
++++ b/arch/wasm/include/asm/kw_emu.h
+@@ -8,8 +8,8 @@
+  * task's pt_regs).
+  *
+  * Guest ISA: AArch64, A64 instruction set, ARMv8.0-A user mode (EL0),
+- * little-endian, with FP and AdvSIMD. No SVE, pointer authentication or
+- * MTE; the PAC and BTI encodings in the hint space run as NOPs. The crypto
++ * little-endian, with FP and AdvSIMD. Pointer authentication uses
++ * the task's key state (below). No SVE or MTE; BTI hints run as NOPs. The crypto
+  * extensions, LSE atomics, SHA-512, SHA-3, JSCVT and the dot product are
+  * optional features (KW_ISA_*, below), enabled only when this build
+  * implements them.
+@@ -81,7 +81,7 @@
+ extern "C" {
+ #endif
+ 
+-#define KW_ABI_VERSION 6
++#define KW_ABI_VERSION 8
+ 
+ /*
+  * A64 register state of one task. Fixed layout (offsets in bytes): x[0..30]
+@@ -103,6 +103,15 @@
+ 	uint64_t tpidr_el0;
+ 	uint64_t v[32][2] __attribute__((aligned(16)));
+ } __attribute__((aligned(16)));
++
++/*
++ * Linux PR_PAC_* keys in IA, IB, DA, DB, GA order, low half first.
++ * The enabled mask applies only to the four address keys.
++ */
++struct kw_pauth {
++	uint64_t enabled;
++	uint64_t keys[5][2];
++};
+ 
+ enum kw_event_kind {
+ 	KW_EV_BUDGET = 0,      /* instruction budget used up (timer tick point) */
+@@ -177,6 +186,9 @@
+  */
+ uint32_t kw_run(struct kw_cpu *cpu, struct kw_regs *regs);
+ 
++/* Copy the active task's keys and address-key enable mask before guest entry. */
++void kw_set_pauth(struct kw_cpu *cpu, const struct kw_pauth *state);
++
+ /* Switch address space: sets cpu->pgd, drops the TLB and the exclusive monitor. */
+ void kw_set_pgd(struct kw_cpu *cpu, uint64_t pgd);
+ 
+diff --git a/arch/wasm/include/asm/processor.h b/arch/wasm/include/asm/processor.h
+--- a/arch/wasm/include/asm/processor.h
++++ b/arch/wasm/include/asm/processor.h
+@@ -25,6 +25,8 @@
+ 
+ #ifndef __ASSEMBLER__
+ 
++#include <asm/kw_emu.h>
++
+ struct task_struct;
+ struct pt_regs;
+ 
+@@ -48,6 +50,7 @@
+ #define arch_cond_resched_poll kw_cond_resched_poll
+ 
+ struct thread_struct {
++	struct kw_pauth pauth;
+ 	int (*fn)(void *);	/* kernel thread entry (until first run) */
+ 	void *fn_arg;
+ 	/* Parking (kernel/park.c): how the task resumes on a fresh stack. */
+@@ -82,6 +85,17 @@
+ 
+ void start_thread(struct pt_regs *regs, unsigned long pc, unsigned long sp);
+ 
++/* PR_PAC_* address-key control (process.c). */
++int wasm_pauth_reset_keys(struct task_struct *task, unsigned long keys);
++int wasm_pauth_set_enabled_keys(struct task_struct *task, unsigned long keys,
++				unsigned long enabled);
++int wasm_pauth_get_enabled_keys(struct task_struct *task);
++
++#define PAC_RESET_KEYS(task, keys)	wasm_pauth_reset_keys(task, keys)
++#define PAC_SET_ENABLED_KEYS(task, keys, enabled) \
++	wasm_pauth_set_enabled_keys(task, keys, enabled)
++#define PAC_GET_ENABLED_KEYS(task)	wasm_pauth_get_enabled_keys(task)
++
+ /* PR_{SET,GET}_TAGGED_ADDR_CTRL, as arm64 without MTE (process.c) */
+ long set_tagged_addr_ctrl(struct task_struct *task, unsigned long arg);
+ long get_tagged_addr_ctrl(struct task_struct *task);
+diff --git a/arch/wasm/kernel/kwemu_stub.c b/arch/wasm/kernel/kwemu_stub.c
+--- a/arch/wasm/kernel/kwemu_stub.c
++++ b/arch/wasm/kernel/kwemu_stub.c
+@@ -17,6 +17,8 @@
+ 	cpu->ev.addr = regs->pc;
+ 	return KW_EV_ILLEGAL;
+ }
++
++void kw_set_pauth(struct kw_cpu *cpu, const struct kw_pauth *state) { }
+ 
+ void kw_set_pgd(struct kw_cpu *cpu, uint64_t pgd)
+ {
+diff --git a/arch/wasm/kernel/process.c b/arch/wasm/kernel/process.c
+--- a/arch/wasm/kernel/process.c
++++ b/arch/wasm/kernel/process.c
+@@ -19,6 +19,7 @@
+ #include <linux/sched/task.h>
+ #include <linux/sched/task_stack.h>
+ #include <linux/printk.h>
++#include <linux/random.h>
+ #include <linux/proc_fs.h>
+ #include <linux/seq_file.h>
+ #include <linux/sizes.h>
+@@ -438,6 +439,45 @@
+ 	return test_tsk_thread_flag(task, TIF_TAGGED_ADDR) ? PR_TAGGED_ADDR_ENABLE : 0;
+ }
+ 
++#define WASM_PAC_ADDR_KEYS (PR_PAC_APIAKEY | PR_PAC_APIBKEY | \
++			    PR_PAC_APDAKEY | PR_PAC_APDBKEY)
++#define WASM_PAC_ALL_KEYS (WASM_PAC_ADDR_KEYS | PR_PAC_APGAKEY)
++
++static void pauth_rekey(struct kw_pauth *state, unsigned long keys)
++{
++	int i;
++
++	for (i = 0; i < ARRAY_SIZE(state->keys); i++)
++		if (keys & BIT(i))
++			get_random_bytes(state->keys[i], sizeof(state->keys[i]));
++}
++
++int wasm_pauth_reset_keys(struct task_struct *task, unsigned long keys)
++{
++	if (keys & ~WASM_PAC_ALL_KEYS)
++		return -EINVAL;
++
++	pauth_rekey(&task->thread.pauth, keys ?: WASM_PAC_ALL_KEYS);
++	return 0;
++}
++
++int wasm_pauth_set_enabled_keys(struct task_struct *task, unsigned long keys,
++				unsigned long enabled)
++{
++	struct kw_pauth *state = &task->thread.pauth;
++
++	if ((keys & ~WASM_PAC_ADDR_KEYS) || (enabled & ~keys))
++		return -EINVAL;
++
++	state->enabled = (state->enabled & ~keys) | enabled;
++	return 0;
++}
++
++int wasm_pauth_get_enabled_keys(struct task_struct *task)
++{
++	return task->thread.pauth.enabled;
++}
++
+ int copy_thread(struct task_struct *p, const struct kernel_clone_args *args)
+ {
+ 	struct pt_regs *childregs = task_pt_regs(p);
+@@ -447,9 +487,11 @@
+ 	if (unlikely(args->fn)) {
+ 		/* Kernel thread (or user worker). */
+ 		memset(childregs, 0, sizeof(*childregs));
++		memset(&p->thread.pauth, 0, sizeof(p->thread.pauth));
+ 		p->thread.fn = args->fn;
+ 		p->thread.fn_arg = args->fn_arg;
+ 	} else {
++		/* dup_task_struct() already copied the caller's PAuth state. */
+ 		*childregs = *current_pt_regs();
+ 		childregs->user.x[0] = 0; /* child returns 0 */
+ 		if (args->stack)
+@@ -516,6 +558,8 @@
+ void start_thread(struct pt_regs *regs, unsigned long pc, unsigned long sp)
+ {
+ 	memset(&regs->user, 0, sizeof(regs->user));
++	pauth_rekey(&current->thread.pauth, WASM_PAC_ALL_KEYS);
++	current->thread.pauth.enabled = WASM_PAC_ADDR_KEYS;
+ 	regs->user.pc = pc;
+ 	regs->user.sp = sp;
+ 	regs->kernel = 0;
+diff --git a/arch/wasm/kernel/signal.c b/arch/wasm/kernel/signal.c
+--- a/arch/wasm/kernel/signal.c
++++ b/arch/wasm/kernel/signal.c
+@@ -130,6 +130,7 @@
+ 	    __copy_from_user(v, fpsimd->vregs, sizeof(v)))
+ 		return -EFAULT;
+ 
++	/* PAuth state stays live across signal delivery and sigreturn. */
+ 	memcpy(regs->user.x, x, sizeof(x));
+ 	regs->user.sp = sp;
+ 	regs->user.pc = pc;
+diff --git a/arch/wasm/kernel/traps.c b/arch/wasm/kernel/traps.c
+--- a/arch/wasm/kernel/traps.c
++++ b/arch/wasm/kernel/traps.c
+@@ -185,6 +185,8 @@
+ #else
+ 		local_irq_enable();
+ #endif
++		/* Install the task's keys even if the MM or CPU has not changed. */
++		kw_set_pauth(cpu, &current->thread.pauth);
+ 		ev = kw_run(cpu, &regs->user);
+ 		local_irq_disable();
+ 

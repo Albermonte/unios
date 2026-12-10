@@ -1,0 +1,14 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":13.4287109375}
+{"ms":271,"event":"asset","asset":"/ikernel","sha256":"514502d0e8cad4dab48ce04d8d957cb3c10fe7ee39d6f14369767aa07c4f6c74"}
+{"ms":541,"event":"asset","asset":"/kernel.wasm","sha256":"14a003075a5055c2d71144f404af56819427cc580b3418e32b3ab773f0a4f75a"}
+{"ms":274027,"event":"boot-frame","screen":"other","home":77.97750465397525,"search":0,"title":0.3719055843408175,"rows":0.09431552054502874,"general":0.09325809325809326,"status":"Panel connected · 1170 × 2532 · Frame 1"}
+{"ms":305983,"event":"boot-frame","screen":"other","home":77.97750465397525,"search":0,"title":0.3719055843408175,"rows":0.09431552054502874,"general":0.09325809325809326,"status":"Panel connected · 1170 × 2532 · Frame 1"}
+{"ms":337340,"event":"boot-frame","screen":"other","home":77.97750465397525,"search":0,"title":0.3719055843408175,"rows":0.09431552054502874,"general":0.09325809325809326,"status":"Panel connected · 1170 × 2532 · Frame 1"}
+{"ms":369326,"event":"boot-frame","screen":"other","home":77.97750465397525,"search":0,"title":0.3719055843408175,"rows":0.09431552054502874,"general":0.09325809325809326,"status":"Panel connected · 1170 × 2532 · Frame 1"}
+{"ms":390933,"event":"panel","refreshHz":60}
+{"ms":390976,"event":"input","action":"settings","x":0.616,"y":0.695}
+{"ms":395152,"event":"guest","line":"exec /Applications/Preferences.app/Preferences: dyld 0x1040059f0 sp 0x16ffffc50"}
+{"ms":410744,"event":"frame-change","screen":"other","home":179.71618903971844,"search":0.20224719101123595,"title":0,"rows":0,"general":0,"status":"Panel connected · 1170 × 2532 · Frame 11","start":410723,"end":410744}
+{"ms":416048,"event":"guest","line":"terminate_with_payload: pid 26 ends pid 131 namespace 10 code 0x8badf00d: <RBSTerminateContext| domain:10 code:0x8BADF00D explanation:scene-create watchdog transgression: app<com.apple.Preferences(FEEDEEEE-DDDD-CCCC-BBBB-3333000001F5)>:131 exhausted real (wall clock) time allowance of 10.26 seconds"}
+{"ms":416976,"event":"result","outcome":"scene-create"}
+{"ms":416990,"event":"execution","cpus":2,"jit":{"enabled":true,"requested":true,"compiled":43913,"live":870,"maxLive":1127,"freed":43043,"failed":0,"compileMs":16250.665000002715,"maxCompileMs":5.714999999967404,"bytes":573744416,"collected":42705,"retained":338,"maxRetained":615,"gcNudges":802,"refused":0}}

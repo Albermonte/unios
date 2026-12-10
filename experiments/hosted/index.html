@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-hosted>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniOS</title><link rel="stylesheet" href="./site.css">
+<main>
+<header><h1>UniOS</h1><p>Run iOS on this device.</p></header>
+<section id="picker"><h2>Open your iOS disk</h2>
+<p>Select a prepared ext4 disk or a folder containing disk.json and its chunks. You can also drop the folder here. Your files stay on this device.</p>
+<p><label><input id="copy" type="checkbox"> Keep a private browser copy of this folder</label></p>
+<div class="actions"><button id="folder">Choose folder</button><button id="file">Import ext4 file</button><button id="allow" hidden>Allow disk access</button></div>
+<input type="file" id="raw" hidden><p id="notice" role="status">Checking browser storage…</p></section>
+<section id="device" hidden><div class="screen"><canvas width="390" height="844" aria-label="iOS touch screen"></canvas></div>
+<p id="progress" role="status"></p><p id="status">Starting iOS…</p>
+<div class="actions"><button id="home" disabled>Home</button><button id="sync" disabled>Save disk</button><label>Guest speed <select id="speed"><option value="auto">App launch</option><option value="1">Full speed</option><option value="0.125">One-eighth speed</option></select></label><button id="suspend" hidden>Suspend</button><button id="save" disabled>Save frame</button></div>
+<details><summary>Guest log</summary><pre id="log"></pre></details></section>
+<footer>Based on iDroid and Unkernel. <a href="./sources.html">Runtime sources</a></footer>
+</main><script type="module" src="./hosted.mjs"></script>
+</html>

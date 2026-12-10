@@ -1,0 +1,18 @@
+Four-vCPU combined kernel, full firmware
+ikernel: guest fault (/usr/libexec/cc_fips_test pid 10): signal 11 code 2 pc 0x1d389edcc lr 0x1d38a9a54 sp 0x16fffedb0 fault 0x1e1d4cb88
+ikernel: guest breakpoint (brk) (/sbin/launchd pid 1): signal 5 code 1 pc 0x10005cb4c lr 0x10005cb4c sp 0x170111ae0 fault 0x10005cb4c
+ikernel: pid 1 (/sbin/launchd) exits, status 0x5
+combined-on | Chromium 158.0.8127.108 JIT on | exitCode=0 signal=None
+ikernel: pid 100 (/usr/libexec/MobileAssetEarlyBootTask) exits, status 0
+combined-off | Chromium 158.0.8127.108 JIT off | exitCode=0 signal=None
+ikernel: pid 100 (/usr/libexec/MobileAssetEarlyBootTask) exits, status 0
+fp16-on | Chromium 158.0.8127.108 JIT on | exitCode=0 signal=None
+ikernel: pid 100 (/usr/libexec/MobileAssetEarlyBootTask) exits, status 0
+spawn-combined-on | Chromium 158.0.8127.108 JIT on | exitCode=0 signal=None
+ikernel: pid 101 (/usr/libexec/MobileAssetEarlyBootTask) exits, status 0
+probe child pid 101 status 0
+ikernel: pid 100 (/private/var/tmp/unios-task-parent) exits, status 0
+spawn-fp16-on | Chromium 158.0.8127.108 JIT on | exitCode=0 signal=None
+ikernel: pid 101 (/usr/libexec/MobileAssetEarlyBootTask) exits, status 0
+probe child pid 101 status 0
+ikernel: pid 100 (/private/var/tmp/unios-task-parent) exits, status 0

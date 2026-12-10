@@ -1,0 +1,14 @@
+Chromium 159.0.8154.6
+isolated=true cpus=1 ramMiB=384
+$ mkdir -p /tmp/probe/root/usr/lib /tmp/probe/root/System/Cryptexes/OS/System/Library/Caches/com.apple.dyld /tmp/probe/scratch && cp /fixtures/* /tmp/probe/ && cd /tmp/probe && chmod 755 * && cp probe root/minimal && cp dyld root/usr/lib/dyld && cp cache root/System/Cryptexes/OS/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64e
+{"exitCode":0,"signal":null,"stdout":"","stderr":""}
+$ uname -a
+{"exitCode":0,"signal":null,"stdout":"Linux unkernel 7.3.8+ #3c60c9d1b216 Tue Dec  8 00:03:03 UTC 2026 aarch64 Linux\n","stderr":""}
+$ /tmp/probe/ikernel
+{"exitCode":null,"signal":11,"stdout":"","stderr":""}
+$ /tmp/probe/p0probe
+{"exitCode":null,"signal":11,"stdout":"","stderr":""}
+$ /tmp/probe/ikernel --root /tmp/probe/root --scratch /tmp/probe/scratch --panel-port 0 --log load,trap /minimal
+{"exitCode":null,"signal":11,"stdout":"","stderr":""}
+$ dmesg | tail -12
+{"exitCode":0,"signal":null,"stdout":"[    0.040975]   No soundcards found.\n[    0.041440] Freeing unused kernel image (initmem) memory: 24K\n[    0.041445] This architecture does not have kernel memory protection.\n[    0.041480] Run /init as init process\n[    0.041485]   with arguments:\n[    0.041485]     /init\n[    0.041485]   with environment:\n[    0.041485]     HOME=/\n[    0.041485]     TERM=linux\n[    0.180425] ikernel[77]: fault above TASK_SIZE at 200ffffd4fbe500 pc 2a13c8 in ikernel[9d3c8,231000+a1000] sp fffffffffab0 lr 2a1344 (write)\n[    0.182160] p0probe[79]: fault above TASK_SIZE at 200fffdf4ff1440 pc 223024 in p0probe[1f024,21b000+4f000] sp fffffffffab0 lr 222fa0 (write)\n[    0.183580] ikernel[81]: fault above TASK_SIZE at 200fffdf4fbb4c0 pc 2a13c8 in ikernel[9d3c8,231000+a1000] sp fffffffffa00 lr 2a1344 (write)\n","stderr":""}

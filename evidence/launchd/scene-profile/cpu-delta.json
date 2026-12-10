@@ -1,0 +1,439 @@
+{
+  "rate_hz": 49,
+  "interval_ms": 25277,
+  "totals": {
+    "user": 1718,
+    "kernel": 739,
+    "idle": 19,
+    "insns": 0,
+    "dropped": 0,
+    "ticks": 2476,
+    "missed": 1
+  },
+  "processes": {
+    "SpringBoard": {
+      "user": 285,
+      "linux_kernel": 76
+    },
+    "backboardd": {
+      "user": 371,
+      "linux_kernel": 298
+    },
+    "Preferences": {
+      "user": 155,
+      "linux_kernel": 57
+    }
+  },
+  "user_stop_locations": {
+    "SpringBoard": [
+      [
+        "/usr/lib/libobjc.A.dylib",
+        43
+      ],
+      [
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+        27
+      ],
+      [
+        "[Darwin guest address range]",
+        25
+      ],
+      [
+        "idroid::isa_compat::(anonymous namespace)::fp16_arithmetic::dispatch(sigcontext&, unsigned int)",
+        22
+      ],
+      [
+        "idroid::isa_compat::emulate(ucontext*)",
+        20
+      ],
+      [
+        "/usr/lib/swift/libswiftCore.dylib",
+        17
+      ],
+      [
+        "/usr/lib/objc/libobjcMsgSend.dylib",
+        12
+      ],
+      [
+        "/usr/lib/system/libsystem_malloc.dylib",
+        12
+      ],
+      [
+        "/System/Library/Frameworks/Foundation.framework/Foundation",
+        12
+      ],
+      [
+        "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+        10
+      ],
+      [
+        "/System/Library/Frameworks/QuartzCore.framework/QuartzCore",
+        8
+      ],
+      [
+        "idroid_signal_dispatch",
+        7
+      ],
+      [
+        "/usr/lib/system/libdispatch.dylib",
+        7
+      ],
+      [
+        "/System/Library/PrivateFrameworks/AnimationKit.framework/AnimationKit",
+        6
+      ],
+      [
+        "/usr/lib/system/libsystem_platform.dylib",
+        5
+      ],
+      [
+        "/usr/lib/system/libsystem_trace.dylib",
+        5
+      ],
+      [
+        "idroid::isa_compat::(anonymous namespace)::address_pac(sigcontext&, unsigned int)",
+        4
+      ],
+      [
+        "idroid::isa_compat::(anonymous namespace)::fp16_arithmetic::dispatch_rsqrt(sigcontext&, unsigned int)",
+        3
+      ],
+      [
+        "/System/Library/PrivateFrameworks/AttributeGraph.framework/AttributeGraph",
+        3
+      ],
+      [
+        "/usr/lib/dyld",
+        2
+      ],
+      [
+        "/usr/lib/system/libsystem_blocks.dylib",
+        2
+      ],
+      [
+        "/usr/lib/system/libsystem_pthread.dylib",
+        2
+      ],
+      [
+        "/System/Library/PrivateFrameworks/SpringBoard.framework/SpringBoard",
+        2
+      ],
+      [
+        "idroid::ipc::peek(unsigned int, unsigned int*, unsigned int*)",
+        2
+      ],
+      [
+        "/System/Library/PrivateFrameworks/BaseBoard.framework/BaseBoard",
+        2
+      ],
+      [
+        "/System/Library/PrivateFrameworks/FrontBoard.framework/FrontBoard",
+        2
+      ],
+      [
+        "/usr/lib/objc/libobjcMsgSend2.dylib",
+        2
+      ],
+      [
+        "idroid_signal_entry",
+        1
+      ],
+      [
+        "[other stop PC]",
+        1
+      ],
+      [
+        "/usr/lib/objc/libobjcMsgSend1.dylib",
+        1
+      ],
+      [
+        "/usr/lib/objc/libobjcMsgSend16.dylib",
+        1
+      ],
+      [
+        "idroid::kevent::(anonymous namespace)::collect(int, idroid::kevent::(anonymous namespace)::Kev*, int, unsigned long*, unsigned long, bool, int)",
+        1
+      ],
+      [
+        "/System/Library/PrivateFrameworks/Gestures.framework/Gestures",
+        1
+      ],
+      [
+        "/System/Library/PrivateFrameworks/AudioAnalytics.framework/AudioAnalytics",
+        1
+      ],
+      [
+        "/System/Library/PrivateFrameworks/BoardServices.framework/BoardServices",
+        1
+      ],
+      [
+        "/usr/lib/system/libcorecrypto.dylib",
+        1
+      ],
+      [
+        "idroid::kevent::(anonymous namespace)::timer_set(idroid::kevent::(anonymous namespace)::Knote&)",
+        1
+      ],
+      [
+        "/usr/lib/system/libsystem_featureflags.dylib",
+        1
+      ],
+      [
+        "/System/Library/PrivateFrameworks/AudioSession.framework/AudioSession",
+        1
+      ],
+      [
+        "/usr/lib/libCoreEntitlements.dylib",
+        1
+      ],
+      [
+        "/usr/lib/objc/libobjcMsgSend33.dylib",
+        1
+      ],
+      [
+        "scudo_free",
+        1
+      ],
+      [
+        "/usr/lib/system/libsystem_notify.dylib",
+        1
+      ],
+      [
+        "/System/Library/PrivateFrameworks/CoreAnalytics.framework/CoreAnalytics",
+        1
+      ],
+      [
+        "/System/Library/PrivateFrameworks/FontServices.framework/libFontParser.dylib",
+        1
+      ],
+      [
+        "/System/Library/PrivateFrameworks/UIFoundation.framework/UIFoundation",
+        1
+      ],
+      [
+        "/System/Library/Frameworks/CoreText.framework/CoreText",
+        1
+      ],
+      [
+        "/usr/lib/system/libsystem_c.dylib",
+        1
+      ]
+    ],
+    "backboardd": [
+      [
+        "idroid::isa_compat::(anonymous namespace)::fp16_arithmetic::dispatch(sigcontext&, unsigned int)",
+        150
+      ],
+      [
+        "idroid::isa_compat::emulate(ucontext*)",
+        87
+      ],
+      [
+        "idroid_signal_dispatch",
+        38
+      ],
+      [
+        "idroid::isa_compat::(anonymous namespace)::fp16_arithmetic::dispatch_rsqrt(sigcontext&, unsigned int)",
+        23
+      ],
+      [
+        "idroid::isa_compat::(anonymous namespace)::fp16_arithmetic::round_half(__int128, unsigned short, unsigned int&)",
+        21
+      ],
+      [
+        "/System/Library/Frameworks/QuartzCore.framework/QuartzCore",
+        12
+      ],
+      [
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+        7
+      ],
+      [
+        "idroid_signal_entry",
+        4
+      ],
+      [
+        "/usr/lib/libobjc.A.dylib",
+        4
+      ],
+      [
+        "[other stop PC]",
+        3
+      ],
+      [
+        "idroid::isa_compat::(anonymous namespace)::fcmp_half(sigcontext&, unsigned int)",
+        3
+      ],
+      [
+        "/usr/lib/system/libsystem_malloc.dylib",
+        3
+      ],
+      [
+        "[Darwin guest address range]",
+        3
+      ],
+      [
+        "idroid::isa_compat::(anonymous namespace)::address_pac(sigcontext&, unsigned int)",
+        2
+      ],
+      [
+        "/usr/lib/objc/libobjcMsgSend17.dylib",
+        1
+      ],
+      [
+        "/usr/lib/system/libdispatch.dylib",
+        1
+      ],
+      [
+        "/usr/lib/system/libsystem_kernel.dylib",
+        1
+      ],
+      [
+        "/usr/lib/system/libsystem_blocks.dylib",
+        1
+      ],
+      [
+        "/usr/lib/dyld",
+        1
+      ],
+      [
+        "__vfprintf",
+        1
+      ],
+      [
+        "idroid::ipc::(anonymous namespace)::receive(unsigned int, unsigned long, unsigned char*, unsigned int, long, unsigned int*)",
+        1
+      ],
+      [
+        "idroid::trap::(anonymous namespace)::mach_msg2(idroid::trap::Ctx&, unsigned long const*)",
+        1
+      ],
+      [
+        "/usr/lib/system/libxpc.dylib",
+        1
+      ],
+      [
+        "idroid::ipc::(anonymous namespace)::watch_main(void*)",
+        1
+      ],
+      [
+        "idroid::kevent::workloop_collect(unsigned long, unsigned long, int, unsigned long, unsigned long, unsigned long, unsigned long*, bool, unsigned int)",
+        1
+      ]
+    ],
+    "Preferences": [
+      [
+        "/usr/lib/swift/libswiftCore.dylib",
+        27
+      ],
+      [
+        "idroid::isa_compat::emulate(ucontext*)",
+        18
+      ],
+      [
+        "/usr/lib/libobjc.A.dylib",
+        17
+      ],
+      [
+        "/usr/lib/dyld",
+        13
+      ],
+      [
+        "[Darwin guest address range]",
+        13
+      ],
+      [
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+        10
+      ],
+      [
+        "idroid::isa_compat::(anonymous namespace)::fp16_arithmetic::dispatch(sigcontext&, unsigned int)",
+        8
+      ],
+      [
+        "idroid::isa_compat::(anonymous namespace)::address_pac(sigcontext&, unsigned int)",
+        5
+      ],
+      [
+        "/usr/lib/system/libsystem_malloc.dylib",
+        5
+      ],
+      [
+        "idroid_signal_dispatch",
+        5
+      ],
+      [
+        "/usr/lib/system/libxpc.dylib",
+        4
+      ],
+      [
+        "/System/Library/Frameworks/Foundation.framework/Foundation",
+        4
+      ],
+      [
+        "/usr/lib/system/libsystem_platform.dylib",
+        3
+      ],
+      [
+        "/usr/lib/system/libsystem_trace.dylib",
+        3
+      ],
+      [
+        "/System/Library/PrivateFrameworks/BaseBoard.framework/BaseBoard",
+        3
+      ],
+      [
+        "/usr/lib/system/libsystem_pthread.dylib",
+        2
+      ],
+      [
+        "/System/Library/Frameworks/QuartzCore.framework/QuartzCore",
+        2
+      ],
+      [
+        "/usr/lib/objc/libobjcMsgSend.dylib",
+        2
+      ],
+      [
+        "/System/Library/PrivateFrameworks/AttributeGraph.framework/AttributeGraph",
+        2
+      ],
+      [
+        "idroid::loader::map_macho(char const*, unsigned int, idroid::loader::Image*)",
+        1
+      ],
+      [
+        "idroid::trap::bsd(idroid::trap::Ctx&, int, unsigned long const*)",
+        1
+      ],
+      [
+        "/usr/lib/system/libsystem_featureflags.dylib",
+        1
+      ],
+      [
+        "idroid_signal_entry",
+        1
+      ],
+      [
+        "/System/Library/Frameworks/SwiftUI.framework/SwiftUI",
+        1
+      ],
+      [
+        "/usr/lib/objc/libobjcMsgSend5.dylib",
+        1
+      ],
+      [
+        "/System/Library/PrivateFrameworks/FrontBoardServices.framework/FrontBoardServices",
+        1
+      ],
+      [
+        "/usr/lib/objc/libobjcMsgSend1.dylib",
+        1
+      ],
+      [
+        "idroid::trap::dispatch(ucontext*)",
+        1
+      ]
+    ]
+  }
+}

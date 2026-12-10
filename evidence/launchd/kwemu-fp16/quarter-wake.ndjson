@@ -1,0 +1,15 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":3.845703125}
+{"ms":3415,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":3417,"event":"attached-saved-session"}
+{"ms":5689,"event":"restored-home-frame","springboard":243,"backboardd":254}
+{"ms":5689,"event":"boot-frame","screen":"home","home":5.882991588873942,"search":0.7851851851851852,"title":0.3719055843408175,"rows":0.08521303258145363,"general":0.08723575060208724,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 10"}
+{"ms":10799,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":10833,"event":"input","action":"wake","button":"Home"}
+{"ms":15862,"event":"after-wake","screen":"home","home":5.882991588873942,"search":0.7851851851851852,"title":0.3719055843408175,"rows":0.08521303258145363,"general":0.08723575060208724,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 10"}
+{"ms":15875,"event":"input","action":"settings","x":0.616,"y":0.695}
+{"ms":15991,"event":"browser-input","action":"settings","events":[["pointerdown",0.6159996552321139,0.6949858584646451,true],["pointerup",0.6159996552321139,0.6949858584646451,true]]}
+{"ms":30920,"event":"guest","line":"exec /Applications/Preferences.app/Preferences: dyld 0x1040059f0 sp 0x16ffffc50"}
+{"ms":45751,"event":"frame-change","screen":"other","home":66.40831329066623,"search":0,"title":0.3719055843408175,"rows":0.08634795465746674,"general":0.08435685042368847,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 11","start":45746,"end":45751}
+{"ms":112174,"event":"guest","line":"terminate_with_payload: pid 27 ends pid 118 namespace 10 code 0x8badf00d: <RBSTerminateContext| domain:10 code:0x8BADF00D explanation:scene-create watchdog transgression: app<com.apple.Preferences(FEEDEEEE-DDDD-CCCC-BBBB-3333000001F5)>:118 exhausted real (wall clock) time allowance of 10.53 seconds"}
+{"ms":112256,"event":"guest","line":"ikernel: pid 118 (/Applications/Preferences.app/Preferences, host 3007) ended without notice: host signal 9"}
+{"ms":112372,"event":"result","outcome":"scene-create"}

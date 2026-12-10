@@ -1,0 +1,16 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":5.0517578125}
+{"ms":1627,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":390952,"event":"sample","ready":true,"status":"Panel connected · 1170 × 2532 · Frame 1","load1":93.625}
+{"ms":391004,"event":"boot-frame","screen":"other","home":77.97750465397525,"search":0,"title":0.3719055843408175,"rows":0.09431552054502874,"general":0.09325809325809326,"status":"Panel connected · 1170 × 2532 · Frame 1"}
+{"ms":425224,"event":"boot-frame","screen":"other","home":77.97750465397525,"search":0,"title":0.3719055843408175,"rows":0.09431552054502874,"general":0.09325809325809326,"status":"Panel connected · 1170 × 2532 · Frame 1"}
+{"ms":459804,"event":"boot-frame","screen":"other","home":77.97750465397525,"search":0,"title":0.3719055843408175,"rows":0.09431552054502874,"general":0.09325809325809326,"status":"Panel connected · 1170 × 2532 · Frame 1"}
+{"ms":492086,"event":"boot-frame","screen":"other","home":77.97750465397525,"search":0,"title":0.3719055843408175,"rows":0.09431552054502874,"general":0.09325809325809326,"status":"Panel connected · 1170 × 2532 · Frame 1"}
+{"ms":524301,"event":"boot-frame","screen":"other","home":77.97750465397525,"search":0,"title":0.3719055843408175,"rows":0.09431552054502874,"general":0.09325809325809326,"status":"Panel connected · 1170 × 2532 · Frame 1"}
+{"ms":557013,"event":"boot-frame","screen":"home","home":5.921419156713275,"search":0.7851851851851852,"title":0.3719055843408175,"rows":0.08521303258145363,"general":0.08703777866773461,"status":"Panel connected · 1170 × 2532 · Frame 9"}
+{"ms":563292,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":563586,"event":"input","action":"settings","x":0.616,"y":0.695}
+{"ms":570029,"event":"guest","line":"exec /Applications/Preferences.app/Preferences: dyld 0x1040059f0 sp 0x16ffffc50"}
+{"ms":583695,"event":"frame-change","screen":"other","home":57.40287119698884,"search":0,"title":0.3719055843408175,"rows":0.08954241193898826,"general":0.08642765685019206,"status":"Panel connected · 1170 × 2532 · Frame 11","start":583682,"end":583695}
+{"ms":610236,"event":"guest","line":"terminate_with_payload: pid 26 ends pid 126 namespace 10 code 0x8badf00d: <RBSTerminateContext| domain:10 code:0x8BADF00D explanation:scene-create watchdog transgression: app<com.apple.Preferences(FEEDEEEE-DDDD-CCCC-BBBB-3333000001F5)>:126 exhausted real (wall clock) time allowance of 15.03 seconds"}
+{"ms":611205,"event":"result","outcome":"scene-create"}
+{"ms":611210,"event":"execution","cpus":2,"jit":{"enabled":true,"compiled":37411,"failed":0,"compileMs":18684.120000025956}}

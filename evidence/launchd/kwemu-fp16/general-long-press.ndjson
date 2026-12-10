@@ -1,0 +1,12 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":3.3486328125}
+{"ms":3347,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":3357,"event":"attached-saved-session"}
+{"ms":3624,"event":"restored-frame","screen":"general","springboard":243,"backboardd":252,"preferences":3027}
+{"ms":3624,"event":"boot-frame","screen":"general","home":173.86468142350495,"search":0.20224719101123595,"title":0,"rows":0.05336179295624333,"general":0.8418708240534521,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 87"}
+{"ms":8918,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":20957,"event":"input","action":"settings","x":0.09,"y":0.084}
+{"ms":21384,"event":"browser-input","action":"settings","events":[["pointerdown",0.08998180640462318,0.0839971768653999,true],["pointerup",0.08998180640462318,0.0839971768653999,true]]}
+{"ms":47723,"event":"frame-change","screen":"waiting","width":1170,"height":2532,"status":"Waiting for iDroid panel on port 27042...","start":47722,"end":47723}
+{"ms":60468,"event":"guest","line":"ikernel: pid 112 (/Applications/Preferences.app/Preferences, host 3027) ended without notice: host signal 9"}
+{"ms":70764,"event":"frame-change","screen":"general","home":173.86468142350495,"search":0.20224719101123595,"title":0,"rows":0.05336179295624333,"general":0.8418708240534521,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 93","start":70756,"end":70764}
+{"ms":73878,"event":"result","outcome":"preferences-exited"}

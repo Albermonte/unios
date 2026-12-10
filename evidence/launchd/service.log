@@ -1,0 +1,2 @@
+service check-in pid 48 ppid 1 name dev.unios.mach-service
+service sent reply to pid 31 nonce 89e4df8a value 42

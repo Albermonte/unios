@@ -1,0 +1,500 @@
+diff --git a/kernel/isa_compat.cpp b/kernel/isa_compat.cpp
+index a445bb6..85484ec 100644
+--- a/kernel/isa_compat.cpp
++++ b/kernel/isa_compat.cpp
+@@ -20,7 +20,7 @@
+ namespace idroid::isa_compat {
+ namespace {
+ 
+-bool g_jscvt, g_address_pac, g_generic_pac, g_rcpc;
++bool g_jscvt, g_fp16, g_address_pac, g_generic_pac, g_rcpc;
+ std::array<uint64_t, 2> g_generic_key;
+ 
+ fpsimd_context* fp_context(mcontext_t& m) {
+@@ -37,6 +37,141 @@ fpsimd_context* fp_context(mcontext_t& m) {
+   return nullptr;
+ }
+ 
++#include "fp16_rsqrt.h"
++
++bool fcvtzs_half(mcontext_t& m, uint32_t insn) {
++  auto* fp = fp_context(m);
++  if (!fp || fp->fpcr) return false;
++  const uint16_t h = fp->vregs[(insn >> 5) & 31];
++  const bool wide = insn >> 31;
++  int64_t result = 0;
++  if (fp16_arithmetic::nan(h) || fp16_arithmetic::inf(h)) {
++    fp->fpsr |= 1;
++    if (fp16_arithmetic::inf(h))
++      result = h & 0x8000 ? (wide ? INT64_MIN : INT32_MIN) : (wide ? INT64_MAX : INT32_MAX);
++  } else {
++    const int64_t units = fp16_arithmetic::finite_units(h);
++    result = units / (int64_t{1} << 24);
++    if (units % (int64_t{1} << 24)) fp->fpsr |= 16;
++  }
++  if ((insn & 31) != 31) m.regs[insn & 31] = wide ? static_cast<uint64_t>(result) : static_cast<uint32_t>(result);
++  m.pc += 4;
++  return true;
++}
++
++bool fmov_half(mcontext_t& m, uint32_t insn) {
++  auto* fp = fp_context(m);
++  if (!fp) return false;
++  const unsigned imm = (insn >> 13) & 0xff;
++  // The biased exponent starts with 011 or 100, followed by imm[5:4].
++  const unsigned exponent = ((imm & 0x40) ? 12u : 16u) + ((imm >> 4) & 3);
++  fp->vregs[insn & 31] = ((imm & 0x80) << 8) | (exponent << 10) | ((imm & 15) << 6);
++  m.pc += 4;
++  return true;
++}
++
++bool fmov_half_register(mcontext_t& m, uint32_t insn) {
++  auto* fp = fp_context(m);
++  if (!fp) return false;
++  const unsigned rd = insn & 31, rn = (insn >> 5) & 31;
++  if (insn & (1u << 16))
++    fp->vregs[rd] = rn == 31 ? 0 : static_cast<uint16_t>(m.regs[rn]);
++  else if (rd != 31)
++    m.regs[rd] = static_cast<uint16_t>(fp->vregs[rn]);
++  m.pc += 4;
++  return true;
++}
++
++bool condition_holds(uint32_t condition, uint64_t pstate) {
++  const bool n = (pstate >> 31) & 1, z = (pstate >> 30) & 1;
++  const bool c = (pstate >> 29) & 1, v = (pstate >> 28) & 1;
++  const bool conditions[] = {z, c, n, v, c && !z, n == v, n == v && !z, true};
++  return conditions[condition >> 1] != ((condition & 1) && condition != 15);
++}
++
++bool fneg_half_vector(mcontext_t& m, uint32_t insn) {
++  auto* fp = fp_context(m);
++  if (!fp || (fp->fpcr & 2)) return false;
++  const uint64_t signs = UINT64_C(0x8000800080008000);
++  const unsigned __int128 mask = (static_cast<unsigned __int128>(signs) << 64) | signs;
++  const auto bits = fp->vregs[(insn >> 5) & 31] ^ mask;
++  fp->vregs[insn & 31] = (insn & (1u << 30)) ? bits : static_cast<uint64_t>(bits);
++  m.pc += 4;
++  return true;
++}
++
++bool compare_half(fpsimd_context& fp, uint16_t lhs, uint16_t rhs, bool signal_all_nans, uint64_t& nzcv) {
++  const auto is_nan = [](uint16_t h) { return (h & 0x7fff) > 0x7c00; };
++  if (is_nan(lhs) || is_nan(rhs)) {
++    const auto signals = [&](uint16_t h) { return is_nan(h) && !(h & 0x0200); };
++    if (signal_all_nans || signals(lhs) || signals(rhs)) {
++      if (fp.fpcr & (1u << 8)) return false;  // Trapping invalid operation.
++      fp.fpsr |= 1;
++    }
++    nzcv = 3;  // Unordered.
++  } else {
++    // Binary16 magnitudes sort as integers. Both signed zeros compare equal.
++    const auto ordered = [&](uint16_t h) {
++      const int magnitude = h & 0x7fff;
++      if ((fp.fpcr & (1u << 19)) && magnitude < 0x0400) return 0;  // FZ16.
++      return (h & 0x8000) ? -magnitude : magnitude;
++    };
++    const int a = ordered(lhs), b = ordered(rhs);
++    nzcv = a < b ? 8 : a == b ? 6 : 2;
++  }
++  return true;
++}
++
++bool fcmp_half(mcontext_t& m, uint32_t insn) {
++  auto* fp = fp_context(m);
++  if (!fp || (fp->fpcr & 2)) return false;
++  const uint16_t lhs = fp->vregs[(insn >> 5) & 31];
++  const uint16_t rhs = (insn & 8) ? 0 : static_cast<uint16_t>(fp->vregs[(insn >> 16) & 31]);
++  uint64_t nzcv;
++  if (!compare_half(*fp, lhs, rhs, insn & 16, nzcv)) return false;
++  m.pstate = (m.pstate & ~0xf0000000ull) | (nzcv << 28);
++  m.pc += 4;
++  return true;
++}
++
++bool fccmp_half(mcontext_t& m, uint32_t insn) {
++  if (condition_holds((insn >> 12) & 15, m.pstate))
++    return fcmp_half(m, insn & ~8u);  // Register form. Bit 3 belongs to fallback NZCV.
++  m.pstate = (m.pstate & ~0xf0000000ull) | (static_cast<uint64_t>(insn & 15) << 28);
++  m.pc += 4;
++  return true;
++}
++
++bool fcsel_half(mcontext_t& m, uint32_t insn) {
++  auto* fp = fp_context(m);
++  if (!fp) return false;
++  const unsigned source = condition_holds((insn >> 12) & 15, m.pstate) ? (insn >> 5) & 31 : (insn >> 16) & 31;
++  fp->vregs[insn & 31] = static_cast<uint16_t>(fp->vregs[source]);
++  m.pc += 4;
++  return true;
++}
++
++enum class HalfRelation { equal, greater, greater_equal, less };
++
++bool compare_half_vector(mcontext_t& m, uint32_t insn, HalfRelation relation, bool zero = false) {
++  auto* fp = fp_context(m);
++  if (!fp || (fp->fpcr & 2)) return false;
++  const auto lhs = fp->vregs[(insn >> 5) & 31];
++  const auto rhs = zero ? 0 : fp->vregs[(insn >> 16) & 31];
++  const unsigned bits = (insn & (1u << 30)) ? 128 : 64;
++  const unsigned expected = relation == HalfRelation::equal ? 6 : relation == HalfRelation::less ? 8 : 2;
++  unsigned __int128 result = 0;
++  for (unsigned shift = 0; shift < bits; shift += 16) {
++    uint64_t flags;
++    if (!compare_half(*fp, lhs >> shift, rhs >> shift, relation != HalfRelation::equal, flags)) return false;
++    if (flags == expected || (relation == HalfRelation::greater_equal && flags == 6))
++      result |= static_cast<unsigned __int128>(0xffff) << shift;
++  }
++  fp->vregs[insn & 31] = result;
++  m.pc += 4;
++  return true;
++}
++
+ // FJCVTZS truncates toward zero modulo 2^32. The Z flag records whether the
+ // signed conversion was exact, with negative zero treated as inexact.
+ bool jscvt(mcontext_t& m, uint32_t insn) {
+@@ -201,21 +336,48 @@ bool ldapr(mcontext_t& m, uint32_t insn) {
+ void init() {
+   const unsigned long hwcap = getauxval(AT_HWCAP);
+   g_jscvt = !(hwcap & HWCAP_JSCVT);
++  g_fp16 = !(hwcap & HWCAP_FPHP);
+   g_address_pac = !(hwcap & HWCAP_PACA);
+   g_generic_pac = !(hwcap & HWCAP_PACG);
+   g_rcpc = !(hwcap & HWCAP_LRCPC);
+   if (g_generic_pac && getrandom(g_generic_key.data(), sizeof g_generic_key, 0) != sizeof g_generic_key)
+     fatal("cannot initialize software PACGA key");
+-  if (g_jscvt || g_address_pac || g_generic_pac || g_rcpc)
+-    ILOG(kLoad, "software ARM64 instructions:%s%s%s%s", g_jscvt ? " JSCVT" : "",
++  if (g_jscvt || g_fp16 || g_address_pac || g_generic_pac || g_rcpc)
++    ILOG(kLoad, "software ARM64 instructions:%s%s%s%s%s", g_jscvt ? " JSCVT" : "", g_fp16 ? " scalar FP16" : "",
+          g_address_pac ? " address PAuth" : "", g_generic_pac ? " PACGA" : "", g_rcpc ? " RCpc" : "");
+ }
+ 
+ bool emulate(ucontext_t* uc) {
+-  if (!g_jscvt && !g_address_pac && !g_generic_pac && !g_rcpc) return false;
++  if (!g_jscvt && !g_fp16 && !g_address_pac && !g_generic_pac && !g_rcpc) return false;
+   auto& m = uc->uc_mcontext;
+   uint32_t insn;
+   memcpy(&insn, reinterpret_cast<void*>(m.pc), sizeof insn);
++  if (g_fp16 && (insn & 0x7ffffc00u) == 0x1ef80000u) return fcvtzs_half(m, insn);
++  if (g_fp16 && (insn & 0xffe00c00u) == 0x1ee00c00u)
++    return fcsel_half(m, insn);
++  if (g_fp16 && (insn & 0xbfe0fc00u) == 0x0e402400u)
++    return compare_half_vector(m, insn, HalfRelation::equal);
++  if (g_fp16 && (insn & 0xbffffc00u) == 0x2ef8c800u)
++    return compare_half_vector(m, insn, HalfRelation::greater_equal, true);
++  if (g_fp16 && (insn & 0xbffffc00u) == 0x0ef8c800u)
++    return compare_half_vector(m, insn, HalfRelation::greater, true);
++  if (g_fp16 && (insn & 0xbffffc00u) == 0x0ef8d800u)
++    return compare_half_vector(m, insn, HalfRelation::equal, true);
++  if (g_fp16 && (insn & 0xbfe0fc00u) == 0x2ec02400u)
++    return compare_half_vector(m, insn, HalfRelation::greater);
++  if (g_fp16 && (insn & 0xbffffc00u) == 0x0ef8e800u)
++    return compare_half_vector(m, insn, HalfRelation::less, true);
++  if (g_fp16 && (insn & 0xffe00c00u) == 0x1ee00400u)
++    return fccmp_half(m, insn);
++  if (g_fp16 && (insn & 0xbffffc00u) == 0x2ef8f800u)
++    return fneg_half_vector(m, insn);
++  if (g_fp16 && (insn & 0x7ffefc00u) == 0x1ee60000u)
++    return fmov_half_register(m, insn);
++  if (g_fp16 && (insn & 0xffe01fe0u) == 0x1ee01000u)
++    return fmov_half(m, insn);
++  if (g_fp16 && ((insn & 0xffe0fc0fu) == 0x1ee02000u || (insn & 0xfffffc0fu) == 0x1ee02008u))
++    return fcmp_half(m, insn);
++  if (g_fp16 && (fp16_arithmetic::dispatch(m, insn) || fp16_arithmetic::dispatch_rsqrt(m, insn))) return true;
+   if (g_jscvt && (insn & 0xfffffc00u) == 0x1e7e0000u)
+     return jscvt(m, insn);
+   if (g_generic_pac && (insn & 0xffe0fc00u) == 0x9ac03000u) {
+diff --git a/kernel/fp16_arithmetic.h b/kernel/fp16_arithmetic.h
+new file mode 100644
+index 0000000..53cb778
+--- /dev/null
++++ b/kernel/fp16_arithmetic.h
+@@ -0,0 +1,193 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++
++// Include beside fp_context(mcontext_t&) inside isa_compat.cpp's anonymous namespace.
++namespace fp16_arithmetic {
++
++using Wide = unsigned __int128;
++enum class Op { Add, Sub, Mul, Fma, MinNumber, MaxNumber, UnsignedToFloat, Fms, Div, AbsDifference };
++enum : uint32_t { Invalid = 1, Overflow = 4, Underflow = 8, Inexact = 16 };
++
++inline bool nan(uint16_t h) { return (h & 0x7fff) > 0x7c00; }
++inline bool snan(uint16_t h) { return nan(h) && !(h & 0x0200); }
++inline bool inf(uint16_t h) { return (h & 0x7fff) == 0x7c00; }
++inline bool zero(uint16_t h) { return (h & 0x7fff) == 0; }
++
++inline uint16_t invalid(uint32_t& flags) {
++  flags |= Invalid;
++  return 0x7e00;
++}
++
++// Every finite half is an integer multiple of 2^-24.
++inline int64_t finite_units(uint16_t h) {
++  unsigned exponent = (h >> 10) & 31;
++  int64_t units = h & 1023;
++  if (exponent) units = (units + 1024) << (exponent - 1);
++  return h & 0x8000 ? -units : units;
++}
++
++// Products and sums fit exactly in signed 128-bit units of 2^-48.
++inline uint16_t round_half(__int128 exact, uint16_t zero_sign, uint32_t& flags) {
++  if (!exact) return zero_sign;
++  uint16_t sign = exact < 0 ? 0x8000 : 0;
++  Wide mag = exact < 0 ? -exact : exact;
++  uint64_t high = static_cast<uint64_t>(mag >> 64);
++  unsigned top = high ? 127 - __builtin_clzll(high)
++                      : 63 - __builtin_clzll(static_cast<uint64_t>(mag));
++  unsigned shift = top > 34 ? top - 10 : 24;
++  Wide midpoint = Wide{1} << (shift - 1);
++  Wide remainder = mag & (2 * midpoint - 1);
++  unsigned significand = static_cast<unsigned>(mag >> shift);
++  if (remainder) {
++    flags |= Inexact;
++    if (top < 34) flags |= Underflow;
++    if (remainder > midpoint || (remainder == midpoint && (significand & 1))) ++significand;
++  }
++  unsigned bits = (shift - 24) * 1024 + significand;
++  if (bits >= 0x7c00) {
++    flags |= Overflow | Inexact;
++    return sign | 0x7c00;
++  }
++  return sign | bits;
++}
++
++inline uint16_t evaluate(Op op, uint16_t a, uint16_t b, uint16_t addend, uint32_t& flags) {
++  if (op == Op::AbsDifference) return evaluate(Op::Sub, a, b, 0, flags) & 0x7fff;
++  if (op == Op::UnsignedToFloat) return round_half(static_cast<__int128>(a) << 48, 0, flags);
++  if (op == Op::Fms) {
++    a ^= 0x8000;
++    op = Op::Fma;
++  }
++  if (op == Op::MinNumber || op == Op::MaxNumber) {
++    if (snan(a) || snan(b)) {
++      flags |= Invalid;
++      return (snan(a) ? a : b) | 0x0200;
++    }
++    if (nan(a)) return nan(b) ? a : b;
++    if (nan(b)) return a;
++    // Ordered integer keys place negative zero below positive zero.
++    uint16_t ak = a & 0x8000 ? ~a : a ^ 0x8000;
++    uint16_t bk = b & 0x8000 ? ~b : b ^ 0x8000;
++    return (op == Op::MinNumber ? ak <= bk : ak >= bk) ? a : b;
++  }
++  bool fused = op == Op::Fma;
++  bool multiply = fused || op == Op::Mul;
++  bool bad_product = multiply && ((inf(a) && zero(b)) || (zero(a) && inf(b)));
++  // Arm gives a signaling NaN priority, then checks the fused 0*Inf with a quiet NaN addend.
++  if (snan(a) || snan(b) || (fused && snan(addend))) {
++    flags |= Invalid;
++    uint16_t chosen = fused && snan(addend) ? addend : snan(a) ? a : b;
++    return chosen | 0x0200;
++  }
++  if (bad_product) return invalid(flags);
++  if (fused && nan(addend)) return addend;
++  if (nan(a)) return a;
++  if (nan(b)) return b;
++
++  if (op == Op::Div) {
++    uint16_t sign = (a ^ b) & 0x8000;
++    if ((zero(a) && zero(b)) || (inf(a) && inf(b))) return invalid(flags);
++    if (inf(a)) return sign | 0x7c00;
++    if (inf(b)) return sign;
++    if (zero(b)) {
++      flags |= 2;  // Divide by zero.
++      return sign | 0x7c00;
++    }
++    const Wide numerator = static_cast<Wide>(finite_units(a & 0x7fff)) << 48;
++    const uint64_t denominator = finite_units(b & 0x7fff);
++    Wide quotient = numerator / denominator;
++    if (numerator % denominator) quotient |= 1;  // Sticky bit below the final rounding position.
++    __int128 value = static_cast<__int128>(quotient);
++    return round_half(sign ? -value : value, sign, flags);
++  }
++
++  if (!multiply) {
++    if (op == Op::Sub) b ^= 0x8000;
++    if (inf(a) && inf(b) && ((a ^ b) & 0x8000)) return invalid(flags);
++    if (inf(a)) return a;
++    if (inf(b)) return b;
++    __int128 sum = finite_units(a) + finite_units(b);
++    return round_half(sum * (int64_t{1} << 24), a & b & 0x8000, flags);
++  }
++
++  uint16_t product_sign = (a ^ b) & 0x8000;
++  if (inf(a) || inf(b)) {
++    if (fused && inf(addend) && ((addend ^ product_sign) & 0x8000)) return invalid(flags);
++    return product_sign | 0x7c00;
++  }
++  if (fused && inf(addend)) return addend;
++  __int128 exact = static_cast<__int128>(finite_units(a)) * finite_units(b);
++  uint16_t zero_sign = product_sign;
++  if (fused) {
++    exact += static_cast<__int128>(finite_units(addend)) * (int64_t{1} << 24);
++    zero_sign &= addend;
++  }
++  // Opposite nonzero terms cancel to positive zero; same-sign zero terms preserve the sign.
++  return round_half(exact, zero_sign, flags);
++}
++
++inline bool dispatch(mcontext_t& m, uint32_t insn) {
++  Op op;
++  unsigned lanes = 1;
++  unsigned rm = (insn >> 16) & 31;
++  unsigned rd = insn & 31;
++  unsigned ra = rd;
++  int index = -1;
++  const unsigned rn = (insn >> 5) & 31;
++  uint32_t scalar = insn & 0xffe0fc00u;
++  if (scalar == 0x1ee00800u) op = Op::Mul;
++  else if ((insn & 0xfffffc00u) == 0x7e79d800u) op = Op::UnsignedToFloat;
++  else if (scalar == 0x1ee01800u) op = Op::Div;
++  else if (scalar == 0x1ee07800u) op = Op::MinNumber;
++  else if (scalar == 0x1ee06800u) op = Op::MaxNumber;
++  else if (scalar == 0x1ee02800u) op = Op::Add;
++  else if (scalar == 0x1ee03800u) op = Op::Sub;
++  else if ((insn & 0xfffffc00u) == 0x5e30d800u) {
++    op = Op::Add;
++    rm = rn;
++    index = 1;
++  } else if ((insn & 0xffe08000u) == 0x1fc00000u) {
++    op = Op::Fma;
++    ra = (insn >> 10) & 31;
++  } else {
++    lanes = (insn & (1u << 30)) ? 8 : 4;
++    if ((insn & 0xbffffc00u) == 0x2e79d800u) op = Op::UnsignedToFloat;
++    else switch (insn & 0xbfe0fc00u) {
++      case 0x2ec01400u: op = Op::AbsDifference; break;
++      case 0x0ec00c00u: op = Op::Fms; break;
++      case 0x0ec00400u: op = Op::MinNumber; break;
++      case 0x0e400400u: op = Op::MaxNumber; break;
++      case 0x2e401c00u: op = Op::Mul; break;
++      case 0x0e400c00u: op = Op::Fma; break;
++      case 0x0e401400u: op = Op::Add; break;
++      case 0x0ec01400u: op = Op::Sub; break;
++      default: {
++        uint32_t indexed = insn & 0xbfc0f400u;
++        if (indexed == 0x0f009000u || indexed == 0x0f001000u) {
++          op = indexed == 0x0f009000u ? Op::Mul : Op::Fma;
++        } else if ((insn & 0xffc0f400u) == 0x5f009000u || (insn & 0xffc0f400u) == 0x5f001000u) {
++          lanes = 1;
++          op = (insn & 0x8000) ? Op::Mul : Op::Fma;
++        } else return false;
++        rm &= 15;
++        index = ((insn >> 9) & 4) | ((insn >> 20) & 3);
++      }
++    }
++  }
++  auto* fp = fp_context(m);
++  if (!fp || fp->fpcr != 0) return false;
++  Wide n = fp->vregs[rn], b = fp->vregs[rm], acc = fp->vregs[ra];
++  Wide result = 0;
++  uint32_t flags = 0;
++  for (unsigned i = 0; i < lanes; ++i) {
++    unsigned shift = 16 * i;
++    unsigned src_shift = index < 0 ? shift : 16 * static_cast<unsigned>(index);
++    result |= Wide{evaluate(op, n >> shift, b >> src_shift, acc >> shift, flags)} << shift;
++  }
++  fp->vregs[rd] = result;
++  fp->fpsr |= flags;
++  m.pc += 4;
++  return true;
++}
++
++}  // namespace fp16_arithmetic
+diff --git a/kernel/fp16_rsqrt.h b/kernel/fp16_rsqrt.h
+new file mode 100644
+index 0000000..f87b952
+--- /dev/null
++++ b/kernel/fp16_rsqrt.h
+@@ -0,0 +1,88 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++
++// Include alongside fp16_arithmetic.h, in the same enclosing namespace.
++#include "fp16_arithmetic.h"
++
++namespace fp16_arithmetic {
++
++inline uint16_t rsqrt_estimate(uint16_t h, uint32_t& flags) {
++  if (nan(h)) {
++    if (snan(h)) flags |= Invalid;
++    return h | 0x0200;
++  }
++  if (zero(h)) {
++    constexpr uint32_t divide_by_zero = 1u << 1;
++    flags |= divide_by_zero;
++    return h | 0x7c00;
++  }
++  if (h & 0x8000) return invalid(flags);
++  if (inf(h)) return 0;
++
++  int exponent = h >> 10;
++  unsigned significand = h & 1023;
++  if (exponent) {
++    significand += 1024;
++  } else {
++    unsigned shift = __builtin_clz(significand) - __builtin_clz(1024u);
++    significand <<= shift;
++    exponent = 1 - static_cast<int>(shift);
++  }
++
++  // Arm uses the midpoint of a mantissa bin. Exponent parity selects its scale.
++  unsigned midpoint = (significand >> 3) * 2 + 1;
++  if (!(exponent & 1)) midpoint *= 2;
++  unsigned lower = 512, upper = 1024;
++  while (upper - lower > 1) {
++    unsigned mid = (lower + upper) >> 1;
++    if (midpoint * mid * mid < (1u << 28)) lower = mid;
++    else upper = mid;
++  }
++  unsigned estimate = (lower + 1) / 2;
++  return (((44 - exponent) / 2) << 10) | ((estimate & 255) << 2);
++}
++
++inline uint16_t rsqrt_step(uint16_t a, uint16_t b, uint32_t& flags) {
++  // With FPCR.AH clear, the first operand's NaN sign is also negated.
++  a ^= 0x8000;
++  if (snan(a) || snan(b)) {
++    flags |= Invalid;
++    return (snan(a) ? a : b) | 0x0200;
++  }
++  if (nan(a)) return a;
++  if (nan(b)) return b;
++  if (zero(a) || zero(b)) return 0x3e00;
++  if (inf(a) || inf(b)) return 0x7c00 | ((a ^ b) & 0x8000);
++
++  __int128 numerator = (__int128{3} << 48) +
++                       static_cast<__int128>(finite_units(a)) * finite_units(b);
++  // Preserve the discarded bit as sticky for the final half-precision rounding.
++  __int128 magnitude = numerator < 0 ? -numerator : numerator;
++  __int128 half = (magnitude >> 1) | (magnitude & 1);
++  return round_half(numerator < 0 ? -half : half, 0, flags);
++}
++
++inline bool dispatch_rsqrt(mcontext_t& m, uint32_t insn) {
++  bool estimate = (insn & 0xbffffc00u) == 0x2ef9d800u;
++  if (!estimate && (insn & 0xbfe0fc00u) != 0x0ec03c00u) return false;
++  auto* fp = fp_context(m);
++  if (!fp || fp->fpcr) return false;
++
++  Wide n = fp->vregs[(insn >> 5) & 31];
++  Wide b = fp->vregs[(insn >> 16) & 31];
++  unsigned lanes = (insn & (1u << 30)) ? 8 : 4;
++  Wide result = 0;
++  uint32_t flags = 0;
++  for (unsigned i = 0; i < lanes; ++i) {
++    uint16_t lane = estimate ? rsqrt_estimate(n, flags) : rsqrt_step(n, b, flags);
++    result |= Wide{lane} << (16 * i);
++    n >>= 16;
++    b >>= 16;
++  }
++  fp->vregs[insn & 31] = result;
++  fp->fpsr |= flags;
++  m.pc += 4;
++  return true;
++}
++
++}  // namespace fp16_arithmetic

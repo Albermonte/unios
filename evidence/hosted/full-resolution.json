@@ -1,0 +1,41 @@
+{
+  "browser": "Chrome 158",
+  "firmware": "iPhone14,7 / 24B156",
+  "resolution": [
+    1170,
+    2532
+  ],
+  "guestMemoryMiB": 2560,
+  "vcpus": 6,
+  "site": "static HTTPS on loopback",
+  "disk": "external folder with already initialized iOS Data; fresh isolated browser profile",
+  "readyAndSavedMs": 223666,
+  "serverDiskRequests": 0,
+  "guestClockRates": [
+    0.125,
+    1,
+    1
+  ],
+  "actions": [
+    {
+      "destination": "settings",
+      "touchDownToCanvasMs": 25296.129999998957,
+      "trusted": true
+    },
+    {
+      "destination": "general",
+      "touchDownToCanvasMs": 8946.964999999851,
+      "trusted": true
+    },
+    {
+      "destination": "settings",
+      "touchDownToCanvasMs": 4492.0,
+      "trusted": true
+    }
+  ],
+  "caveats": [
+    "Other performance test active during startup",
+    "Home time includes folder selection, mount and confirmed disk sync",
+    "Each navigation sampled once"
+  ]
+}

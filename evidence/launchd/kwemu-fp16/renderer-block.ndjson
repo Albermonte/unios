@@ -1,0 +1,16 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":6.95849609375}
+{"ms":5026,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":494716,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":494767,"event":"input","action":"settings","x":0.616,"y":0.695}
+{"ms":494910,"event":"browser-input","action":"settings","events":[["pointerdown",0.6159996552321139,0.6949858584646451,true],["pointerup",0.6159996552321139,0.6949858584646451,true]]}
+{"ms":512962,"event":"frame-change","screen":"other","home":179.71618903971844,"search":0.20224719101123595,"title":0,"rows":0,"general":0,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 19","start":512957,"end":512962}
+{"ms":550892,"event":"frame-change","screen":"settings","home":175.59141494435613,"search":0.20224719101123595,"title":0.9499192245557351,"rows":0.8654970760233918,"general":0.07941176470588235,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 73","start":550886,"end":550892}
+{"ms":551921,"event":"verified-frame","screen":"settings","previousSampleStart":549878,"firstSampleEnd":550892,"home":175.59141494435613,"search":0.20224719101123595,"title":0.9499192245557351,"rows":0.8654970760233918,"general":0.07941176470588235,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 73"}
+{"ms":551929,"event":"input","action":"general","x":0.45,"y":0.67}
+{"ms":552072,"event":"browser-input","action":"general","events":[["pointerdown",0.4499933583675614,0.6699999793101166,true],["pointerup",0.4499933583675614,0.6699999793101166,true]]}
+{"ms":576256,"event":"frame-change","screen":"other","home":166.91184623537563,"search":0.20224719101123595,"title":0.33459357277882795,"rows":0.25732899022801303,"general":0.029250457038391225,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 76","start":576250,"end":576256}
+{"ms":578351,"event":"sample","ready":true,"tasks":{"lsd":511,"SpringBoard":246,"backboardd":260,"Preferences":3151},"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 76","load1":5.5537109375}
+{"ms":581374,"event":"frame-change","screen":"general","home":173.86468142350495,"search":0.20224719101123595,"title":0,"rows":0.05336179295624333,"general":0.8418708240534521,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 78","start":581369,"end":581374}
+{"ms":582406,"event":"verified-frame","screen":"general","previousSampleStart":580362,"firstSampleEnd":581374,"home":173.86468142350495,"search":0.20224719101123595,"title":0,"rows":0.05336179295624333,"general":0.8418708240534521,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 78"}
+{"ms":606463,"event":"suspended","milliseconds":24057}
+{"ms":606463,"event":"result","outcome":"interactive-saved-general"}

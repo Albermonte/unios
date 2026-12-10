@@ -1,0 +1,12 @@
+141-09773-235.dmg.aea method=0 compressed=2415919104 uncompressed=2415919104 crc32=6d198275
+141-10327-223.dmg.aea method=0 compressed=8388608000 uncompressed=8388608000 crc32=c605cae4
+Firmware/all_flash/DeviceTree.d27ap.im4p method=8 compressed=51588 uncompressed=51568 crc32=30587b1a
+entries=125 central_directory=11517 archive=11435790353 selected=10804578692
+One-byte HTTP GET with Origin: https://unios.example and Range: bytes=0-0
+HTTP/1.1 206 Partial Content
+Content-Length: 1
+Accept-Ranges: bytes
+Content-Range: bytes 0-0/11435790353
+ETag: "c3eb19e9c0b1b42876c5d5812f923fdf-1363"
+Access-Control-Allow-Origin: absent in observed response
+The later ZIP directory range was bytes=11435724817-11435790352 and returned 65536 bytes.

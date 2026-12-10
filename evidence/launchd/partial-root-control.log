@@ -1,0 +1,18 @@
+2026-12-10 09:28:52.158982 <Warning>: Flushing logs before initialization. Early logs may not be written to file.
+2026-12-10 09:28:49.061022 <Notice>: hello, launchd UUID: B6C82430-974D-3E03-AE51-F9AFD8EEC778
+2026-12-10 09:28:49.134205 <Notice>: no mach port for persistent services: 2
+2026-12-10 09:28:49.134343 <Notice>: Darwin Bootstrapper Version 7.0.0: Wed Oct  7 23:41:26 PDT 2026; root:libxpc_executables-3298.42.1~13/launchd/RELEASE_ARM64E
+2026-12-10 09:28:49.134401 <Notice>: boot-args = 
+2026-12-10 09:28:49.145223 (system) <Notice>: entering ondemand mode
+2026-12-10 09:28:49.146357 (system) <Notice>: created
+2026-12-10 09:28:49.155026 <Notice>: failed to find AppleKeyStore service
+2026-12-10 09:28:49.155180 <Warning>: kern.osreleasetype is already set, skipping
+2026-12-10 09:28:49.155223 <Warning>: kern.osproductversion is already set, skipping
+2026-12-10 09:28:49.155260 <Warning>: kern.osversion is already set, skipping
+2026-12-10 09:28:49.155369 <Error>: assertion failed: 24B156: launchd + 285868 [B6C82430-974D-3E03-AE51-F9AFD8EEC778]: 0x2f
+2026-12-10 09:28:49.155527 <Error>: assertion failed: 24B156: launchd + 285900 [B6C82430-974D-3E03-AE51-F9AFD8EEC778]: 0x2f
+2026-12-10 09:28:49.155566 (exclaves-boot) <Notice>: Doing boot task
+2026-12-10 09:28:49.155950 (fsck) <Notice>: Doing boot task
+2026-12-10 09:28:49.156611 (fsck) <Error>: required boot task not present
+2026-12-10 09:28:49.156695 <Emergency>: Boot task failed: fsck - required boot task executable not found
+2026-12-10 09:28:49.156741 <Emergency>: Panicking in 3 seconds.

@@ -1,0 +1,35 @@
+Chromium 158.0.8127.108, 2026-12-10
+Two vCPUs, 384 MiB, JIT enabled, isolated browser origin and context.
+No device firmware, persistent guest disk or production browser profile.
+
+The control compares the original Unkernel 0.3.0-261208-e33fa0c SDK with
+its retained sdk-eighth variant. The retained web.mjs and _chunks/core.mjs
+matched fresh output from generate.py 0.125 byte for byte.
+
+SHA-256 digests
+6444d3a40ed733c51743ba54b4561840845aad6574b2abadb7e1864cfca196d7  original SDK web.mjs
+14b7d47049f5593e6a44ca703642311820b50aaec350800874f1058d3ca41b28  sdk-eighth web.mjs
+16e2d276e1bb92747a8d30f79400233a8880e385743d47344854aeb2eaba4954  sdk-eighth _chunks/core.mjs
+db707648b438c1b169f68f42ba15552fe4b519cf3cdee730d9c0b3e0186adaa5  clock-kernel.wasm
+789b41840003ffb31c7d0581c3148325773a4fc69f9bdcca74cc0529e51cb43f  base.cpio
+461e7d41e91be318ad17f7c1f48c2b66c5cb72a115e3a6b03a48ddd0782b7769  probe.cpio
+
+To reproduce, copy build-guest.py and base.cpio into a new temporary directory.
+Copy suspend-clock.c there as guest.c, then run build-guest.py with Clang and
+LLVM readelf/objcopy on PATH to generate probe.cpio. Pass the original SDK,
+retained sdk-eighth, clock-kernel.wasm and probe.cpio to verify-suspend.mjs.
+CHROMIUM and PLAYWRIGHT_MODULE can select local installs.
+
+The same static probe checks a 75 ms guest-monotonic sleep pinned to each of
+CPU 0 and CPU 1, then takes 128 alternating samples. At each sample it records
+CNTVCT between CLOCK_MONOTONIC readings and samples CLOCK_REALTIME separately.
+The browser measures host wall time around the probe. It saves the guest via
+the boot panel's OPFS store, waits at least 1.5 s, reloads the page, restores
+and reattaches the idle guest terminal, and runs the same probe again.
+
+Each eighth-rate run spent 1.210 to 1.214 host seconds for 150.804 to 151.329 ms
+of guest monotonic time after restore. Across the restore, CNTVCT and guest
+monotonic advanced together by 3.066 to 3.623 ms at the probe boundaries.
+Neither regressed during the 768 eighth-rate pre/post migrations. Realtime
+jumped forward 5.313 to 5.893 s once at restore as the worker reanchored it to
+host wall time. It tracked one-eighth speed again after restore.

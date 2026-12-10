@@ -1,0 +1,5 @@
+{"event":"visible-home","ms":112922.72162499999}
+{"event":"home-flushed","ms":115581.12370899999}
+{"event":"tap","destination":"settings","ms":18558.72500000149,"releaseToFrameMs":18424.240000002086,"frames":15}
+{"event":"tap","destination":"general","ms":6346.324999999255,"releaseToFrameMs":6223.015000000596,"frames":4}
+{"event":"tap","destination":"settings","ms":3747.740000002086,"releaseToFrameMs":3622.4850000031292,"frames":3}

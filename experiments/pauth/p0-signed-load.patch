@@ -1,0 +1,15 @@
+diff --git a/spikes/p0probe.c b/spikes/p0probe.c
+index 0d6d88e..5fa9aaa 100644
+--- a/spikes/p0probe.c
++++ b/spikes/p0probe.c
+@@ -46,7 +46,9 @@ static void probe_isa(void) {
+   PROBE("autia (non-hint)", ".arch armv8.3-a\n autia %0, %1" : "+r"(w) : "r"(v));
+   PROBE("xpaci", ".arch armv8.3-a\n xpaci %0" : "+r"(w));
+   PROBE("pacga", ".arch armv8.3-a\n pacga %0, %1, %1" : "=r"(w) : "r"(v));
+-  PROBE("ldraa", ".arch armv8.3-a\n ldraa %0, [%1]" : "=r"(w) : "r"(p) : "memory");
++  uint64_t signed_base = (uint64_t)p;
++  PROBE("ldraa", ".arch armv8.3-a\n pacdza %1\n ldraa %0, [%1]"
++        : "=r"(w), "+r"(signed_base) : : "memory");
+   PROBE("paciasp (hint)", ".arch armv8.3-a\n paciasp\n autiasp" ::: "x30");
+   PROBE("fjcvtzs", ".arch armv8.3-a\n fmov d0, #1.0\n fjcvtzs w9, d0" ::: "d0", "x9");
+   PROBE("fp16 fadd h", ".arch armv8.2-a+fp16\n fadd h0, h0, h0" ::: "d0");

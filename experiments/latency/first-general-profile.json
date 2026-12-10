@@ -1,0 +1,145 @@
+{
+  "intervalMs": 15096,
+  "rateHz": 49,
+  "totals": {
+    "user": 2976,
+    "kernel": 311,
+    "idle": 2233,
+    "insns": 0,
+    "dropped": 0,
+    "ticks": 5912,
+    "missed": 392
+  },
+  "topProcesses": [
+    {
+      "pid": 1320,
+      "comm": "iconservicesage",
+      "user": 805,
+      "kernel": 28,
+      "topMappedUserImages": {
+        "/System/Library/PrivateFrameworks/RenderBox.framework/RenderBox": 621,
+        "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics": 69,
+        "/System/Library/Frameworks/Accelerate.framework/Frameworks/vImage.framework/vImage": 26,
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation": 26,
+        "/System/Library/Frameworks/CoreImage.framework/CoreImage": 13
+      }
+    },
+    {
+      "pid": 250,
+      "comm": "PerfPowerServic",
+      "user": 731,
+      "kernel": 4,
+      "topMappedUserImages": {
+        "/usr/lib/libobjc.A.dylib": 362,
+        "/System/Library/PrivateFrameworks/PowerlogLiteOperators.framework/PowerlogLiteOperators": 213,
+        "/usr/lib/libSMC.dylib": 37,
+        "/usr/lib/objc/libobjcMsgSend28.dylib": 34,
+        "/usr/lib/objc/libobjcMsgSend.dylib": 2
+      }
+    },
+    {
+      "pid": 1640,
+      "comm": "Preferences",
+      "user": 517,
+      "kernel": 33,
+      "topMappedUserImages": {
+        "/usr/lib/swift/libswiftCore.dylib": 98,
+        "/usr/lib/libobjc.A.dylib": 59,
+        "/System/Library/Frameworks/SwiftUICore.framework/SwiftUICore": 49,
+        "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore": 41,
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation": 33
+      }
+    },
+    {
+      "pid": 1744,
+      "comm": "bluetoothd",
+      "user": 146,
+      "kernel": 42,
+      "topMappedUserImages": {
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation": 31,
+        "/usr/lib/system/libxpc.dylib": 17,
+        "/usr/lib/dyld": 13,
+        "/usr/lib/libobjc.A.dylib": 11,
+        "/usr/lib/system/libsystem_malloc.dylib": 9
+      }
+    },
+    {
+      "pid": 245,
+      "comm": "backboardd",
+      "user": 152,
+      "kernel": 14,
+      "topMappedUserImages": {
+        "/System/Library/Frameworks/QuartzCore.framework/QuartzCore": 123,
+        "/System/Library/Frameworks/Accelerate.framework/Frameworks/vImage.framework/vImage": 7,
+        "/usr/lib/system/libsystem_platform.dylib": 6,
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation": 2,
+        "/usr/lib/system/libsystem_malloc.dylib": 2
+      }
+    },
+    {
+      "pid": 1710,
+      "comm": "softwareupdates",
+      "user": 118,
+      "kernel": 12,
+      "topMappedUserImages": {
+        "/usr/lib/libobjc.A.dylib": 21,
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation": 19,
+        "/usr/lib/dyld": 12,
+        "/System/Library/Frameworks/Foundation.framework/Foundation": 11,
+        "/usr/lib/system/libsystem_malloc.dylib": 10
+      }
+    },
+    {
+      "pid": 151,
+      "comm": "launchd",
+      "user": 89,
+      "kernel": 26,
+      "topMappedUserImages": {
+        "/usr/lib/system/libsystem_malloc.dylib": 21,
+        "/usr/lib/system/libsystem_platform.dylib": 10,
+        "/usr/lib/system/libsystem_info.dylib": 5,
+        "/usr/lib/system/libxpc.dylib": 5,
+        "/usr/lib/system/libsystem_c.dylib": 4
+      }
+    },
+    {
+      "pid": 401,
+      "comm": "audiomxd",
+      "user": 79,
+      "kernel": 9,
+      "topMappedUserImages": {
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation": 12,
+        "/usr/lib/system/libsystem_platform.dylib": 7,
+        "/usr/lib/libobjc.A.dylib": 7,
+        "/usr/lib/system/libsystem_malloc.dylib": 5,
+        "/usr/lib/system/libxpc.dylib": 5
+      }
+    },
+    {
+      "pid": 234,
+      "comm": "SpringBoard",
+      "user": 70,
+      "kernel": 11,
+      "topMappedUserImages": {
+        "/usr/lib/system/libsystem_malloc.dylib": 9,
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation": 9,
+        "/usr/lib/libobjc.A.dylib": 6,
+        "/usr/lib/swift/libswiftCore.dylib": 4,
+        "/System/Library/Frameworks/QuartzCore.framework/QuartzCore": 3
+      }
+    },
+    {
+      "pid": 1711,
+      "comm": "SystemVoiceAssi",
+      "user": 40,
+      "kernel": 8,
+      "topMappedUserImages": {
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation": 10,
+        "/usr/lib/libobjc.A.dylib": 6,
+        "/System/Library/Frameworks/Foundation.framework/Foundation": 3,
+        "/usr/lib/swift/libswiftCore.dylib": 3,
+        "/usr/lib/dyld": 3
+      }
+    }
+  ]
+}

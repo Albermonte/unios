@@ -1,0 +1,15 @@
+{"tier":"reference","name":"control","status":0,"compiled":0}
+{"tier":"reference","name":"blraa","status":132,"fault":"illegal instruction 0xd73f094b at pc=0x401008","compiled":0,"fromJit":0}
+{"tier":"reference","name":"retab","status":132,"fault":"illegal instruction 0xd65f0fff at pc=0x401028","compiled":0,"fromJit":0}
+{"tier":"reference","name":"offset","status":132,"fault":"illegal instruction 0xf8201540 at pc=0x401018","compiled":0,"fromJit":0}
+{"tier":"reference","name":"writeback","status":132,"fault":"illegal instruction 0xf8201d40 at pc=0x401018","compiled":0,"fromJit":0}
+{"tier":"decoded","name":"control","status":0,"compiled":0}
+{"tier":"decoded","name":"blraa","status":132,"fault":"illegal instruction 0xd73f094b at pc=0x401008","compiled":0,"fromJit":0}
+{"tier":"decoded","name":"retab","status":132,"fault":"illegal instruction 0xd65f0fff at pc=0x401028","compiled":0,"fromJit":0}
+{"tier":"decoded","name":"offset","status":132,"fault":"illegal instruction 0xf8201540 at pc=0x401018","compiled":0,"fromJit":0}
+{"tier":"decoded","name":"writeback","status":132,"fault":"illegal instruction 0xf8201d40 at pc=0x401018","compiled":0,"fromJit":0}
+{"tier":"eager-jit","name":"control","status":0,"compiled":1}
+{"tier":"eager-jit","name":"blraa","status":132,"fault":"illegal instruction 0xd73f094b at pc=0x401008","compiled":1,"fromJit":1}
+{"tier":"eager-jit","name":"retab","status":132,"fault":"illegal instruction 0xd65f0fff at pc=0x401028","compiled":1,"fromJit":1}
+{"tier":"eager-jit","name":"offset","status":132,"fault":"illegal instruction 0xf8201540 at pc=0x401018","compiled":3,"fromJit":1}
+{"tier":"eager-jit","name":"writeback","status":132,"fault":"illegal instruction 0xf8201d40 at pc=0x401018","compiled":3,"fromJit":1}

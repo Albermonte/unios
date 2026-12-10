@@ -1,0 +1,22 @@
+diff --git a/tools/fwprep/install.go b/tools/fwprep/install.go
+index 9a62229..050fcff 100644
+--- a/tools/fwprep/install.go
++++ b/tools/fwprep/install.go
+@@ -35,6 +35,8 @@ func install(args []string) error {
+ 	local := fl.Bool("local-ipsw", false, "read a seekable IPSW on stdin or a passed descriptor")
+ 	socket := fl.String("local-ipsw-socket", "", "private Unix socket for IPSW descriptor")
+ 	keep := fl.Bool("keep", false, "keep the images afterwards")
++	options := HostOptions()
++	fl.BoolVar(&options.NoPauth, "nopauth", options.NoPauth, "prepare the shared cache for a target without PAuth")
+ 	fl.Parse(args)
+ 	if *firmware == "" || *root == "" || *ikernel == "" {
+ 		usage()
+@@ -105,7 +107,7 @@ func install(args []string) error {
+ 	}
+ 
+ 	step("cache")
+-	if err := prepareCache(filepath.Join(*root, "private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld"), HostOptions(),
++	if err := prepareCache(filepath.Join(*root, "private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld"), options,
+ 		func(done, total int) { fmt.Printf("progress %d %d\n", done, total) }); err != nil {
+ 		return fmt.Errorf("shared cache: %w", err)
+ 	}

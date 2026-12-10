@@ -1,0 +1,34 @@
+Failed to load resource: the server responded with a status of 404 (Not Found)
+Linux guest: 384 MiB
+Started ikernel, pid 121, root /ios, guest program /sbin/launchd
+CONTROL disk marker=absent
+ikernel: panel link on 127.0.0.1:27042
+
+First-touch guest clock {"rate":0.125,"hostTimeMs":1796922870732.515,"monotonicMs":2554.615,"realtimeMs":1796922870731.615}
+CONTROL touch finger=0 phase=0 x=0.50 y=0.78
+CONTROL touch finger=0 phase=1 x=0.50 y=0.76
+CONTROL touch finger=0 phase=1 x=0.50 y=0.74
+CONTROL touch finger=0 phase=1 x=0.50 y=0.72
+CONTROL touch finger=0 phase=1 x=0.50 y=0.70
+CONTROL touch finger=0 phase=1 x=0.50 y=0.68
+CONTROL touch finger=0 phase=1 x=0.50 y=0.66
+CONTROL touch finger=0 phase=1 x=0.50 y=0.64
+CONTROL touch finger=0 phase=1 x=0.50 y=0.62
+CONTROL touch finger=0 phase=1 x=0.50 y=0.60
+CONTROL touch finger=0 phase=1 x=0.50 y=0.58
+CONTROL touch finger=0 phase=1 x=0.50 y=0.56
+CONTROL touch finger=0 phase=1 x=0.50 y=0.54
+CONTROL touch finger=0 phase=1 x=0.50 y=0.53
+CONTROL touch finger=0 phase=2 x=0.50 y=0.53
+CONTROL touch finger=0 phase=0 x=0.50 y=0.50
+CONTROL touch finger=0 phase=1 x=0.75 y=0.25
+CONTROL touch finger=0 phase=2 x=0.75 y=0.25
+CONTROL key usage=c0040 down=1
+CONTROL key usage=c0040 down=0
+Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently
+Guest changes saved
+Linux guest: 384 MiB
+Started ikernel, pid 119, root /ios, guest program /sbin/launchd
+CONTROL disk marker=present
+ikernel: panel link on 127.0.0.1:27042
+PASS guest framebuffer, wheel down/move/up, pointer drag, Home, PNG and persistent ext4 write

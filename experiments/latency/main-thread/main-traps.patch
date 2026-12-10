@@ -1,0 +1,287 @@
+--- a/kernel/tap_trace.h
++++ b/kernel/tap_trace.h
+@@ -7,11 +7,15 @@
+   uint32_t kind, a, b, c, size, serial;
+ };
+ struct Trace {
+-  uint32_t count, armed, backboard, reserved;
++  uint32_t count, armed, backboard, arm_epoch;
+   Record entries[8192];
+ };
++static_assert(sizeof(Record) == 96 && sizeof(Trace) == 16 + 8192 * 96);
+ extern Trace* trace;
+ extern bool preferences;
++extern int32_t preferences_main_tid;
++inline constexpr unsigned kTrapLimit = 8192 - 1024;
++void trap_pair(uint32_t epoch, Record& before, Record& after);
+ inline bool armed() { return trace && __atomic_load_n(&trace->armed, __ATOMIC_RELAXED); }
+ void open_trace();
+ void marker(unsigned token, unsigned armed);
+--- a/kernel/log.h
++++ b/kernel/log.h
+@@ -25,7 +25,7 @@
+ extern char g_log_only[256];
+ uint32_t g_log_full_mask();
+ // Called when a process takes on a program: applies --only.
+-void log_program(const char* base);
++void log_program(const char* path);
+ // The kernel's own log descriptor (a dup of the host stderr at a high number); the guest
+ // cannot close or replace it.
+ inline constexpr int kLogFd = 1000;
+--- a/kernel/log.cpp
++++ b/kernel/log.cpp
+@@ -24,8 +24,12 @@
+ }
+ uint32_t g_log_full_mask() { return g_full; }
+ 
+-void log_program(const char* base) {
++void log_program(const char* path) {
++  const char* slash = strrchr(path, '/');
++  const char* base = slash ? slash + 1 : path;
+   taptrace::preferences = !strcmp(base, "Preferences");
++  const int32_t main_tid = !strcmp(path, "/Applications/Preferences.app/Preferences") ? getpid() : 0;
++  __atomic_store_n(&taptrace::preferences_main_tid, main_tid, __ATOMIC_RELAXED);
+   if (!g_log_only[0]) return;
+   if (!g_full) g_full = g_log_mask;
+   constexpr uint32_t kDetail = static_cast<uint32_t>(Log::kTrap) | static_cast<uint32_t>(Log::kEnter) |
+@@ -102,6 +106,7 @@
+ namespace idroid::taptrace {
+ Trace* trace;
+ bool preferences;
++int32_t preferences_main_tid;
+ void open_trace() {
+   int fd = open("/dev/shm/unios-tap-trace", O_CREAT | O_EXCL | O_RDWR, 0600);
+   if (fd < 0 || ftruncate(fd, sizeof(Trace))) fatal("Cannot create timing trace");
+@@ -131,7 +136,23 @@
+   __atomic_store_n(&r.kind,kind,__ATOMIC_RELEASE);
+   return i + 1;
+ }
++void trap_pair(uint32_t epoch, Record& before, Record& after) {
++  unsigned i = __atomic_load_n(&trace->count, __ATOMIC_RELAXED);
++  do {
++    if (i > kTrapLimit - 2 || __atomic_load_n(&trace->arm_epoch, __ATOMIC_ACQUIRE) != epoch) return;
++  } while (!__atomic_compare_exchange_n(&trace->count, &i, i + 2, false,
++                                        __ATOMIC_RELAXED, __ATOMIC_RELAXED));
++  const uint32_t first_kind = before.kind, last_kind = after.kind;
++  before.kind = after.kind = 0;
++  trace->entries[i] = before;
++  trace->entries[i + 1] = after;
++  __atomic_store_n(&trace->entries[i + 1].kind, last_kind, __ATOMIC_RELEASE);
++  __atomic_store_n(&trace->entries[i].kind, first_kind, __ATOMIC_RELEASE);
++}
+ void marker(unsigned token, unsigned enabled) {
++  const uint32_t epoch = __atomic_load_n(&trace->arm_epoch, __ATOMIC_RELAXED);
++  if ((epoch & 1u) != !!enabled)
++    __atomic_store_n(&trace->arm_epoch, epoch + 1, __ATOMIC_RELEASE);
+   __atomic_store_n(&trace->armed,enabled,__ATOMIC_RELAXED);
+   event(1, token, enabled);
+ }
+--- a/kernel/trap.h
++++ b/kernel/trap.h
+@@ -32,6 +32,8 @@
+ };
+ 
+ void dispatch(ucontext_t* uc);
++void trace_terminal();
++void trace_after_fork();
+ [[noreturn]] void guest_crashed(int sig);
+ 
+ // Implemented per family.
+--- a/kernel/proc.cpp
++++ b/kernel/proc.cpp
+@@ -29,6 +29,7 @@
+ #include "path.h"
+ #include "shm.h"
+ #include "signals.h"
++#include "tap_trace.h"
+ #include "threads.h"
+ #include "vm.h"
+ 
+@@ -50,6 +51,10 @@
+   hostlink::battery_before_fork();
+   pid_t child = ::fork();
+   const int saved_errno = errno;
++  if (child == 0) {
++    __atomic_store_n(&taptrace::preferences_main_tid, 0, __ATOMIC_RELAXED);
++    trap::trace_after_fork();
++  }
+   hostlink::battery_after_fork(child == 0);
+   battery::after_fork(child == 0);
+   errno = saved_errno;
+@@ -249,6 +254,7 @@
+ }
+ 
+ void exec_image(const char* path_in, const char* const* argv_in, const char* const* envp_in) {
++  trap::trace_terminal();  // The old image's frame can disappear on exec.
+   // Copy everything that may live in the old image first.
+   char path_buf[1024];
+   snprintf(path_buf, sizeof path_buf, "%s", path_in);
+@@ -267,7 +273,7 @@
+     // The host thread name shows the guest program in ps/top (15 characters).
+     const char* base = strrchr(path_buf, '/');
+     prctl(PR_SET_NAME, base ? base + 1 : path_buf, 0, 0, 0);
+-    log_program(base ? base + 1 : path_buf);
++    log_program(path_buf);
+   }
+ 
+   ILOG(kLoad, "exec %s: fd0 %s", path_buf, fcntl(0, F_GETFD) >= 0 ? "open" : "closed");
+@@ -337,6 +343,7 @@
+   shm::wake_all(&g->events);
+   ipc::task_destroy(self().task);
+   self().task_gone = true;
++  trap::trace_terminal();
+ }
+ 
+ // A process that is killed (SIGKILL from another guest, from Android, a crash inside the
+--- a/kernel/threads.cpp
++++ b/kernel/threads.cpp
+@@ -432,6 +432,7 @@
+   if (gettid() == getpid()) {
+     // The main thread (dispatch_main): a host leader that exits turns the process into
+     // a zombie in /proc while its threads run on. Park it instead.
++    trap::trace_terminal();
+     while (true) pause();
+   }
+   thread_retire();
+--- a/kernel/trap.cpp
++++ b/kernel/trap.cpp
+@@ -2,8 +2,10 @@
+ 
+ #include "trap.h"
+ 
+-#include <atomic>
++#include <cerrno>
+ #include <signal.h>
++#include <sys/uio.h>
++#include <time.h>
+ #include <unistd.h>
+ 
+ #include <cstdio>
+@@ -13,6 +15,7 @@
+ #include "log.h"
+ #include "signals.h"
+ #include "proc.h"
++#include "tap_trace.h"
+ #include "vm.h"
+ 
+ namespace idroid::trap {
+@@ -49,10 +52,12 @@
+   return "?";
+ }
+ 
+-void dispatch(ucontext_t* uc) {
++namespace {
++
++void dispatch_guest(ucontext_t* uc, ThreadHost* th) {
+   // Probes go in once the program is past its start (dyld maps over the cache's pages).
+   probe_tick();
+-  Ctx c{uc, current_thread()};
++  Ctx c{uc, th};
+   uint64_t* x = c.x();
+   uint64_t num = x[16];
+   if (num == 0x80000000ull) {  // platform call
+@@ -113,6 +118,104 @@
+   }
+ }
+ 
++constexpr unsigned kTrapBegin = 6, kTrapReturn = 7, kTrapTerminal = 8;
++constexpr unsigned kPairsPerWindow = 128;
++constexpr uint32_t kPlatform = 0x80000000u;
++constexpr uint64_t kUnknownCpu = UINT64_MAX;
++
++struct Timing {
++  uint64_t ticks, cpu, lr, fp;
++  uint32_t number, selector, pid, tid;
++};
++struct Window {
++  uint32_t epoch, pairs;
++  uint64_t min_ticks;
++};
++thread_local Window window;
++thread_local Timing* active_timing;
++
++uint64_t guest_ticks() {
++  uint64_t ticks;
++  asm volatile("isb; mrs %0, cntvct_el0; isb" : "=r"(ticks) :: "memory");
++  return ticks;
++}
++
++uint64_t thread_cpu_ns() {
++  timespec ts;
++  if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) != 0) return kUnknownCpu;
++  return static_cast<uint64_t>(ts.tv_sec) * 1000000000 + ts.tv_nsec;
++}
++
++void finish_timing(unsigned kind) {
++  const Timing* timing = active_timing;
++  if (!timing) return;
++  const uint64_t end = guest_ticks();
++  active_timing = nullptr;
++  if (__atomic_load_n(&taptrace::trace->arm_epoch, __ATOMIC_ACQUIRE) != window.epoch) return;
++  if (end < timing->ticks || (kind == kTrapReturn && end - timing->ticks < window.min_ticks)) return;
++
++  const int saved_errno = errno;
++  const uint64_t cpu = timing->cpu != kUnknownCpu ? thread_cpu_ns() : kUnknownCpu;
++  const uint64_t cpu_ns = cpu != kUnknownCpu && cpu >= timing->cpu ? cpu - timing->cpu : kUnknownCpu;
++  taptrace::Record before{}, after{};
++  before.ticks = timing->ticks;
++  after.ticks = end;
++  before.kind = kTrapBegin;
++  after.kind = kind;
++  before.a = after.a = timing->number;
++  before.b = after.b = timing->pid;
++  before.c = after.c = timing->tid;
++  before.size = timing->selector;
++  after.size = static_cast<uint32_t>(cpu_ns);
++  after.serial = static_cast<uint32_t>(cpu_ns >> 32);
++  before.stack[0] = timing->lr;
++  if (!(timing->fp & 7) && vm::range_in_guest(timing->fp, 16)) {
++    uint64_t frame[2];
++    iovec local{frame, sizeof(frame)}, remote{reinterpret_cast<void*>(timing->fp), sizeof(frame)};
++    if (process_vm_readv(timing->tid, &local, 1, &remote, 1, 0) == sizeof(frame))
++      before.stack[1] = frame[1];
++  }
++  taptrace::trap_pair(window.epoch, before, after);
++  ++window.pairs;
++  errno = saved_errno;
++}
++
++}  // namespace
++
++void dispatch(ucontext_t* uc) {
++  ThreadHost* th = current_thread();
++  if (!th || th->host_tid != __atomic_load_n(&taptrace::preferences_main_tid, __ATOMIC_RELAXED) ||
++      !taptrace::armed()) return dispatch_guest(uc, th);
++  const uint32_t epoch = __atomic_load_n(&taptrace::trace->arm_epoch, __ATOMIC_ACQUIRE);
++  if (!(epoch & 1u) || __atomic_load_n(&taptrace::trace->count, __ATOMIC_RELAXED) > taptrace::kTrapLimit - 2)
++    return dispatch_guest(uc, th);
++  if (window.epoch != epoch) {
++    uint64_t frequency;
++    asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
++    window = {epoch, 0, (frequency + 1999) / 2000};  // 500 guest microseconds
++  }
++  if (window.pairs >= kPairsPerWindow) return dispatch_guest(uc, th);
++
++  const auto& regs = uc->uc_mcontext.regs;
++  const uint32_t number = static_cast<uint32_t>(regs[16] ? regs[16] : regs[0]);
++  const uint32_t selector = regs[16] == kPlatform ? static_cast<uint32_t>(regs[3]) : 0;
++  const int saved_errno = errno;
++  Timing timing{0, thread_cpu_ns(), regs[30], regs[29], number, selector,
++                static_cast<uint32_t>(proc::self_pid()), static_cast<uint32_t>(th->host_tid)};
++  errno = saved_errno;
++  active_timing = &timing;
++  timing.ticks = guest_ticks();
++  dispatch_guest(uc, th);
++  finish_timing(kTrapReturn);
++}
++
++void trace_terminal() { finish_timing(kTrapTerminal); }
++
++void trace_after_fork() {
++  active_timing = nullptr;
++  window = {};
++}
++
+ void guest_crashed(int sig) {
+   logf("ikernel: guest process ends on signal %d", sig);
+   proc::on_exit(proc::linux_signal_to_darwin(sig));

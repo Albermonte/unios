@@ -1,0 +1,17 @@
+diff --git a/kernel/signals.cpp b/kernel/signals.cpp
+index b0b91db..2097436 100644
+--- a/kernel/signals.cpp
++++ b/kernel/signals.cpp
+@@ -306,8 +306,10 @@ ThreadHost* thread_prepare() {
+   dump_signal_mask(SIG_UNBLOCK);
+   // Apple's code signs pointers; with the address keys off every PAC* leaves the
+   // pointer as it is and every AUT* passes, as the preprocessed cache expects.
+-  if (prctl(60 /* PR_PAC_SET_ENABLED_KEYS */, 0xf, 0, 0, 0) != 0)
+-    ILOG(kLoad, "PR_PAC_SET_ENABLED_KEYS failed (no PAuth or kernel < 5.13)");
++  int set_keys = prctl(60 /* PR_PAC_SET_ENABLED_KEYS */, 0xf, 0, 0, 0);
++  int key_mask = prctl(61 /* PR_PAC_GET_ENABLED_KEYS */, 0, 0, 0, 0);
++  ILOG(kLoad, "PAuth tid %d set %d mask %d", th->host_tid, set_keys, key_mask);
++  if (set_keys != 0 || key_mask != 0) fatal("guest address keys still enabled or unavailable");
+   return th;
+ }
+ 

@@ -1,0 +1,14 @@
+Visible Google Chrome 158.0.8127.108, arm64 macOS.
+Two vCPUs, 2048 MiB + zram. All dates in UTC.
+Data populated by browser boot, persisted through guest filesystem flush/reload.
+exec /sbin/launchd: dyld 0x1040059f0 sp 0x16ffffd70
+exec /System/Library/CoreServices/SpringBoard.app/SpringBoard: dyld 0x1040059f0 sp 0x16ffffc40
+exec /usr/libexec/backboardd: dyld 0x1040059f0 sp 0x16ffffcc0
+exec /Applications/Spotlight.app/Spotlight: dyld 0x1040059f0 sp 0x16ffffc60
+2026-12-10T10:35:37.237Z first sampled readiness marker after reload
+e2900109d43d8554d03868e35359739a3012e95764aca8f26ff2788e119c2342 springboard.png (1170x2532 private framebuffer PNG)
+afa7314e527aed2bd6f5d74ca0c265e8f7ff002155b7ed1b7e2737ffed471569 spotlight.png (1170x2532 private framebuffer PNG)
+c15a25876ba153904b3b8053c152440f7de4b24cafe80e703f25f50ea88eae9b home-return.png (1170x2532 private framebuffer PNG)
+2026-12-10T10:42:31.486000+00:00 {'stamp': 1796899351486, 'action': 'tap', 'x': 0.5, 'y': 0.833}
+2026-12-10T10:43:20.897000+00:00 {'stamp': 1796899400897, 'action': 'frame'}
+2026-12-10T10:43:58.069000+00:00 {'stamp': 1796899438069, 'action': 'home'}

@@ -1,0 +1,47 @@
+Chrome 158.0.8127.108 on ARM64 macOS. Visible browser, software compositor.
+Firmware iPhone14,7 / iOS 27.2.1 / 24B156. Source iDroid f0847dced316a217af3b454047f6c2b973525b57.
+SDK 0.3.0-261208-e33fa0c with paired TBI, shared counter and guest-time/generate.py rate 0.125.
+Two vCPUs, 1536 MiB RAM, zram, JIT enabled. Diagnostic ikernel and clock.wasm digests in builds.txt.
+Linux guest in a Web Worker. vm.connect(27042) carries the guest scanout and HID events. The HTTP process serves local files and disk ranges.
+Browser action timestamps below are wall time (UTC) recorded three seconds after the input. Canvas images are in the private proof directory.
+
+First run, 2026-12-10
+10:52:54.899  Browser starts Linux with persistent ext4 overlay.
+               exec /sbin/launchd: dyld 0x1040059f0 sp 0x16ffffd70
+               exec /System/Library/CoreServices/SpringBoard.app/SpringBoard: dyld 0x1040059f0 sp 0x16ffffc40
+               exec /usr/libexec/backboardd
+10:53:35.095  launchd check: client 31 received service 48's reply, nonce 616b4a8b, value 42.
+10:56:15.838  First sampled /private/var/idroid/home-ready containing 1.
+10:58:35.613  Tap Settings (0.616, 0.695). iDroid logged posix_spawn /Applications/Preferences.app/Preferences.
+               exec /Applications/Preferences.app/Preferences: dyld 0x1040059f0 sp 0x16ffffc50
+10:58:55.058  /proc shows Preferences as PID 1688, parent 118. iDroid assigns Darwin PID 119.
+11:00:19.272  Settings canvas shows Apple Account, Wi-Fi, Bluetooth, Battery and General.
+11:00:37.409  Tap General (0.45, 0.67). Subsequent saved frame shows General, About, Software Update and iPhone Storage.
+11:02:51.489  Tap About. No distinct About page verified. Frame still showed General at 11:04:05.
+11:04:31.507  Press Home. Original SpringBoard and backboardd still in 11:04:35 process sample.
+               backboardd received SIGTRAP on an assertion in push_surface (ogl-context.cpp:1309).
+               RunningBoard attributed termination of Preferences and SpringBoard to /usr/libexec/backboardd respawn.
+11:04:55.134  Replacement backboardd appeared as Linux PID 2311. This transition did not pass the Home-return check.
+11:05:41.872  Disk flush returned true.
+
+Private framebuffer PNGs, 1170 x 2532, SHA-256
+bff0e6fc13b59b5560d23379e014d5752cf1a7fa605b595900e031785a988404  settings-home.png
+7f3f595f5a78e89b3890be46a63f3a80193cace0ffe439c7441f0f763fba0f47  settings.png
+e93d37c15c6fe3a6359f5a5809a62511fcffb4fd9774ea47225a395e090fde65  general.png
+
+Repeat run, same visible Chrome profile, disk and clock rate, 2026-12-10 UTC
+2026-12-10T11:06:45.601Z  restart success
+2026-12-10T11:10:04.816000+00:00  home
+2026-12-10T11:11:39.943000+00:00  tap (0.616, 0.695)
+2026-12-10T11:13:00.914000+00:00  home
+2026-12-10T11:14:56.165000+00:00  home
+2026-12-10T11:15:57.725Z  flush success
+The Settings tap launched Darwin PID 113, Linux PID 1551. Settings drew its main list.
+After Home input, RunningBoard recorded a scene-update watchdog for Preferences in the background.
+It terminated Darwin PID 113 after a 10.00-second guest allowance (namespace 10, code 0x8badf00d).
+At 11:15:55.305Z the canvas displayed the app grid and dock again. SpringBoard 199 and backboardd 206 (Linux PIDs) were the same processes seen while Settings was visible.
+Two Home presses are recorded. The trace establishes the visible round trip, with the background Settings process terminated.
+A new launchd boot was unnecessary for this return. The guest disk then flushed successfully.
+f53e51b931a33f30ae7ab6913c74e7b0856ceb168ac96cef7403f23bbd0d03e4  repeat-springboard.png
+ba9ca303a2cf7818dabd7790280fcdda6feaabe7d1d72ce7940eacf0df67a70f  repeat-settings.png
+b22080ee5426c11e74afb5051e4d179605e2723d67650510166aeffbdab6b1ca  settings-home-return.png

@@ -1,0 +1,4 @@
+PASS pthread and signal
+PASS exec resets mask and rekeys
+PASS fork inheritance and key reset
+PASS PACGA output, mask independence, inheritance, reset and exec

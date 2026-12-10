@@ -1,0 +1,8 @@
+{"ms":1,"event":"start","chrome":"158.0.8127.108","load1":4.2509765625}
+{"ms":4175,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":4179,"event":"attached-saved-session"}
+{"ms":8179,"event":"restored-home-frame","springboard":243,"backboardd":254}
+{"ms":8179,"event":"boot-frame","screen":"home","home":5.882991588873942,"search":0.7851851851851852,"title":0.3719055843408175,"rows":0.08521303258145363,"general":0.08723575060208724,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 10"}
+{"ms":13295,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":13335,"event":"input","action":"settings","x":0.616,"y":0.695}
+{"ms":253613,"event":"result","outcome":"observation-censored"}

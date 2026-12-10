@@ -1,0 +1,101 @@
+Linux 2c7f62930a70 7.0.14-linuxkit #1 SMP PREEMPT Mon Nov 16 18:31:34 UTC 2026 aarch64 Linux
+program=control
+exec /control: fd0 open
+cache dyld_shared_cache_arm64e: 0x180000000+0x4000 prot 1
+fast-svc: patched 0 svc + 0 tpidr_el0 sites in shared cache
+shared cache base 0x180000000 size 0x4000 dyld 0 entry 0 (ro 1 ranges, wr 0 maps/0 files)
+commpage caps 0x27f6f03870c7fa8 ncpu 12 mem 8214511616 timebase 125/3
+exe __TEXT 0x100000000+0x8000 prot 5
+exe __LINKEDIT 0x100008000+0x4000 prot 1
+fast-svc: patched 1 svc sites in dyld @0x104004000
+exe __TEXT 0x104000000+0x4000 prot 5
+exec /control: dyld 0x104000400 sp 0x16ffffd80
+[11] getpid(0, 0, 0, 0) = 0x64
+exit(0)
+ikernel: pid 100 (/control) exits, status 0
+exit=0
+program=blraa
+exec /blraa: fd0 open
+cache dyld_shared_cache_arm64e: 0x180000000+0x4000 prot 1
+fast-svc: patched 0 svc + 0 tpidr_el0 sites in shared cache
+shared cache base 0x180000000 size 0x4000 dyld 0 entry 0 (ro 1 ranges, wr 0 maps/0 files)
+commpage caps 0x27f6f03870c7fa8 ncpu 12 mem 8214511616 timebase 125/3
+exe __TEXT 0x100000000+0x8000 prot 5
+exe __LINKEDIT 0x100008000+0x4000 prot 1
+fast-svc: patched 1 svc sites in dyld @0x104004000
+exe __TEXT 0x104000000+0x4000 prot 5
+exec /blraa: dyld 0x104000400 sp 0x16ffffd80
+[13] getpid(0, 0, 0, 0) = 0x64
+exit(0)
+ikernel: pid 100 (/blraa) exits, status 0
+exit=0
+program=retab
+exec /retab: fd0 open
+cache dyld_shared_cache_arm64e: 0x180000000+0x4000 prot 1
+fast-svc: patched 0 svc + 0 tpidr_el0 sites in shared cache
+shared cache base 0x180000000 size 0x4000 dyld 0 entry 0 (ro 1 ranges, wr 0 maps/0 files)
+commpage caps 0x27f6f03870c7fa8 ncpu 12 mem 8214511616 timebase 125/3
+exe __TEXT 0x100000000+0x8000 prot 5
+exe __LINKEDIT 0x100008000+0x4000 prot 1
+fast-svc: patched 1 svc sites in dyld @0x104004000
+exe __TEXT 0x104000000+0x4000 prot 5
+exec /retab: dyld 0x104000400 sp 0x16ffffd90
+[15] getpid(0, 0, 0, 0) = 0x64
+exit(0)
+ikernel: pid 100 (/retab) exits, status 0
+exit=0
+program=offset
+exec /offset: fd0 open
+cache dyld_shared_cache_arm64e: 0x180000000+0x4000 prot 1
+fast-svc: patched 0 svc + 0 tpidr_el0 sites in shared cache
+shared cache base 0x180000000 size 0x4000 dyld 0 entry 0 (ro 1 ranges, wr 0 maps/0 files)
+commpage caps 0x27f6f03870c7fa8 ncpu 12 mem 8214511616 timebase 125/3
+exe __TEXT 0x100000000+0x8000 prot 5
+exe __LINKEDIT 0x100008000+0x4000 prot 1
+fast-svc: patched 1 svc sites in dyld @0x104004000
+exe __TEXT 0x104000000+0x4000 prot 5
+exec /offset: dyld 0x104000400 sp 0x16ffffd80
+[17] getpid(0, 0, 0, 0) = 0x64
+exit(0)
+ikernel: pid 100 (/offset) exits, status 0
+exit=0
+program=writeback
+exit=0
+program=mach-clock
+exec /writeback: fd0 open
+cache dyld_shared_cache_arm64e: 0x180000000+0x4000 prot 1
+fast-svc: patched 0 svc + 0 tpidr_el0 sites in shared cache
+shared cache base 0x180000000 size 0x4000 dyld 0 entry 0 (ro 1 ranges, wr 0 maps/0 files)
+commpage caps 0x27f6f03870c7fa8 ncpu 12 mem 8214511616 timebase 125/3
+exe __TEXT 0x100000000+0x8000 prot 5
+exe __LINKEDIT 0x100008000+0x4000 prot 1
+fast-svc: patched 1 svc sites in dyld @0x104004000
+exe __TEXT 0x104000000+0x4000 prot 5
+exec /writeback: dyld 0x104000400 sp 0x16ffffd80
+[19] getpid(0, 0, 0, 0) = 0x64
+exit(0)
+ikernel: pid 100 (/writeback) exits, status 0
+exec /mach-clock: fd0 open
+cache dyld_shared_cache_arm64e: 0x180000000+0x4000 prot 1
+fast-svc: patched 0 svc + 0 tpidr_el0 sites in shared cache
+shared cache base 0x180000000 size 0x4000 dyld 0 entry 0 (ro 1 ranges, wr 0 maps/0 files)
+commpage caps 0x27f6f03870c7fa8 ncpu 12 mem 8214511616 timebase 125/3
+exe __TEXT 0x100000000+0x8000 prot 5
+exe __LINKEDIT 0x100008000+0x4000 prot 1
+fast-svc: patched 1 svc sites in dyld @0x104004000
+exe __TEXT 0x104000000+0x4000 prot 5
+exec /mach-clock: dyld 0x104000400 sp 0x16ffffd80
+[21] getpid(0, 0, 0, 0) = 0x64
+[21] mach mach_timebase_info_trap(0x16ffffd48, 0, 0, 0) = 0
+[21] gettimeofday(0x16ffffd20, 0, 0, 0) = 0
+68988
+68978
+[21] mach mach_wait_until_trap(0x1843e09, 0, 0, 0) = 0
+[21] gettimeofday(0x16ffffd20, 0, 0, 0) = 0
+  write fd 1: 68988.
+[21] write(0x1, 0x16ffffd2a, 0x6, 0) = 0x6
+  write fd 1: 68978.
+[21] write(0x1, 0x16ffffd2a, 0x6, 0) = 0x6
+exit(0)
+ikernel: pid 100 (/mach-clock) exits, status 0
+exit=0

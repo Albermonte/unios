@@ -1,0 +1,98 @@
+diff --color -ru a/experiments/boot-ui/boot.mjs b/experiments/boot-ui/boot.mjs
+--- a/experiments/boot-ui/boot.mjs	2026-12-10 20:50:41
++++ b/experiments/boot-ui/boot.mjs	2026-12-10 20:52:23
+@@ -157,7 +157,7 @@
+   }
+ }
+ 
+-let inspectGuest, lastInspection, activeVM;
++let inspectGuest, lastInspection, activeVM, prewarmRoot;
+ let initializingVM;
+ 
+ export async function finishInitialization() {
+@@ -209,6 +209,12 @@
+   lastInspection = await inspectGuest();
+   return lastInspection;
+ }
++export async function readPrewarmLog() {
++  if (!activeVM || !prewarmRoot) throw new Error('No running guest');
++  const r = await activeVM.exec('/bin/sh', ['-c', 'cat "$1"/private/var/tmp/unios-prewarm.ndjson 2>/dev/null; for p in $(pidof Preferences); do echo "LINUX Preferences $p"; done', 'read', prewarmRoot], { timeout: 30000 });
++  return r.stdout;
++}
++
+ export async function inspectExecution() {
+   if (!activeVM || !new URLSearchParams(location.search).has('diagnostics')) return undefined;
+   const { cpus, jit, cpuLimit } = await activeVM.stats();
+@@ -257,7 +263,7 @@
+   `], { timeout: 10000 });
+ }
+ 
+-async function mountGuest(vm) {
++async function mountGuest(vm, prewarm) {
+   const prep = await vm.exec('/bin/sh', ['-ec', `
+     mkdir -p /ios /scratch
+     disk=$(awk '$4 ~ /^(wd|vd)[a-z]$/ {print "/dev/"$4; exit}' /proc/partitions)
+@@ -269,9 +275,15 @@
+     rm -f "$root/private/var/idroid/home-ready"
+     cp /tools/ikernel /tmp/ikernel
+     chmod 755 /tmp/ikernel
++    if test -n "$1"; then
++      cp /tools/stage-prewarm /tools/unios-prewarm /tmp/
++      chmod 755 /tmp/stage-prewarm /tmp/unios-prewarm
++      rm -f "$root/private/var/tmp/unios-prewarm.ndjson"
++      /tmp/stage-prewarm "$root" /tmp/unios-prewarm "$1" "$2" >&2
++    fi
+     ip link set lo up
+     echo "$root"
+-  `], { timeout: 60000 });
++  `, 'prep', ...(prewarm ? [prewarm.user, String(prewarm.delay)] : [])], { timeout: 60000 });
+   if (prep.exitCode !== 0 || prep.signal) throw new Error('Firmware setup: ' + JSON.stringify(prep));
+   return prep.stdout.trim();
+ }
+@@ -305,6 +317,16 @@
+   if (!response.ok) throw new Error('Cannot load ikernel: ' + response.status);
+   const bytes = new Uint8Array(await response.arrayBuffer());
+   const diskName = 'idroid-' + config.diskId;
++  const prewarm = options.has('prewarm') ? { user: options.get('prewarmUser') || 'mobile', delay: Number(options.get('prewarm') || 30) } : undefined;
++  if (prewarm && (!/^[a-z_][a-z0-9_]*$/.test(prewarm.user) || !Number.isInteger(prewarm.delay) || prewarm.delay < 0)) {
++    throw new Error('prewarm must be a delay in seconds and prewarmUser a user name');
++  }
++  const prewarmFiles = {};
++  if (prewarm) for (const name of ['stage-prewarm', 'unios-prewarm']) {
++    const r = await fetch('/tools/' + name);
++    if (!r.ok) throw new Error('Cannot load ' + name + ': ' + r.status);
++    prewarmFiles[name] = new Uint8Array(await r.arrayBuffer());
++  }
+   await navigator.locks.request(diskName, { ifAvailable: true }, async lock => {
+     if (!lock) throw new Error('This firmware is open in another tab');
+     let store, saved;
+@@ -333,7 +355,7 @@
+       cmdline: 'console=hvc0 rdinit=/init kw.user=root selinux_permissive',
+       profile: options.has('sampleCpu') ? { hz: 49, insns: 0 } : undefined,
+       worker: true, cpus, memoryMiB: config.memoryMiB, memoryFallbackMiB: [], zram: true, jit: true,
+-      mounts: { '/tools': { ikernel: bytes } },
++      mounts: { '/tools': { ikernel: bytes, ...prewarmFiles } },
+       disks: [{ kind: 'http', url: config.diskURL ?? location.origin + '/root.ext4', persist: diskName, prefetch: false }],
+     };
+     let vm;
+@@ -350,7 +372,8 @@
+     let panel, ended, saving, restoreError, suspended = false;
+     try {
+       appendLog('Linux guest: ' + vm.memoryMiB + ' MiB\n');
+-      const root = saved?.state.root ?? await mountGuest(vm);
++      const root = saved?.state.root ?? await mountGuest(vm, prewarm);
++      prewarmRoot = root;
+       const diagnostics = options.has('diagnostics');
+       if (diagnostics) inspectGuest = async () => {
+         const r = await vm.exec('/bin/sh', ['-c', [
+diff --color -ru a/experiments/boot-ui/serve.mjs b/experiments/boot-ui/serve.mjs
+--- a/experiments/boot-ui/serve.mjs	2026-12-10 20:50:41
++++ b/experiments/boot-ui/serve.mjs	2026-12-10 20:50:55
+@@ -16,6 +16,7 @@
+   ['/panel.mjs', path.join(dir, 'panel.mjs')], ['/kernel.wasm', kernel],
+   ['/base.cpio', initrd], ['/ikernel', ikernel], ['/root.ext4', disk],
+   ['/suspend.mjs', path.join(dir, 'suspend.mjs')],
++  ...(process.env.PREWARM_STAGE ? [['/tools/stage-prewarm', process.env.PREWARM_STAGE], ['/tools/unios-prewarm', process.env.PREWARM_PROBE]] : []),
+   ['/scanout.mjs', path.join(dir, '../launchd/kwemu-scanout/scanout.mjs')],
+ ]);
+ const diskStat = await stat(disk);

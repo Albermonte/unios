@@ -1,0 +1,18 @@
+{"ms":0,"event":"start","chrome":"158.0.8127.108","load1":4.25146484375}
+{"ms":3658,"event":"guest","line":"Started ikernel, pid 118, root /ios/root, guest program /sbin/launchd"}
+{"ms":3665,"event":"attached-saved-session"}
+{"ms":3937,"event":"restored-frame","screen":"general","springboard":243,"backboardd":252,"preferences":3027}
+{"ms":3937,"event":"boot-frame","screen":"general","home":173.86468142350495,"search":0.20224719101123595,"title":0,"rows":0.05336179295624333,"general":0.8418708240534521,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 87"}
+{"ms":9075,"event":"panel","refreshHz":60,"transport":"shm"}
+{"ms":18126,"event":"input","action":"settings","x":0.09,"y":0.084}
+{"ms":18250,"event":"browser-input","action":"settings","events":[["pointerdown",0.08998180640462318,0.0839971768653999,true],["pointerup",0.08998180640462318,0.0839971768653999,true]]}
+{"ms":32375,"event":"frame-change","screen":"other","home":171.76130882013234,"search":0.2036775106082037,"title":0.1387434554973822,"rows":0.09952153110047847,"general":0.17998163452708907,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 93","start":32364,"end":32375}
+{"ms":35406,"event":"frame-change","screen":"settings","home":175.26064979006156,"search":0.20224719101123595,"title":0.9483870967741935,"rows":0.8597701149425288,"general":0.07917888563049853,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 95","start":35401,"end":35406}
+{"ms":36804,"event":"verified-frame","screen":"settings","previousSampleStart":34393,"firstSampleEnd":35406,"home":175.3902273314038,"search":0.20224719101123595,"title":0.9483870967741935,"rows":0.8597701149425288,"general":0.07917888563049853,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 96"}
+{"ms":45818,"event":"input","action":"general","x":0.45,"y":0.67}
+{"ms":45932,"event":"browser-input","action":"general","events":[["pointerdown",0.4499933583675614,0.6699999793101166,true],["pointerup",0.4499933583675614,0.6699999793101166,true]]}
+{"ms":111594,"event":"retry-visible-row","from":"settings","target":"general"}
+{"ms":120610,"event":"input","action":"general","x":0.45,"y":0.67}
+{"ms":120724,"event":"browser-input","action":"general","events":[["pointerdown",0.4499933583675614,0.6699999793101166,true],["pointerup",0.4499933583675614,0.6699999793101166,true]]}
+{"event":"sample","ms":269546,"status":"Panel connected \u00b7 1170 \u00d7 2532 \u00b7 Frame 96","ready":true,"tasks":{"lsd":483,"SpringBoard":243,"backboardd":252,"Preferences":3027}}
+{"ms":271555,"event":"result","outcome":"observation-censored"}

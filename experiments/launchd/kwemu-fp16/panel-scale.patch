@@ -1,0 +1,107 @@
+diff --git a/kernel/iokit.cpp b/kernel/iokit.cpp
+index eaf2ade..35c5005 100644
+--- a/kernel/iokit.cpp
++++ b/kernel/iokit.cpp
+@@ -30,6 +30,7 @@
+ #include "vm.h"
+ 
+ namespace idroid::iokit {
++uint32_t g_panel_scale = 3;
+ namespace {
+ 
+ // Whether this process has met `key` before: for a diagnostic that says the same thing each
+@@ -60,7 +61,8 @@ constexpr int32_t kIOReturnNoSpace = static_cast<int32_t>(0xe00002db);
+ constexpr uint32_t kWrappedKeyMagic = 0x574b4449;  // 'IDKW': AppleKeyStore wrapped keys
+ 
+ // The built-in panel the framebuffer service reports (iPhone14,7).
+-constexpr uint32_t kPanelWidth = 1170, kPanelHeight = 2532, kPanelPpi = 460;
++constexpr uint32_t kPointWidth = 390, kPointHeight = 844;
++constexpr float kPointsPerInch = 460.0f / 3;
+ bool g_panel_on = true;  // as iBoot leaves it, showing the logo
+ 
+ // ---- values (OSObject trees) ---------------------------------------------------------------
+@@ -424,6 +426,12 @@ int add_node(const Value& v, int parent) {
+   if (const Value* x = v.get("id")) n.id = x->num;
+   if (const Value* x = v.get("planes")) n.planes = static_cast<int>(x->num);
+   if (const Value* x = v.get("props")) n.props = *x;
++  if (g_panel_scale != 3 && n.name == "chosen") {
++    for (auto& [key, value] : n.props.dict) {
++      if (key == "display-scale" && value.t == Value::kData && value.s.size() == sizeof(g_panel_scale))
++        memcpy(value.s.data(), &g_panel_scale, sizeof(g_panel_scale));
++    }
++  }
+   n.parent = parent;
+   g_nodes[idx] = std::move(n);
+   if (const Value* x = v.get("children"))
+@@ -1167,7 +1175,7 @@ void touch_from_host(HidService& d, uint32_t finger, uint32_t phase, float x, fl
+   // A contact that begins at the rim of the sensor is a finger coming in over the edge
+   // of the glass; the sensor says so, and edge swipes (Home, Control Center, back) are
+   // only recognized for touches that began that way. 2 mm of the panel count as the rim.
+-  constexpr float kRimX = 2.0f / 25.4f * kPanelPpi / kPanelWidth, kRimY = 2.0f / 25.4f * kPanelPpi / kPanelHeight;
++  constexpr float kRimX = 2.0f / 25.4f * kPointsPerInch / kPointWidth, kRimY = 2.0f / 25.4f * kPointsPerInch / kPointHeight;
+   // The sensor keeps saying so for every report of that contact, to its lift: UIKit's edge pan
+   // recognizers read the flag from each sample, and one that needs some travel before it
+   // begins (the Home gesture from the bottom edge) fails on moves without it.
+@@ -1810,12 +1818,12 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
+         // The panel of iPhone14,7: 1170 x 2532 at 460 ppi. Everything else answers
+         // success with zeros.
+         if (selector == 8 && scalar_out >= 2) {  // GetDisplaySize
+-          oscal[0] = kPanelWidth;
+-          oscal[1] = kPanelHeight;
++          oscal[0] = kPointWidth * g_panel_scale;
++          oscal[1] = kPointHeight * g_panel_scale;
+         } else if (selector == 28 && scalar_out >= 1) {  // GetDotPitch
+-          oscal[0] = kPanelPpi;
++          oscal[0] = static_cast<uint32_t>(kPointsPerInch * g_panel_scale + 0.5f);
+         } else if (selector == 29 && inband_out >= 8) {  // GetDisplayArea: mm, two floats
+-          float mm[2] = {kPanelWidth * 25.4f / kPanelPpi, kPanelHeight * 25.4f / kPanelPpi};
++          float mm[2] = {kPointWidth * 25.4f / kPointsPerInch, kPointHeight * 25.4f / kPointsPerInch};
+           memcpy(obytes.data(), mm, 8);
+         } else if (selector == 12 && !scalars.empty()) {  // RequestPowerChange(on)
+           g_panel_on = scalars[0] != 0;
+diff --git a/kernel/iokit.h b/kernel/iokit.h
+index 11e6a91..9f7a55f 100644
+--- a/kernel/iokit.h
++++ b/kernel/iokit.h
+@@ -8,6 +8,8 @@
+ 
+ namespace idroid::iokit {
+ 
++extern uint32_t g_panel_scale;
++
+ // Answers an IOKit MIG request (ids 2800..2899) sent to the main port or to an IOKit
+ // object. Returns false if the routine is not one handled here.
+ bool serve(mig::Kobj kind, const mig::Request& rq, mig::ReplySpec& out);
+diff --git a/kernel/main.cpp b/kernel/main.cpp
+index 69bfa50..452e4b2 100644
+--- a/kernel/main.cpp
++++ b/kernel/main.cpp
+@@ -23,6 +23,7 @@
+ #include "shm.h"
+ #include "proc.h"
+ #include "iosurface.h"
++#include "iokit.h"
+ #include "memobj.h"
+ #include "vm.h"
+ 
+@@ -37,7 +38,7 @@ namespace {
+ void usage() {
+   fprintf(stderr,
+           "usage: ikernel --root DIR [--log trap,missing,load,vm,path] [-e KEY=VALUE]... "
+-          "[--panel-port N] [--refresh HZ] [--gpu SOCKET | --gpu-record FILE] [--gpu-not PROGRAM]... "
++          "[--panel-port N] [--panel-scale 1|2|3] [--refresh HZ] [--gpu SOCKET | --gpu-record FILE] [--gpu-not PROGRAM]... "
+           "[--scratch DIR] "
+           "/guest/program [args...]\n");
+   exit(2);
+@@ -111,6 +112,11 @@ int main(int argc, char** argv) {
+     }
+     else if (!strcmp(argv[i], "--pid") && i + 1 < argc) first_pid = atoi(argv[++i]);
+     else if (!strcmp(argv[i], "--panel-port") && i + 1 < argc) hostlink::g_port = atoi(argv[++i]);
++    else if (!strcmp(argv[i], "--panel-scale") && i + 1 < argc) {
++      const char* scale = argv[++i];
++      if (strlen(scale) != 1 || *scale < '1' || *scale > '3') usage();
++      iokit::g_panel_scale = static_cast<uint32_t>(*scale - '0');
++    }
+     else if (!strcmp(argv[i], "--refresh") && i + 1 < argc) {
+       // The panel's refresh rate. The framebuffer here reports no timing, so Core Animation
+       // takes its display's beat from its default (60 a second) or from this variable of its
