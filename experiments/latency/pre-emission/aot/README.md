@@ -6,9 +6,11 @@ The bank holds up to 256 single-block modules. A preparation replaces its select
 
 ## Prepare a private site
 
-Start with the [pre-emission FP16 build](../README.md) and its repeated-only selection host patch. In that private kwemu source tree, apply `build.patch` and `portable-helpers.patch` and copy `compiler.zig` to `src/profile_aot.zig`. This small adapter compiles against the same GPL-licensed decoder and emitter as the guest kernel. It accepts one page and a guest PC and returns portable Wasm and the canonical profile.
+Prepare the compiler from the two pinned source archives already downloaded for the hosted build. The script verifies their hashes and extracts one Unkernel tree. Supply `--bounded-starts` for the optional first-use policy below. The standalone compiler accepts one page and a guest PC and returns portable Wasm and the canonical profile.
 
 ```sh
+python3 experiments/latency/pre-emission/aot/prepare-sources.py "$NEW_TEMP_SOURCE"
+cd "$NEW_TEMP_SOURCE"
 zig build profile-aot -j1 -Dkwemu-jit=true -Dkwemu-atomics=true --prefix "$OUTPUT"
 BINARYEN_CORES=1 wasm-opt "$OUTPUT/bin/kwemu-profile-aot.wasm" \
   --enable-memory64 --enable-threads --enable-bulk-memory --enable-mutable-globals \
