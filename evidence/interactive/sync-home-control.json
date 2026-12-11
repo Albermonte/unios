@@ -1,0 +1,16 @@
+{
+  "case": "sync-home-control",
+  "initial": "home",
+  "firstFrameMs": 113991.4450000003,
+  "buildId": "8e5c9e5db6d93f88b7f4a75af0a6e1d22fe6b2a5ec64b5608006c9ac2e1699f0",
+  "chrome": "158.0.8127.108",
+  "actions": [
+    {
+      "label": "home-button",
+      "ok": false,
+      "frameMs": null,
+      "screen": "other"
+    }
+  ],
+  "failure": "home-button failed framebuffer verification"
+}

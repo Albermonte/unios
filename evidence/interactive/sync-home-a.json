@@ -1,0 +1,68 @@
+{
+  "condition": "CA_DISABLE_ASYNCHRONOUS=1",
+  "guestClockRate": 1,
+  "firstHomeMs": 116707.8350000009,
+  "actions": [
+    {
+      "source": "home",
+      "destination": "settings",
+      "ok": true,
+      "downToFrameMs": 14044.95000000298
+    },
+    {
+      "source": "settings",
+      "destination": "general",
+      "ok": true,
+      "downToFrameMs": 6196.020000003278
+    },
+    {
+      "label": "home-button",
+      "ok": true,
+      "frameMs": 6184.469999998808
+    },
+    {
+      "label": "reopen-settings",
+      "ok": true,
+      "frameMs": 6581.804999999702
+    }
+  ],
+  "processes": {
+    "survived": true,
+    "before": {
+      "lsd": {
+        "pid": 433,
+        "stat": "state S user_ticks 211 sys_ticks 13 minor_faults 23081 major_faults 170 threads 10"
+      },
+      "SpringBoard": {
+        "pid": 218,
+        "stat": "state S user_ticks 10075 sys_ticks 444 minor_faults 84570 major_faults 4336 threads 54"
+      },
+      "backboardd": {
+        "pid": 227,
+        "stat": "state S user_ticks 1753 sys_ticks 45 minor_faults 46064 major_faults 902 threads 34"
+      },
+      "Preferences": {
+        "pid": 1600,
+        "stat": "state R user_ticks 1780 sys_ticks 24 minor_faults 17947 major_faults 674 threads 24"
+      }
+    },
+    "after": {
+      "lsd": {
+        "pid": 433,
+        "stat": "state S user_ticks 227 sys_ticks 13 minor_faults 23142 major_faults 170 threads 10"
+      },
+      "SpringBoard": {
+        "pid": 218,
+        "stat": "state S user_ticks 10775 sys_ticks 457 minor_faults 86054 major_faults 4353 threads 54"
+      },
+      "backboardd": {
+        "pid": 227,
+        "stat": "state S user_ticks 3560 sys_ticks 84 minor_faults 69913 major_faults 902 threads 34"
+      },
+      "Preferences": {
+        "pid": 1600,
+        "stat": "state R user_ticks 2755 sys_ticks 34 minor_faults 19949 major_faults 824 threads 24"
+      }
+    }
+  }
+}

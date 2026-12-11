@@ -5,7 +5,8 @@ cd "${0:A:h}/../.."
 runtime="${UNIOS_RUNTIME:-$HOME/Downloads/UniOS/iPhone14,7_24B156/browser-f0847dce}"
 runtime=${runtime:A}
 case "${1:-}" in
-  ''|--check|--setup-only) set -- --first-boot --prepared "$@" ;;
+  ''|--check|--setup-only) set -- --first-boot --interactive "$@" ;;
+  --legacy-prepared) shift; set -- --first-boot --prepared "$@" ;;
   --legacy-desktop) shift ;;
   --first-boot) ;;
   *) print -u2 "Unknown launcher option: $1"; exit 2 ;;
@@ -35,7 +36,8 @@ if [[ "${1:-}" == --first-boot ]]; then
     shift
     cpus=6
     profile_name=ios-six-cpu
-  elif [[ "${1:-}" == --prepared ]]; then
+  elif [[ "${1:-}" == --prepared || "${1:-}" == --interactive ]]; then
+    prepared_mode=$1
     shift
     port=${UNIOS_PREPARED_PORT:-18371}
     [[ "$port" == <1-65535> ]] || { print -u2 'Expected a local TCP port from 1 to 65535.'; exit 1; }
@@ -44,11 +46,21 @@ if [[ "${1:-}" == --first-boot ]]; then
     ikernel=unios-af443779-proc-watch
     profile_name=ios-prepared-six
     build_id=094a0fdde4fc52e854f3dda5c2f97a28f78c6f4bf250adcd873916b98ad8dda4
+    if [[ "$prepared_mode" == --interactive ]]; then
+      port=${UNIOS_PREPARED_PORT:-18373}
+      profile_name=ios-interactive
+      build_id=f2de2e82a397a5e9f669cd4b77953a8a48fb4d39d86182ce72a214c89856213b
+    fi
   fi
 fi
 profile="${UNIOS_PROFILE:-$runtime/$profile_name}"
 origin="http://127.0.0.1:$port"
 url="$origin/?suspend=1&sharedPanel=1&diagnostics=quiet&cpus=${cpus}"
+ikernel_path="$runtime/$ikernel"
+if [[ "$profile_name" == ios-interactive ]]; then
+  ikernel_path=artifacts/hosted-ikernel.gz
+  url+='&panelScale=2&syncLayers=1'
+fi
 node_bin="${UNIOS_NODE:-$(command -v node || true)}"
 if [[ -z "$node_bin" && -s "$HOME/.nvm/nvm.sh" ]]; then
   source "$HOME/.nvm/nvm.sh"
@@ -86,7 +98,7 @@ if [[ "${1:-}" != --check && "${1:-}" != --setup-only ]]; then
   fi
   previous=
   [[ ! -f "$runtime/.unios-last-profile" ]] || IFS= read -r previous < "$runtime/.unios-last-profile"
-  for candidate in "$previous" "$runtime/ios-local" "$runtime/ios-desktop" "$runtime/ios-first-boot" "$runtime/ios-six-cpu" "$runtime/ios-prepared-six"; do
+  for candidate in "$previous" "$runtime/ios-local" "$runtime/ios-desktop" "$runtime/ios-first-boot" "$runtime/ios-six-cpu" "$runtime/ios-prepared-six" "$runtime/ios-interactive"; do
     [[ -n "$candidate" ]] || continue
     if browser_for_profile "$candidate" >/dev/null; then
       print -u2 "UniOS is open in $candidate. Suspend and close that window before opening $profile."
@@ -94,7 +106,7 @@ if [[ "${1:-}" != --check && "${1:-}" != --setup-only ]]; then
     fi
   done
 fi
-if [[ "$profile_name" == ios-prepared-six ]]; then
+if [[ "$profile_name" == ios-prepared-six || "$profile_name" == ios-interactive ]]; then
   setup_only=false
   [[ "${1:-}" != --setup-only ]] || setup_only=true
   if [[ "$setup_only" == true || ! -f "$runtime/$disk/disk.json" ]]; then
@@ -130,7 +142,8 @@ if [[ "$profile_name" == ios-prepared-six ]]; then
         throw new Error("Invalid local preparation record");
       console.log(originDevice, buildId);
     ' "$runtime/$disk/preparation.json")
-    read -r device build_id <<< "$pin"
+    read -r device preparation_build_id <<< "$pin"
+    if [[ "$profile_name" == ios-prepared-six ]]; then build_id=$preparation_build_id; fi
   fi
   disk_id=$("$node_bin" --input-type=module -e '
     import { stat, readFile } from "node:fs/promises";
@@ -140,7 +153,7 @@ if [[ "$profile_name" == ios-prepared-six ]]; then
     console.log(diskIdentity(await stat(dir), size, Number(device)));
   ' "$runtime/$disk" "$device")
 fi
-if [[ "$profile_name" == ios-six-cpu || "$profile_name" == ios-prepared-six ]]; then
+if [[ "$profile_name" == ios-six-cpu || "$profile_name" == ios-prepared-six || "$profile_name" == ios-interactive ]]; then
   mkdir -p "$profile"
 else
   [[ -d "$profile/Default" ]] || { print -u2 "Missing private Chrome profile: $profile"; exit 1; }
@@ -150,11 +163,15 @@ read_config() { curl --noproxy '*' --max-time 2 -fsS "$origin/config" 2>/dev/nul
 if ! config=$(read_config); then
   DISK_ORIGIN_DEV="$device" RAM_MIB="$ram" PORT="$port" nohup "$node_bin" experiments/boot-ui/serve.mjs \
     "$runtime/$sdk" artifacts/fp16-kernel.wasm.gz "$runtime/base.cpio" \
-    "$runtime/$ikernel" "$runtime/$disk" > "$profile/unios-assets.log" 2>&1 < /dev/null &
+    "$ikernel_path" "$runtime/$disk" > "$profile/unios-assets.log" 2>&1 < /dev/null &
   for attempt in {1..50}; do
     if config=$(read_config); then break; fi
     sleep 0.2
   done
+fi
+if [[ -z "${config:-}" ]]; then
+  print -u2 "No UniOS runtime answered at $origin. See $profile/unios-assets.log."
+  exit 1
 fi
 "$node_bin" -e '
   const config = JSON.parse(process.argv[1]);

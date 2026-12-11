@@ -1,0 +1,96 @@
+{
+  "buildId": "f2de2e82a397a5e9f669cd4b77953a8a48fb4d39d86182ce72a214c89856213b",
+  "chrome": "158.0.8127.108",
+  "firstHomeMs": 98947.10500000417,
+  "firstActions": [
+    11899.380000010133,
+    6928.92499999702
+  ],
+  "actions": [
+    {
+      "label": "home-button",
+      "ok": true,
+      "screen": "home",
+      "frameMs": 5906.355000004172
+    },
+    {
+      "label": "reopen-settings",
+      "ok": true,
+      "screen": "general",
+      "frameMs": 4830.945000007749
+    }
+  ],
+  "input": [
+    {
+      "type": "pointerdown",
+      "trusted": true,
+      "device": "touch",
+      "at": 113690.74000000954,
+      "x": 0.4499999813437291,
+      "y": 0.6699999793101166
+    },
+    {
+      "type": "pointerup",
+      "trusted": true,
+      "device": "touch",
+      "at": 113812.13500000536,
+      "x": 0.4499999813437291,
+      "y": 0.6699999793101166
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true,
+      "device": "touch",
+      "at": 128135.18500000238,
+      "x": 0.6160000283575318,
+      "y": 0.6949999965516861
+    },
+    {
+      "type": "pointerup",
+      "trusted": true,
+      "device": "touch",
+      "at": 128258.57000000775,
+      "x": 0.6160000283575318,
+      "y": 0.6949999965516861
+    }
+  ],
+  "processes": {
+    "survived": true,
+    "before": {
+      "lsd": {
+        "pid": 431,
+        "stat": "state S user_ticks 235 sys_ticks 14 minor_faults 26087 major_faults 172 threads 10"
+      },
+      "SpringBoard": {
+        "pid": 218,
+        "stat": "state S user_ticks 8853 sys_ticks 464 minor_faults 84716 major_faults 4314 threads 47"
+      },
+      "backboardd": {
+        "pid": 227,
+        "stat": "state S user_ticks 1894 sys_ticks 70 minor_faults 51326 major_faults 935 threads 35"
+      },
+      "Preferences": {
+        "pid": 1579,
+        "stat": "state R user_ticks 1843 sys_ticks 38 minor_faults 18300 major_faults 712 threads 24"
+      }
+    },
+    "after": {
+      "lsd": {
+        "pid": 431,
+        "stat": "state S user_ticks 239 sys_ticks 14 minor_faults 26103 major_faults 172 threads 10"
+      },
+      "SpringBoard": {
+        "pid": 218,
+        "stat": "state S user_ticks 9625 sys_ticks 472 minor_faults 88093 major_faults 4331 threads 47"
+      },
+      "backboardd": {
+        "pid": 227,
+        "stat": "state S user_ticks 3434 sys_ticks 108 minor_faults 70446 major_faults 935 threads 35"
+      },
+      "Preferences": {
+        "pid": 1579,
+        "stat": "state S user_ticks 2921 sys_ticks 57 minor_faults 20592 major_faults 847 threads 23"
+      }
+    }
+  }
+}

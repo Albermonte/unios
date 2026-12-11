@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 import { createHash } from 'node:crypto';
+import { createGunzip } from 'node:zlib';
 import { diskIdentity, openChunkDisk } from '../launchd/chunk-disk.mjs';
 
 const [sdk, kernel, initrd, ikernel, disk] = process.argv.slice(2);
@@ -38,7 +39,8 @@ for (const file of [...files.values(), path.join(sdk, 'web.mjs')].filter(file =>
 const build = createHash('sha256');
 for (const file of [kernel, initrd, ikernel, path.join(sdk, 'web.mjs'), path.join(sdk, '_chunks/core.mjs')]) {
   const part = createHash('sha256');
-  for await (const chunk of createReadStream(file)) part.update(chunk);
+  const stream = createReadStream(file);
+  for await (const chunk of (file === ikernel && ikernel.endsWith('.gz') ? stream.pipe(createGunzip()) : stream)) part.update(chunk);
   build.update(part.digest());
 }
 const buildId = build.digest('hex');
@@ -70,7 +72,7 @@ const server = http.createServer(async (req, res) => {
     if (!asset) return res.writeHead(404).end();
     const size = name === '/root.ext4' ? diskSize : (await stat(asset)).size;
     res.setHeader('Content-Type', name === '/' ? 'text/html; charset=utf-8' : name.endsWith('.mjs') ? 'text/javascript' : name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream');
-    if (name === '/kernel.wasm' && kernel.endsWith('.gz')) res.setHeader('Content-Encoding', 'gzip');
+    if ((name === '/kernel.wasm' || name === '/ikernel') && asset.endsWith('.gz')) res.setHeader('Content-Encoding', 'gzip');
     let start = 0, end = size - 1;
     if (name === '/root.ext4') {
       res.setHeader('ETag', '"' + diskId + '"');

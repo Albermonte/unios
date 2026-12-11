@@ -166,7 +166,7 @@ async function runDisk(operation) {
   const { boot, inspectBoot, syncDisk, setGuestSpeed } = await import('./boot.mjs');
   const settings = loadSettings();
   const options = new URLSearchParams(location.search);
-  for (const [k, v] of Object.entries({ ...settings, suspend: '1', sharedPanel: '1', diagnostics: 'quiet' }))
+  for (const [k, v] of Object.entries({ ...settings, suspend: '1', sharedPanel: '1', diagnostics: 'quiet', syncLayers: '1' }))
     if (!options.has(k)) options.set(k, v);
   const memoryMiB = Number(options.get('memory'));
   if (!settingChoices.memory.includes(options.get('memory'))) throw new Error('memory must be 1536 or 2560');

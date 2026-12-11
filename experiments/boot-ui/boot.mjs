@@ -296,6 +296,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
   if (!Number.isInteger(cpus) || cpus < 1 || cpus > 16) throw new Error('cpus must be an integer from 1 to 16');
   const refresh = options.has('refresh') ? Number(options.get('refresh')) : undefined;
   const scale = options.get('panelScale');
+  const synchronousLayers = options.get('syncLayers') === '1';
   if (scale !== null && !/^[123]$/.test(scale)) throw new Error('panelScale must be 1, 2 or 3');
   if (refresh !== undefined && (!Number.isInteger(refresh) || refresh < 10 || refresh > 240)) {
     throw new Error('refresh must be an integer from 10 to 240 Hz');
@@ -314,7 +315,8 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
       const { openSuspendStore } = await import('./suspend.mjs');
       if (!config.buildId) throw new Error('Restart the asset server to enable suspend');
       const pin = JSON.stringify([config.buildId, config.memoryMiB, cpus, refresh, scale,
-        options.has('sharedPanel'), options.has('sampleCpu'), options.get('diagnostics')]);
+        options.has('sharedPanel'), options.has('sampleCpu'), options.get('diagnostics'),
+        ...(synchronousLayers ? ['CA_DISABLE_ASYNCHRONOUS=1'] : [])]);
       try { store = await openSuspendStore({ diskName, pin, encodeSnapshot, decodeSnapshot }); }
       catch (error) { if (options.has('suspend')) throw error; }
       const state = store ? await store.inspect() : 'empty';
@@ -369,6 +371,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
         return { stdout: r.stdout, stderr: r.stderr, exitCode: r.exitCode };
       };
       const args = ['--root', root, '--scratch', '/scratch', '--panel-port', '27042'];
+      if (synchronousLayers) args.push('--guest-env', 'CA_DISABLE_ASYNCHRONOUS=1');
       if (scale !== null) args.push('--panel-scale', scale);
       if (refresh !== undefined) args.push('--refresh', String(refresh));
       if (diagnostics && options.get('diagnostics') !== 'quiet') {

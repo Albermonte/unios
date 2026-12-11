@@ -55,6 +55,8 @@ pnpm dlx wrangler@4.170.0 deploy
 
 ## Performance
 
+The CPU renderer uses synchronous Core Animation layers. Two fresh runs returned to SpringBoard and reopened Settings with the original processes. [First run](../../evidence/interactive/sync-home-a.json) · [Second run](../../evidence/interactive/sync-home-b.json)
+
 The hosted kernel also exposes the upstream AppleSMC endpoint. Two independent boots reached Home in 101.18 s and 99.17 s. [Power service measurements](../latency/startup/README.md)
 
 The current release uses a 1.24 MiB iDroid executable and corrects a missed wake in kqueue. On an M2 Pro, an empty Chromium profile opening a locally prepared disk reached visible Home in **112.92 s** over loopback HTTPS. First Settings → General took **6.22 s** from finger release, and Back took **3.62 s**. This measures a cold browser boot with initialized iOS Data. Setup on an empty Data volume takes longer. Saved RAM sessions are pinned to their build. Use the original build to reopen an older session, or boot from the saved disk on the new build. [Release measurements](../../evidence/hosted/interpreter/hosted-release.ndjson) · [JIT comparison](../latency/interpreter/README.md)
