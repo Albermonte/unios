@@ -1,0 +1,23 @@
+{
+  "chrome": "158.0.8127.108",
+  "nodeTests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "browserChecks": {
+    "passed": 5,
+    "failed": 0,
+    "trustedPhysicalEvents": 16,
+    "rejectedSyntheticEvents": 2,
+    "unfocusedPackets": 0,
+    "browserTextPreserved": true,
+    "focusedPackets": 10,
+    "reconnectReleasePackets": 1
+  },
+  "focusedSequence": "ShiftLeft down, KeyA down/up, ShiftLeft up, KeyZ down/up, Digit1 down/up, Minus down/up",
+  "releaseEntries": {
+    "local": { "canvasFocused": true, "packets": 2, "browserTextPreserved": true },
+    "hosted": { "canvasFocused": true, "packets": 2, "browserTextPreserved": true }
+  },
+  "candidateSha256": "85e53361e744d7210edd488e7e2780041fd64e0abb80147be404d30e5a5b8142"
+}

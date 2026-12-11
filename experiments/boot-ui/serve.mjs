@@ -14,7 +14,8 @@ if (!disk) throw new Error('Usage: node serve.mjs SDK_DIST KERNEL_WASM BASE_CPIO
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const files = new Map([
   ['/', path.join(dir, 'index.html')], ['/boot.mjs', path.join(dir, 'boot.mjs')],
-  ['/panel.mjs', path.join(dir, 'panel.mjs')], ['/kernel.wasm', kernel],
+  ['/panel.mjs', path.join(dir, 'panel.mjs')], ['/keyboard.mjs', path.join(dir, 'keyboard.mjs')],
+  ['/kernel.wasm', kernel],
   ['/base.cpio', initrd], ['/ikernel', ikernel], ['/root.ext4', disk],
   ['/suspend.mjs', path.join(dir, 'suspend.mjs')],
   ['/scanout.mjs', path.join(dir, '../launchd/kwemu-scanout/scanout.mjs')],

@@ -92,7 +92,7 @@ const localPaths = [
   'experiments/launchd/kwemu-fp16/cpu.patch',
   'experiments/launchd/kwemu-scanout/scanout.mjs',
   'experiments/launchd/first-boot/clock/generate.py', 'experiments/launchd/first-boot/clock/clock.mjs',
-  ...['boot.mjs', 'panel.mjs', 'suspend.mjs', 'home-frame.mjs'].map(name => 'experiments/boot-ui/' + name),
+  ...['boot.mjs', 'panel.mjs', 'keyboard.mjs', 'suspend.mjs', 'home-frame.mjs'].map(name => 'experiments/boot-ui/' + name),
   ...['index.html', 'hosted.mjs', 'site.css', '_headers', 'sources.html', 'build.mjs', 'source-package.mjs',
     'translation-build.mjs', 'translation-cache.mjs', 'disk.mjs', 'disk-storage.mjs', 'disk-zstd.mjs', 'disk-range.mjs', 'sw.mjs', 'import-folder.mjs', 'source-README.md']
     .map(name => 'experiments/hosted/' + name),

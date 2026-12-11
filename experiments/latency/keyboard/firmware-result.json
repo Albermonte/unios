@@ -1,0 +1,57 @@
+{
+  "status": "passed",
+  "origin": "http://127.0.0.1:18575",
+  "buildId": "f2de2e82a397a5e9f669cd4b77953a8a48fb4d39d86182ce72a214c89856213b",
+  "diskId": "22a305dc9c40724122e38f2e52e08491e2264079a512934f0802ac4ec12cc6e3",
+  "memoryMiB": 2560,
+  "input": {
+    "trustedTouchEvents": 2,
+    "canvasFocused": true,
+    "trustedPhysicalKeyEvents": 6,
+    "codes": [
+      "KeyV",
+      "KeyP",
+      "KeyN"
+    ]
+  },
+  "guest": {
+    "exactVisibleText": "vpn",
+    "processesSurvived": [
+      "SpringBoard",
+      "backboardd",
+      "Preferences"
+    ]
+  },
+  "attempts": [
+    {
+      "status": "failed",
+      "reason": "restored control reached panel frame 1 but did not classify Settings or General within 180 seconds",
+      "privateResultSha256": "82045db947bfe0eeb3932cebe2d172be9b16488a5fc168f9e13a82f1e828e98d"
+    },
+    {
+      "status": "failed",
+      "reason": "first release route omitted cross-origin isolation headers and restore refused the saved session",
+      "privateResultSha256": "a0b4822779b9e97a78a99c4d1957e2eeb8cbd0c77f4ae5b2c91a55b1867ec62a"
+    },
+    {
+      "status": "passed",
+      "privateResultSha256": "0015553c511af4d93c54f9d1df85c523f6f611d25f4809bd69cb47a5bc259114",
+      "privateBeforeFrameSha256": "ac6f6952fb40035c74269f5e3d726846e3f038d169843ca309c52e63215a1694",
+      "privateAfterFrameSha256": "90c89f0c53c69475c5a4c0b6d35db70b539972732f1c5144fe134a046e990d75"
+    },
+    {
+      "status": "passed",
+      "entry": "normal local release server",
+      "privateResultSha256": "5a98e69225f35d27c51d5b3378ef7f4bf7763c583ccb356ed9cb23a0ee5db933",
+      "assetSha256": {
+        "index.html": "fd63398122fcaa26bb7e25ecf3419042972d6e98317677cd04415b2210a2ebb8",
+        "boot.mjs": "d9093cc7959e4fa0bd0f105c37a4b189a936f9283672e049e2b6de454a067cbe",
+        "keyboard.mjs": "85e53361e744d7210edd488e7e2780041fd64e0abb80147be404d30e5a5b8142"
+      },
+      "trustedPhysicalKeyEvents": 6,
+      "exactVisibleText": "vpn",
+      "processesSurvived": true
+    }
+  ],
+  "firmwareDerivedContentInRepository": false
+}

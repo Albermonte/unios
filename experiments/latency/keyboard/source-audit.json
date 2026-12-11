@@ -1,0 +1,17 @@
+{
+  "idroidCommit": "45d4d3555579f8559c50af30fed0b27c101c5cef",
+  "hostlinkSha256": "a92d6fde7f625383fed046ddb0d542d43ddebfe37f34ef094643778b0b54331a",
+  "iokitSha256": "142b39e7ddfeb8eeb05dfafebb0e9773918b603b1c69193c9056b84d35926bb1",
+  "panelSourceSha256": {
+    "boot.mjs": "cc3254a45e65ee70522ba3c85e9a1b50daf26870fff762c6810c8bcf805c29fe",
+    "panel.mjs": "771237e8ca96feb847c69142851944a59ad0ed70dc5cf881648c0884c94afda1",
+    "index.html": "2826817ec2219f0df15b817f327ea9adf86135dbce1c17ae59f8617ff33c14e2"
+  },
+  "stockPath": {
+    "wire": "IDKY carries a HID usage page, usage, down state and reserved word",
+    "decode": "hostlink combines the page and usage without restricting the page",
+    "guest": "iokit enqueues any decoded key as an IOHID keyboard event through the opened consumer-control service",
+    "keyboardPage": 7
+  },
+  "rootCause": "The stock guest accepts physical keyboard HID usages. The panel frontend only had a consumer-page Home packet and no keyboard event forwarding."
+}

@@ -1,5 +1,6 @@
 import { createKernel, encodeSnapshot, decodeSnapshot } from '/sdk/web.mjs';
 import { readPanel, touch, home, installWheelInput } from './panel.mjs';
+import { installKeyboardInput } from './keyboard.mjs';
 
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -63,6 +64,8 @@ async function send(packet) {
     if (writer === link) await link.write(packet);
   } catch (e) { appendLog('Input failed: ' + e.message + '\n'); }
 }
+const keyboard = installKeyboardInput(canvas, () =>
+  writer && frame !== undefined ? packet => send(packet) : undefined);
 const cancelWheel = installWheelInput(canvas, () =>
   writer && frame !== undefined && activePointer === undefined ? packet => {
     beginTouch();
@@ -129,6 +132,7 @@ async function followPanel(vm, signal, preferShared) {
       socket ??= await vm.connect(27042, { timeout: 5000, signal });
       if (signal.aborted) return;
       writer = socket.writable.getWriter();
+      keyboard.connected();
       homeButton.disabled = false;
       updatePanelStatus();
       canvas.dataset.transport = shared ? 'shm' : 'tcp';
@@ -145,6 +149,7 @@ async function followPanel(vm, signal, preferShared) {
       if (shared) preferShared = false;
     } finally {
       cancelWheel();
+      keyboard.disconnected();
       writer?.releaseLock();
       writer = undefined;
       homeButton.disabled = true;
