@@ -1,0 +1,44 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -1866,7 +1866,7 @@
+         /// operands, exact instruction words, embedded guest addresses, backend
+         /// caps, chaining, layout/build versions and validation metadata. It never
+         /// includes host pointers, generations or mutable guest state.
+-        fn profile(cpu: *Cpu, b: *const Block) usize {
++        pub fn profile(cpu: *Cpu, b: *const Block) usize {
+             const st = &cpu.priv.jit;
+             const op_bytes = @as(usize, b.n) * @sizeOf(Op);
+             const raw_bytes = @as(usize, b.ninsn) * @sizeOf(u32);
+@@ -1898,7 +1898,7 @@
+             return at + op_bytes + raw_bytes;
+         }
+
+-        fn profileCandidate(cpu: *Cpu, b: *const Block) bool {
++        pub fn profileCandidate(cpu: *Cpu, b: *const Block) bool {
+             if (cpu.priv.jit.caps & cap_profile_cache == 0) return false;
+             for (I.ops(cpu, b)) |o| if (!I.supported(o)) return false;
+             return true;
+--- a/build.zig
++++ b/build.zig
+@@ -81,6 +81,21 @@
+     b.getInstallStep().dependOn(&b.addInstallArtifact(lib_native, .{ .dest_dir = .{ .override = .{ .custom = "lib/native" } } }).step);
+
+     // Test harness ("kernel" driving the C ABI only), native and wasm64.
++    const profile_aot = b.addExecutable(.{
++        .name = "kwemu-profile-aot",
++        .root_module = b.createModule(.{
++            .root_source_file = b.path("src/profile_aot.zig"),
++            .target = wasm64,
++            .optimize = lib_optimize,
++            .strip = lib_optimize != .Debug,
++            .imports = &.{ .{ .name = "kw_h", .module = kw_h_wasm }, .{ .name = "kwemu_options", .module = kw_opts_jit_mod } },
++        }),
++    });
++    profile_aot.entry = .disabled;
++    profile_aot.rdynamic = true;
++    profile_aot.export_table = true;
++    const aot_step = b.step("profile-aot", "Build the standalone ARM64 page translator");
++    aot_step.dependOn(&b.addInstallArtifact(profile_aot, .{}).step);
+     const harness_native = b.addExecutable(.{
+         .name = "kwemu-harness",
+         .root_module = b.createModule(.{

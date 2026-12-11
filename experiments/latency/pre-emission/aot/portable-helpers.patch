@@ -1,0 +1,118 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -274,4 +274,5 @@
+     crc: CrcTab,
+     buf: [buf_size]u8,
++    helpers: [2]u64,
+ } else extern struct {};
+
+@@ -1293,9 +1294,13 @@
+                 e.uleb(e.nest - 1);
+             }
+-            /// Call the kwemu function at table index `f` (type 0: four i64
+-            /// arguments on the stack, an i64 result) through env.table.
+-            pub fn callTable(e: *Emit, f: u64) void {
++            /// Resolve the helper in the active kernel's table. The standalone
++            /// compiler and the linked Linux kernel have different table slots.
++            pub fn callTable(e: *Emit, helper: enum { generic, fp }) void {
+                 std.debug.assert(e.table);
+-                if (e.mem32) e.k32(@intCast(f)) else e.k64(f);
++                e.get(l_cpu);
++                e.addr();
++                const offset: u64 = if (helper == .fp) 8 else 0;
++                e.mem(W.i64_load, 3, jit_off + @offsetOf(State, "helpers") + offset);
++                if (e.mem32) e.op(W.i32_wrap);
+                 e.op(0x11); // call_indirect
+                 e.uleb(0); // type 0
+@@ -1852,5 +1857,5 @@
+         const profile_format_version = 1;
+         // Bump when emission semantics change without an ABI or profile-format bump.
+-        const profile_emitter_version = 20261211;
++        const profile_emitter_version = 2026121102;
+
+         fn profileWord(buf: *[buf_size]u8, at: *usize, value: u64, n: usize) void {
+--- a/src/a64/run.zig
++++ b/src/a64/run.zig
+@@ -110,4 +110,8 @@
+ pub fn cpuInit(cpu: *Cpu) void {
+     kwemu.cpuInit(cpu);
++    if (@import("../emu/jitcore.zig").enabled) {
++        const op = @import("opexec.zig");
++        cpu.priv.jit.helpers = .{ @intFromPtr(&op.jitGeneric), @intFromPtr(&op.jitFp) };
++    }
+     cpu.priv.a64.isa = c.implemented;
+     tier.epochInit(cpu);
+--- a/src/a64/jit/emit.zig
++++ b/src/a64/jit/emit.zig
+@@ -40,5 +40,4 @@
+ const tier = @import("../tier.zig");
+ const cm = @import("common.zig");
+-const opexec = @import("../opexec.zig");
+ const gen = @import("generic.zig");
+ const vec = @import("vec.zig");
+@@ -225,5 +224,5 @@
+     // FP and AdvSIMD arithmetic: straight into their group file (jitFp)
+     const g = @import("../decode.zig").route(@truncate(o.aux()));
+-    e.callTable(if (g == .fp or g == .simd_arith) @intFromPtr(&opexec.jitFp) else @intFromPtr(&opexec.jitGeneric));
++    e.callTable(if (g == .fp or g == .simd_arith) .fp else .generic);
+     e.set(cm.l_t);
+     e.x.stale = true;
+--- a/src/a64/jit/vec.zig
++++ b/src/a64/jit/vec.zig
+@@ -38,5 +38,4 @@
+ const dec = @import("../decode.zig");
+ const simd_move = @import("../simd_move.zig");
+-const opexec = @import("../opexec.zig");
+ const jit = @import("emit.zig");
+ const cm = @import("common.zig");
+@@ -2916,5 +2915,5 @@
+     e.k64(v.imm);
+     e.k64(at.pc);
+-    e.callTable(@intFromPtr(&opexec.jitFp));
++    e.callTable(.fp);
+     e.op(W.drop);
+     cm.loadV(e, v.d);
+--- a/src/a64/jit/generic.zig
++++ b/src/a64/jit/generic.zig
+@@ -30,5 +30,4 @@
+ const alu = @import("alu.zig");
+ const fa = @import("../fparith.zig");
+-const opexec = @import("../opexec.zig");
+ const Use = jit.Use;
+ const Emit = jit.Emit;
+@@ -891,5 +890,5 @@
+     e.k64(f.raw);
+     e.k64(at.pc);
+-    e.callTable(@intFromPtr(&opexec.jitFp));
++    e.callTable(.fp);
+     e.op(W.drop);
+     if ((f.kind != .cvtz and f.kind != .cvta and f.kind != .cvtr) or f.vr) return cm.loadV(e, f.d);
+--- a/src/a64/jit/tests.zig
++++ b/src/a64/jit/tests.zig
+@@ -50,3 +50,26 @@
+     }
+     if (hook.call) |f| f(hook.compiles);
++}
++
++var relocated_fp_calls: u32 = 0;
++
++fn relocatedFp(x: u64, cpu: u64, raw: u64, pc: u64) callconv(.c) u64 {
++    relocated_fp_calls += 1;
++    return @import("../opexec.zig").jitFp(x, cpu, raw, pc);
++}
++
++test "a64 jit: a cached FP helper follows the running CPU table slot" {
++    if (!jc.enabled) return error.SkipZigTest;
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    if (m.cpu.priv.jit.caps & jc.cap_table == 0) return error.SkipZigTest;
++    m.cpu.priv.jit.threshold = 1;
++    m.regs.v[1] = 0x7ff0_0000_0000_0001; // Signaling NaN takes the FP helper.
++    m.regs.v[2] = 0x3ff0_0000_0000_0000;
++    m.code(0x10000, &.{ 0x1e62_2820, mach.svc0 }); // fadd d0, d1, d2
++    m.cpu.priv.jit.helpers[1] = @intFromPtr(&relocatedFp);
++    relocated_fp_calls = 0;
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(30));
++    try t.expectEqual(@as(u32, 1), relocated_fp_calls);
++    try t.expect(m.regs.fpsr & 1 != 0);
+ }

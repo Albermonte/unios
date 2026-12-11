@@ -1,0 +1,105 @@
+--- a/translation-cache.mjs
++++ b/translation-cache.mjs
+@@ -89,7 +89,39 @@
+ }
+
++// CPU -1 holds privately prepared immutable code shared across worker launches.
++export async function savePreparedTranslations(config, translations) {
++  const { build, disk, memory, cpus } = config;
++  if (!build || !disk || !Number.isSafeInteger(memory) || memory <= 0 || !Number.isInteger(cpus) || cpus < 1 || cpus > 16 ||
++      translations.length > profileCapacity) throw new RangeError('Invalid prepared translation bank');
++  const scope = JSON.stringify([build, disk, memory, cpus]);
++  const rows = new Map();
++  for (const { profile, wasm } of translations) {
++    if (!(profile instanceof Uint8Array) || !profile.length || profile.length > maxProfileBytes ||
++        !(wasm instanceof Uint8Array) || !wasm.length || wasm.length > maxBytes || !WebAssembly.validate(wasm)) {
++      throw new Error('Invalid locally emitted translation');
++    }
++    if (profile.length < 80 || new DataView(profile.buffer, profile.byteOffset, profile.byteLength).getUint32(12, true) !== 2026121102) {
++      throw new Error('Prepared modules must use the relocatable helper ABI');
++    }
++    const id = persistedProfileKey(scope, -1, exactKey(profile));
++    rows.set(id, { id, scope, scopeCpu: [scope, -1], disk, cpu: -1, profile, wasm });
++  }
++  const db = await openDatabase();
++  try {
++    const tx = db.transaction('profiles', 'readwrite');
++    const store = tx.objectStore('profiles');
++    const previous = store.index('scopeCpu').getAllKeys(IDBKeyRange.only([scope, -1]));
++    previous.onsuccess = () => {
++      for (const id of previous.result) if (!rows.has(id)) store.delete(id);
++      for (const [id, row] of rows) store.put(row, id);
++    };
++    await done(tx);
++    return rows.size;
++  } finally { db.close(); }
++}
++
+ const metrics = ['emitted', 'emittedBytes', 'compiled', 'compileMs', 'instantiated', 'instantiateMs', 'lookupMs',
+   'warmCallMs', 'hits', 'prewarmedHits', 'prewarmed', 'prewarmMs', 'loaded', 'profileLookups', 'profileHits',
+-  'profileLoadedHits', 'profileInstallMs', 'profileLoadedInstallMs', 'profileMisses', 'profileStores',
++  'profileLoadedHits', 'aotLoaded', 'aotHits', 'aotCapabilities', 'profileInstallMs', 'profileLoadedInstallMs', 'profileMisses', 'profileStores',
+   'profileSelected', 'profileLoaded', 'profileBytes', 'profileErrors', 'published', 'recordErrors', 'generationCalls',
+   'generationMs', 'readErrors', 'prewarmErrors'];
+@@ -101,4 +133,5 @@
+   const entries = Array(slots);
+   const profiles = new Map();
++  const prepared = new Map();
+   const installed = new WeakMap();
+   let tick = 0, emitStart;
+@@ -123,4 +156,5 @@
+       const usage = tx.objectStore('usage').getAll(range);
+       const savedProfiles = tx.objectStore('profiles').index('scopeCpu').getAll(IDBKeyRange.only([scope, cpu]));
++      const aot = tx.objectStore('profiles').index('scopeCpu').getAll(IDBKeyRange.only([scope, -1]), profileCapacity);
+       try { await done(tx); } finally { db.close(); }
+       const candidates = [];
+@@ -164,4 +198,11 @@
+             loadedBeforeStart: true, persisted: true });
+       }
++      for (const row of aot.result) {
++        if (row?.scope !== scope || row.disk !== disk || row.cpu !== -1 || !(row.profile instanceof Uint8Array) ||
++            !row.profile.length || row.profile.length > maxProfileBytes || !(row.wasm instanceof Uint8Array) ||
++            !row.wasm.length || row.wasm.length > maxBytes) continue;
++        prepared.set(exactKey(row.profile), row);
++      }
++      stats.aotLoaded = prepared.size;
+       stats.profileLoaded = profiles.size;
+     } catch { stats.readErrors++; }
+@@ -301,4 +342,5 @@
+       return flags & 2 ? 0 : -1;
+     }
++    if (profile.length >= 24) stats.aotCapabilities = new DataView(profile.buffer, profile.byteOffset, profile.byteLength).getUint32(20, true);
+     if (flags & 2) {
+       const wasm = hostSlots(host).get(slot);
+@@ -317,5 +359,5 @@
+     stats.profileLookups++;
+     const key = exactKey(profile);
+-    const entry = profiles.get(key);
++    const entry = prepared.get(key) ?? profiles.get(key);
+     if (!entry || !equal(profile, entry.profile)) {
+       stats.profileMisses++;
+@@ -323,6 +365,8 @@
+       return 0;
+     }
+-    profiles.delete(key);
+-    profiles.set(key, entry);
++    if (entry.cpu !== -1) {
++      profiles.delete(key);
++      profiles.set(key, entry);
++    }
+     try {
+       checkedView(ptr, entry.wasm.length, maxBytes).set(entry.wasm);
+@@ -337,10 +381,11 @@
+         stats.profileLoadedInstallMs += installMs;
+       }
+-      selectProfile(entry);
++      if (entry.cpu === -1) stats.aotHits++;
++      else selectProfile(entry);
+       stats.profileBytes += entry.wasm.length;
+       publish(stats);
+       return entry.wasm.length;
+     } catch {
+-      profiles.delete(key);
++      (entry.cpu === -1 ? prepared : profiles).delete(key);
+       stats.profileErrors++;
+       publish(stats);

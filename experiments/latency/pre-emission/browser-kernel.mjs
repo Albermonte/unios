@@ -25,7 +25,7 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end(); }
 });
 
-async function run(profile, label) {
+async function withPage(profile, callback) {
   const browser = await chromium.launchPersistentContext(profile, {
     executablePath: process.env.CHROMIUM,
     headless: true,
@@ -35,14 +35,17 @@ async function run(profile, label) {
     const page = browser.pages()[0];
     page.on('pageerror', error => console.error(error));
     await page.goto('http://127.0.0.1:' + server.address().port);
-    const result = await page.evaluate(async ({ build }) => (await import('/fixture.mjs')).run({ mode: 'reload', build, cpus: 2 }),
-      { build: runtime.translationBuildId });
-    return { label, userAgent: result.chromium, setupMs: result.setupMs, runs: result.runs, final: result.final, storage: result.storage };
+    return await callback(page);
   } finally { await browser.close(); }
 }
 
-try {
-  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+async function run(profile, label, mode = 'reload') {
+  const result = await withPage(profile, page => page.evaluate(async ({ build, mode }) =>
+    (await import('/fixture.mjs')).run({ mode, build, cpus: 2 }), { build: runtime.translationBuildId, mode }));
+  return { label, userAgent: result.chromium, setupMs: result.setupMs, runs: result.runs, final: result.final, storage: result.storage };
+}
+
+async function checkReloads() {
   const trained = await run(profiles[0], 'fresh-train');
   const selection = process.env.PRE_EMISSION_EXPECT_SELECTION === '1';
   assert.ok(trained.final.every(cpu => cpu.profileLoaded === 0 && cpu.profileLoadedHits === 0 && cpu.profileStores > 0));
@@ -66,6 +69,19 @@ try {
   for (const result of results) console.log(JSON.stringify(result));
   if (process.env.PRE_EMISSION_RESULTS) {
     await writeFile(process.env.PRE_EMISSION_RESULTS, results.map(result => JSON.stringify(result)).join('\n') + '\n');
+  }
+}
+
+try {
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  if (process.env.PRE_EMISSION_AOT_START) {
+    const { checkBrowser } = await import('./aot/browser-check.mjs');
+    const result = await checkBrowser({ profiles, run, withPage, probe, build: runtime.translationBuildId,
+      handlers: Number(process.env.PRE_EMISSION_AOT_START) });
+    console.log(JSON.stringify(result));
+    if (process.env.PRE_EMISSION_RESULTS) await writeFile(process.env.PRE_EMISSION_RESULTS, JSON.stringify(result) + '\n');
+  } else {
+    await checkReloads();
   }
 } finally {
   server.close();

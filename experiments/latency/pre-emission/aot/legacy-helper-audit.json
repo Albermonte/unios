@@ -1,0 +1,19 @@
+{
+  "prepared": 256,
+  "comparisons": [
+    {
+      "liveRows": 668,
+      "sharedKeys": 14,
+      "identicalModules": 14,
+      "differentModules": 0,
+      "differingOnlyInHelperSlots": 0
+    },
+    {
+      "liveRows": 1039,
+      "sharedKeys": 225,
+      "identicalModules": 223,
+      "differentModules": 2,
+      "differingOnlyInHelperSlots": 2
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "capabilities": 2811,
+  "prepared": {
+    "selected": 256,
+    "rejected": 0,
+    "stored": 256,
+    "bytes": 277377,
+    "emitMs": 9.640000000596046,
+    "persistMs": 52.92000000178814
+  },
+  "runs": [
+    {
+      "label": "control",
+      "setupMs": 560.3350000083447,
+      "actions": [
+        {
+          "cpu": 0,
+          "checksum": "00000000795ee42c",
+          "wallMs": 294.1850000023842,
+          "lookupHits": 0
+        },
+        {
+          "cpu": 1,
+          "checksum": "00000000795ee42c",
+          "wallMs": 268.4750000089407,
+          "lookupHits": 0
+        }
+      ],
+      "workers": [
+        {
+          "cpu": 0,
+          "aotLoaded": 0,
+          "aotHits": 0,
+          "profileErrors": 0
+        },
+        {
+          "cpu": 1,
+          "aotLoaded": 0,
+          "aotHits": 0,
+          "profileErrors": 0
+        }
+      ]
+    },
+    {
+      "label": "fresh-chrome-with-aot",
+      "setupMs": 431.16499999165535,
+      "actions": [
+        {
+          "cpu": 0,
+          "checksum": "00000000795ee42c",
+          "wallMs": 289.77000001072884,
+          "lookupHits": 64
+        },
+        {
+          "cpu": 1,
+          "checksum": "00000000795ee42c",
+          "wallMs": 261.77500000596046,
+          "lookupHits": 64
+        }
+      ],
+      "workers": [
+        {
+          "cpu": 0,
+          "aotLoaded": 256,
+          "aotHits": 64,
+          "profileErrors": 0
+        },
+        {
+          "cpu": 1,
+          "aotLoaded": 256,
+          "aotHits": 64,
+          "profileErrors": 0
+        }
+      ]
+    },
+    {
+      "label": "changed-runtime-identity",
+      "setupMs": 334.0949999988079,
+      "actions": [
+        {
+          "cpu": 0,
+          "checksum": "00000000795ee42c",
+          "wallMs": 293.8699999898672,
+          "lookupHits": 0
+        },
+        {
+          "cpu": 1,
+          "checksum": "00000000795ee42c",
+          "wallMs": 254.16000001132488,
+          "lookupHits": 0
+        }
+      ],
+      "workers": [
+        {
+          "cpu": 0,
+          "aotLoaded": 0,
+          "aotHits": 0,
+          "profileErrors": 0
+        },
+        {
+          "cpu": 1,
+          "aotLoaded": 0,
+          "aotHits": 0,
+          "profileErrors": 0
+        }
+      ]
+    }
+  ]
+}

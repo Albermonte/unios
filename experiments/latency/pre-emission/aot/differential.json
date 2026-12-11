@@ -1,0 +1,51 @@
+{
+  "hello": {
+    "equalModules": 23,
+    "portableWasmBytes": 15899,
+    "prepareMs": 17.506584000000004,
+    "changedWordCheck": true,
+    "status": 42,
+    "retired": 7132,
+    "hits": 23,
+    "compiles": 130,
+    "capabilities": 2295,
+    "baselineCompiles": 153
+  },
+  "inttest": {
+    "equalModules": 257,
+    "portableWasmBytes": 358816,
+    "prepareMs": 15.902667000000008,
+    "changedWordCheck": true,
+    "status": 0,
+    "retired": 1950951,
+    "hits": 257,
+    "compiles": 412,
+    "capabilities": 2295,
+    "baselineCompiles": 669
+  },
+  "fptest": {
+    "equalModules": 47,
+    "portableWasmBytes": 45311,
+    "prepareMs": 14.029665999999906,
+    "changedWordCheck": true,
+    "status": 0,
+    "retired": 128504890,
+    "hits": 47,
+    "compiles": 542,
+    "capabilities": 2295,
+    "baselineCompiles": 589
+  },
+  "simdfptest": {
+    "equalModules": 64,
+    "runtimeGenerated": 1266,
+    "portableWasmBytes": 60671,
+    "prepareMs": 13.26195800000005,
+    "changedWordCheck": true,
+    "status": 0,
+    "retired": 22090046,
+    "hits": 64,
+    "compiles": 1713,
+    "capabilities": 2295,
+    "baselineCompiles": 1777
+  }
+}

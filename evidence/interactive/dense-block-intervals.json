@@ -1,0 +1,29 @@
+{
+  "block-freq-a": {
+    "cpus": 6,
+    "decodedBlockEntries": 40126086,
+    "guaranteedEntries": 11734099,
+    "blocksWithPositiveLowerBound": 6282,
+    "top100GuaranteedEntries": 6575749
+  },
+  "block-freq-b": {
+    "cpus": 6,
+    "decodedBlockEntries": 37169884,
+    "guaranteedEntries": 10252855,
+    "blocksWithPositiveLowerBound": 6868,
+    "top100GuaranteedEntries": 5495497
+  },
+  "trainOnFirstSession": {
+    "selectedExecutableStarts": 256,
+    "coverageByInterval": {
+      "block-freq-a": {
+        "selectedStartsWithPositiveLowerBound": 256,
+        "guaranteedDecodedEntries": 9017749
+      },
+      "block-freq-b": {
+        "selectedStartsWithPositiveLowerBound": 228,
+        "guaranteedDecodedEntries": 6370508
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Prepare local translations</title>
+<h1>Prepare local translations</h1>
+<p>Choose the placement file generated from this firmware. Use the same vCPU count and JIT capability mask as the target session.</p>
+<form>
+  <p><label>Local placement file <input id="manifest" type="file" accept=".json" required></label></p>
+  <p><label>Guest vCPUs <input id="cpus" type="number" min="1" max="16" value="6" required></label></p>
+  <p><label>JIT capability mask <input id="caps" type="number" min="2049" max="4095" required></label></p>
+  <button>Compile and save</button>
+</form>
+<p role="status"></p>
+<a href="./?translationCache=1">Open iOS</a>
+<script type="module">
+  import { prepareRuntime } from './prepare-runtime.mjs';
+  const form = document.querySelector('form'), status = document.querySelector('[role=status]');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    status.textContent = 'Reading firmware and compiling selected blocks…';
+    try {
+      const manifest = JSON.parse(await form.querySelector('#manifest').files[0].text());
+      const cpus = form.querySelector('#cpus').valueAsNumber;
+      const capabilities = form.querySelector('#caps').valueAsNumber;
+      const result = await prepareRuntime(manifest, { cpus, capabilities });
+      status.textContent = 'Saved ' + result.stored + ' translations in ' + Math.round(result.totalMs) + ' ms.';
+      document.querySelector('a').href = './?translationCache=1&cpus=' + cpus + '&memory=' + result.config.memory;
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  };
+</script></html>

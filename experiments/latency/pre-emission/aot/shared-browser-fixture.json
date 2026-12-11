@@ -1,0 +1,136 @@
+{
+  "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "capabilities": 2811,
+  "prepared": {
+    "selected": 256,
+    "pagesUsed": 2,
+    "rejected": 0,
+    "stored": 256,
+    "bytes": 277377,
+    "readMs": 0,
+    "emitMs": 8.400000005960464,
+    "persistMs": 31.46500000357628
+  },
+  "runs": [
+    {
+      "label": "control",
+      "setupMs": 307.9699999988079,
+      "actions": [
+        {
+          "cpu": 0,
+          "checksum": "00000000795ee42c",
+          "wallMs": 286.8200000077486,
+          "lookupHits": 0
+        },
+        {
+          "cpu": 1,
+          "checksum": "00000000795ee42c",
+          "wallMs": 265.39000000059605,
+          "lookupHits": 0
+        }
+      ],
+      "workers": [
+        {
+          "cpu": 0,
+          "aotLoaded": 0,
+          "aotHits": 0,
+          "aotCompiled": 0,
+          "aotReceived": 0,
+          "aotModuleUses": 0,
+          "aotCompileMs": 0,
+          "profileErrors": 0
+        },
+        {
+          "cpu": 1,
+          "aotLoaded": 0,
+          "aotHits": 0,
+          "aotCompiled": 0,
+          "aotReceived": 0,
+          "aotModuleUses": 0,
+          "aotCompileMs": 0,
+          "profileErrors": 0
+        }
+      ]
+    },
+    {
+      "label": "fresh-chrome-with-aot",
+      "setupMs": 412.5349999964237,
+      "actions": [
+        {
+          "cpu": 0,
+          "checksum": "00000000795ee42c",
+          "wallMs": 270.89000000059605,
+          "lookupHits": 129
+        },
+        {
+          "cpu": 1,
+          "checksum": "00000000795ee42c",
+          "wallMs": 251.53500001132488,
+          "lookupHits": 129
+        }
+      ],
+      "workers": [
+        {
+          "cpu": 0,
+          "aotLoaded": 256,
+          "aotHits": 129,
+          "aotCompiled": 256,
+          "aotReceived": 0,
+          "aotModuleUses": 129,
+          "aotCompileMs": 6.8,
+          "profileErrors": 0
+        },
+        {
+          "cpu": 1,
+          "aotLoaded": 256,
+          "aotHits": 129,
+          "aotCompiled": 0,
+          "aotReceived": 256,
+          "aotModuleUses": 129,
+          "aotCompileMs": 0,
+          "profileErrors": 0
+        }
+      ]
+    },
+    {
+      "label": "changed-runtime-identity",
+      "setupMs": 1125.6800000071526,
+      "actions": [
+        {
+          "cpu": 0,
+          "checksum": "00000000795ee42c",
+          "wallMs": 279.9099999964237,
+          "lookupHits": 0
+        },
+        {
+          "cpu": 1,
+          "checksum": "00000000795ee42c",
+          "wallMs": 251.25499999523163,
+          "lookupHits": 0
+        }
+      ],
+      "workers": [
+        {
+          "cpu": 0,
+          "aotLoaded": 0,
+          "aotHits": 0,
+          "aotCompiled": 0,
+          "aotReceived": 0,
+          "aotModuleUses": 0,
+          "aotCompileMs": 0,
+          "profileErrors": 0
+        },
+        {
+          "cpu": 1,
+          "aotLoaded": 0,
+          "aotHits": 0,
+          "aotCompiled": 0,
+          "aotReceived": 0,
+          "aotModuleUses": 0,
+          "aotCompileMs": 0,
+          "profileErrors": 0
+        }
+      ]
+    }
+  ]
+}

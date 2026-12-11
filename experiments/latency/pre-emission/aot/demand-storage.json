@@ -1,0 +1,122 @@
+[
+  {
+    "run": "eager-a",
+    "chrome": "158.0.8127.108",
+    "mode": "prepared",
+    "capabilities": 2811,
+    "guestStarted": false,
+    "config": {
+      "build": [
+        "9ae711cabbc1083a83d8fdf33334d64b9ed55c0f577903568a7f46d286bc661c",
+        "89804ff424babca3a5a7e25b38e5fea90dd1fa17b73157b49247eec061c5592c"
+      ],
+      "disk": "hosted-da12a9e0b8633560",
+      "memory": 2560,
+      "cpus": 6
+    },
+    "selected": 512,
+    "rejected": 0,
+    "stored": 256,
+    "bytes": 312723,
+    "emitMs": 9.774999991059303,
+    "persistMs": 23.5,
+    "active": 256,
+    "totalMs": 296.93000000715256,
+    "cachedFirmware": {
+      "chunks": 35,
+      "compressedBytes": 12737485
+    },
+    "bankSha256": "14867e479361ef4b02c8ffe34cde91538f541f49dd62f793c094c3849131953c"
+  },
+  {
+    "run": "demand-a",
+    "chrome": "158.0.8127.108",
+    "mode": "prepared",
+    "capabilities": 2811,
+    "guestStarted": false,
+    "config": {
+      "build": [
+        "9ae711cabbc1083a83d8fdf33334d64b9ed55c0f577903568a7f46d286bc661c",
+        "89804ff424babca3a5a7e25b38e5fea90dd1fa17b73157b49247eec061c5592c"
+      ],
+      "disk": "hosted-da12a9e0b8633560",
+      "memory": 2560,
+      "cpus": 6
+    },
+    "selected": 512,
+    "pagesUsed": 94,
+    "rejected": 0,
+    "stored": 256,
+    "bytes": 312723,
+    "readMs": 125.1949999332428,
+    "emitMs": 11.475000068545341,
+    "persistMs": 24.644999995827675,
+    "active": 256,
+    "totalMs": 206.125,
+    "cachedFirmware": {
+      "chunks": 24,
+      "compressedBytes": 9017536
+    },
+    "bankSha256": "14867e479361ef4b02c8ffe34cde91538f541f49dd62f793c094c3849131953c"
+  },
+  {
+    "run": "demand-b",
+    "chrome": "158.0.8127.108",
+    "mode": "prepared",
+    "capabilities": 2811,
+    "guestStarted": false,
+    "config": {
+      "build": [
+        "9ae711cabbc1083a83d8fdf33334d64b9ed55c0f577903568a7f46d286bc661c",
+        "89804ff424babca3a5a7e25b38e5fea90dd1fa17b73157b49247eec061c5592c"
+      ],
+      "disk": "hosted-da12a9e0b8633560",
+      "memory": 2560,
+      "cpus": 6
+    },
+    "selected": 512,
+    "pagesUsed": 94,
+    "rejected": 0,
+    "stored": 256,
+    "bytes": 312723,
+    "readMs": 123.20999999344349,
+    "emitMs": 11.790000006556511,
+    "persistMs": 23.66499999165535,
+    "active": 256,
+    "totalMs": 200.84000000357628,
+    "cachedFirmware": {
+      "chunks": 24,
+      "compressedBytes": 9017536
+    },
+    "bankSha256": "14867e479361ef4b02c8ffe34cde91538f541f49dd62f793c094c3849131953c"
+  },
+  {
+    "run": "eager-b",
+    "chrome": "158.0.8127.108",
+    "mode": "prepared",
+    "capabilities": 2811,
+    "guestStarted": false,
+    "config": {
+      "build": [
+        "9ae711cabbc1083a83d8fdf33334d64b9ed55c0f577903568a7f46d286bc661c",
+        "89804ff424babca3a5a7e25b38e5fea90dd1fa17b73157b49247eec061c5592c"
+      ],
+      "disk": "hosted-da12a9e0b8633560",
+      "memory": 2560,
+      "cpus": 6
+    },
+    "selected": 512,
+    "rejected": 0,
+    "stored": 256,
+    "bytes": 312723,
+    "emitMs": 9.790000006556511,
+    "persistMs": 24.265000000596046,
+    "active": 256,
+    "totalMs": 235.29500000178814,
+    "cachedFirmware": {
+      "chunks": 35,
+      "compressedBytes": 12737485
+    },
+    "bankSha256": "14867e479361ef4b02c8ffe34cde91538f541f49dd62f793c094c3849131953c"
+  }
+]

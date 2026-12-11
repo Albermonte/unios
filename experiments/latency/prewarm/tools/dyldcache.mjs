@@ -16,7 +16,8 @@ export async function openCache(fs) {
     const raw = await read(name, offset, count * 32);
     for (let i = 0; i < count; i++) {
       const m = raw.subarray(i * 32);
-      mappings.push({ name, address: m.readBigUInt64LE(0), size: m.readBigUInt64LE(8), fileOffset: m.readBigUInt64LE(16) });
+      mappings.push({ name, address: m.readBigUInt64LE(0), size: m.readBigUInt64LE(8), fileOffset: m.readBigUInt64LE(16),
+        executable: Boolean(m.readUInt32LE(28) & 4) });
     }
   }
   await addMappings(main);
@@ -41,7 +42,7 @@ export async function openCache(fs) {
     const path = (await read(main, pathOffset, 512)).toString('latin1').split('\0')[0];
     images.push({ address: e.readBigUInt64LE(0), path });
   }
-  return { mappings, images, at, read };
+  return { mappings, images, at, read, file, uuid: header.subarray(88, 104).toString('hex') };
 }
 
 function uleb(b, p) {

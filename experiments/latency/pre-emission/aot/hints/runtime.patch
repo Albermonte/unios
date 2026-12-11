@@ -1,0 +1,96 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -139,4 +139,8 @@
+ /// The host accepts exact single-block profiles before Wasm emission.
+ pub const cap_profile_cache: u32 = 2048;
++const cap_prepared_starts: u32 = 4096;
++const max_prepared = 256;
++const prepared_slots = max_prepared * 2;
++const profile_starts: u32 = 4;
+ /// Exits that stay in compiled code (`chainOut`) cost little, so a region
+ /// grows along them only after 2^chain_grow_shift times as many exits as
+@@ -275,4 +279,6 @@
+     buf: [buf_size]u8,
+     helpers: [2]u64,
++    prepared: [prepared_slots]u64,
++    prepared_left: u32,
+ } else extern struct {};
+
+@@ -335,6 +341,68 @@
+
+ /// Ask the host what it offers and set the compile threshold from it.
++fn preparedSlot(pc: u64) usize {
++    return @intCast(((pc >> 2) *% 0x9e3779b97f4a7c15) >> 55);
++}
++
++fn findPrepared(slots: *const [prepared_slots]u64, pc: u64) usize {
++    var index = preparedSlot(pc);
++    while (slots[index] != 0 and (slots[index] & ~@as(u64, 2)) != (pc | 1)) index = (index + 1) & (prepared_slots - 1);
++    return index;
++}
++
++fn readPrepared(st: *State, caps: u32) void {
++    st.prepared_left = 0;
++    if (caps & (cap_prepared_starts | cap_profile_cache | cap_available) !=
++        (cap_prepared_starts | cap_profile_cache | cap_available)) return;
++    const count = kw_host_jit_profile(&st.buf, max_prepared * 8, 0, profile_starts);
++    if (count <= 0 or count > max_prepared) return;
++    const slots: *volatile [prepared_slots]u64 = &st.prepared;
++    for (0..prepared_slots) |i| slots[i] = 0;
++    for (0..@intCast(count)) |i| {
++        const pc = std.mem.readInt(u64, st.buf[i * 8 ..][0..8], .little);
++        if (pc & 3 != 0) continue;
++        const index = findPrepared(&st.prepared, pc);
++        if (st.prepared[index] == 0) st.prepared_left += 1;
++        st.prepared[index] = pc | 1;
++    }
++}
++
++fn takePrepared(slots: *[prepared_slots]u64, pc: u64) bool {
++    const hint = &slots[findPrepared(slots, pc)];
++    if (hint.* != (pc | 1)) return false;
++    hint.* |= 2;
++    return true;
++}
++
++pub inline fn promotePrepared(cpu: *Cpu, block: *Block) void {
++    const st = &cpu.priv.jit;
++    // Eviction can decode the same PC millions of times. Spend each startup hint once.
++    if (st.prepared_left != 0 and block.jx.st > 1 and block.jx.st < ref_bit and takePrepared(&st.prepared, block.pc)) {
++        st.prepared_left -= 1;
++        block.jx.st = 1;
++    }
++}
++
++test "a64 jit: prepared starts keep distinct colliding guest addresses" {
++    var slots = [_]u64{0} ** prepared_slots;
++    const first = 0;
++    var other: u64 = 4;
++    while (preparedSlot(first) != preparedSlot(other)) other += 4;
++    slots[findPrepared(&slots, first)] = first | 1;
++    slots[findPrepared(&slots, other)] = other | 1;
++    try std.testing.expect(slots[findPrepared(&slots, first)] == 1);
++    try std.testing.expect(slots[findPrepared(&slots, other)] == other | 1);
++    try std.testing.expect(takePrepared(&slots, first));
++    try std.testing.expect(!takePrepared(&slots, first));
++    try std.testing.expect(takePrepared(&slots, other));
++    try std.testing.expect(!takePrepared(&slots, other));
++    try std.testing.expect(!takePrepared(&slots, other + 4));
++}
++
+ fn askHost(st: *State) void {
+-    st.caps = kw_host_jit_caps();
++    const caps = kw_host_jit_caps();
++    // Start hints affect tier selection only. Emission uses the original capability mask.
++    st.caps = caps & ~cap_prepared_starts;
++    readPrepared(st, caps);
+     table_ok = st.caps & cap_available != 0 and st.caps & cap_table != 0;
+     simd_ok = st.caps & cap_available != 0 and st.caps & cap_simd != 0;
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -1173,4 +1173,5 @@
+         b.jx = if (jc.enabled) jc.newBlock(self) else .{};
+         if (jc.enabled and heat != jc.never) b.jx.st = heat;
++        if (jc.enabled) jc.promotePrepared(self, b);
+         self.markCode(host & ~page_mask, b.mask);
+         return b;

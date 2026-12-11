@@ -1,0 +1,41 @@
+--- a/translation-cache.mjs
++++ b/translation-cache.mjs
+@@ -123,5 +123,5 @@
+ const metrics = ['emitted', 'emittedBytes', 'compiled', 'compileMs', 'instantiated', 'instantiateMs', 'lookupMs',
+   'warmCallMs', 'hits', 'prewarmedHits', 'prewarmed', 'prewarmMs', 'loaded', 'profileLookups', 'profileHits',
+-  'profileLoadedHits', 'aotLoaded', 'aotHits', 'aotCapabilities', 'profileInstallMs', 'profileLoadedInstallMs', 'profileMisses', 'profileStores',
++  'profileLoadedHits', 'aotLoaded', 'aotHits', 'aotCapabilities', 'preparedStarts', 'profileInstallMs', 'profileLoadedInstallMs', 'profileMisses', 'profileStores',
+   'profileSelected', 'profileLoaded', 'profileBytes', 'profileErrors', 'published', 'recordErrors', 'generationCalls',
+   'generationMs', 'readErrors', 'prewarmErrors'];
+@@ -284,5 +284,21 @@
+   }
+   function profileCap() {
+-    return enabled ? capProfileCache : 0;
++    return enabled ? capProfileCache | (prepared.size ? 4096 : 0) : 0;
++  }
++  function preparedStarts(ptr, len) {
++    if (Number(len) !== profileCapacity * 8) return 0;
++    const bytes = checkedView(ptr, len, profileCapacity * 8);
++    const target = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
++    let count = 0;
++    for (const { profile } of prepared.values()) {
++      if (profile.length < 80) continue;
++      const view = new DataView(profile.buffer, profile.byteOffset, profile.byteLength);
++      const pc = view.getBigUint64(32, true);
++      if (pc % 4n !== 0n) continue;
++      target.setBigUint64(count++ * 8, pc, true);
++    }
++    stats.preparedStarts = count;
++    publish(stats);
++    return count;
+   }
+   function checkedView(ptr, len, max) {
+@@ -335,4 +351,8 @@
+   function hostProfile(host, ptr, len, slot, flags) {
+     if (!enabled) return 0;
++    if (flags === 4) {
++      try { return preparedStarts(ptr, len); }
++      catch { stats.profileErrors++; publish(stats); return 0; }
++    }
+     let profile;
+     try { profile = checkedView(ptr, len, maxProfileBytes).slice(); }

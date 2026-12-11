@@ -116,5 +116,5 @@ export async function openExt4(directory) {
     return node;
   }
 
-  return { blockSize, inode, list, lookup, readFile, close: () => disk.close() };
+  return { blockSize, inode, list, lookup, extents, readFile, close: () => disk.close() };
 }

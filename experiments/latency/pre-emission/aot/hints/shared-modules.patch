@@ -1,0 +1,95 @@
+--- a/translation-cache.mjs
++++ b/translation-cache.mjs
+@@ -123,10 +123,10 @@
+ const metrics = ['emitted', 'emittedBytes', 'compiled', 'compileMs', 'instantiated', 'instantiateMs', 'lookupMs',
+   'warmCallMs', 'hits', 'prewarmedHits', 'prewarmed', 'prewarmMs', 'loaded', 'profileLookups', 'profileHits',
+-  'profileLoadedHits', 'aotLoaded', 'aotHits', 'aotCapabilities', 'preparedStarts', 'profileInstallMs', 'profileLoadedInstallMs', 'profileMisses', 'profileStores',
++  'profileLoadedHits', 'aotLoaded', 'aotHits', 'aotCapabilities', 'preparedStarts', 'aotCompiled', 'aotReceived', 'aotModuleUses', 'aotCompileMs', 'profileInstallMs', 'profileLoadedInstallMs', 'profileMisses', 'profileStores',
+   'profileSelected', 'profileLoaded', 'profileBytes', 'profileErrors', 'published', 'recordErrors', 'generationCalls',
+   'generationMs', 'readErrors', 'prewarmErrors'];
+ const stride = metrics.length + 1;
+
+-export function createTranslations({ scope, disk, cpu, enabled = true, record = () => {}, publish = () => {} }) {
++export function createTranslations({ scope, disk, cpu, sharedBank, enabled = true, record = () => {}, publish = () => {} }) {
+   if (!Number.isInteger(cpu) || cpu < 0 || cpu >= 16) throw new RangeError('Invalid translation cache CPU');
+   const stats = { cpu, ...Object.fromEntries(metrics.map(k => [k, 0])) };
+@@ -136,5 +136,5 @@
+   const installed = new WeakMap();
+   let tick = 0, emitStart;
+-  let memory;
++  let memory, installing;
+   const base = cpu * slots;
+
+@@ -156,5 +156,5 @@
+       const usage = tx.objectStore('usage').getAll(range);
+       const savedProfiles = tx.objectStore('profiles').index('scopeCpu').getAll(IDBKeyRange.only([scope, cpu]));
+-      const aot = tx.objectStore('profiles').index('scopeCpu').getAll(IDBKeyRange.only([scope, -1]), profileCapacity);
++      const aot = sharedBank ? undefined : tx.objectStore('profiles').index('scopeCpu').getAll(IDBKeyRange.only([scope, -1]), profileCapacity);
+       try { await done(tx); } finally { db.close(); }
+       const candidates = [];
+@@ -198,9 +198,27 @@
+             loadedBeforeStart: true, persisted: true });
+       }
+-      for (const row of aot.result) {
++      const compileAt = performance.now();
++      const compiles = [];
++      for (const row of sharedBank ?? aot.result) {
+         if (row?.scope !== scope || row.disk !== disk || row.cpu !== -1 || !(row.profile instanceof Uint8Array) ||
+             !row.profile.length || row.profile.length > maxProfileBytes || !(row.wasm instanceof Uint8Array) ||
+             !row.wasm.length || row.wasm.length > maxBytes) continue;
+-        prepared.set(exactKey(row.profile), row);
++        const entry = { ...row, module: undefined };
++        prepared.set(exactKey(row.profile), entry);
++        if (sharedBank) {
++          if (row.module instanceof WebAssembly.Module) {
++            entry.module = row.module;
++            stats.aotReceived++;
++          }
++        } else {
++          compiles.push(WebAssembly.compile(entry.wasm).then(module => {
++            entry.module = module;
++            stats.aotCompiled++;
++          }, () => { stats.prewarmErrors++; }));
++        }
++      }
++      if (compiles.length) {
++        await Promise.all(compiles);
++        stats.aotCompileMs = performance.now() - compileAt;
+       }
+       stats.aotLoaded = prepared.size;
+@@ -222,4 +240,8 @@
+     stats.emitted++;
+     stats.emittedBytes += view.byteLength;
++    if (installing?.module && equal(installing.wasm, view)) {
++      stats.aotModuleUses++;
++      return installing.module;
++    }
+     if (!enabled || view.byteLength > maxBytes) {
+       return compile(view.buffer instanceof ArrayBuffer ? view : view.slice());
+@@ -392,5 +414,8 @@
+       checkedView(ptr, entry.wasm.length, maxBytes).set(entry.wasm);
+       const installStart = performance.now();
+-      const result = hostCompile(host, ptr, entry.wasm.length, slot, flags);
++      installing = entry.cpu === -1 ? entry : undefined;
++      let result;
++      try { result = hostCompile(host, ptr, entry.wasm.length, slot, flags); }
++      finally { installing = undefined; }
+       if (result < 0) throw new Error('stock compile rejected cached module');
+       const installMs = performance.now() - installStart;
+@@ -413,5 +438,8 @@
+     }
+   }
+-  return { module, instance, warm, ready, stats, generation, observeMemory, profileCap, hostCompile, hostFree, hostProfile };
++  function shareBank() {
++    return Array.from(prepared.values());
++  }
++  return { module, instance, warm, ready, stats, generation, observeMemory, profileCap, hostCompile, hostFree, hostProfile, shareBank };
+ }
+
+@@ -447,5 +475,5 @@
+     profile: (host, ptr, len, slot, flags) => cache.hostProfile(host, ptr, len, slot, flags),
+     free: (host, slot) => cache.hostFree(host, slot),
+-    forCpu: cpu => ({ ...profile, cpu }),
++    forCpu: cpu => ({ ...profile, cpu, sharedBank: cache.shareBank() }),
+   };
+ }

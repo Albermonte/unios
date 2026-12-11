@@ -1,0 +1,14 @@
+{
+  "prepared": 256,
+  "withIndirectStateLoad": 2,
+  "comparisons": [
+    {
+      "liveRows": 690,
+      "sharedKeys": 13,
+      "identicalModules": 13,
+      "differentModules": 0,
+      "differingOnlyInHelperSlots": 0,
+      "matchingWithIndirectStateLoad": 0
+    }
+  ]
+}
