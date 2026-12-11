@@ -69,7 +69,7 @@ With the patched iDroid executable, append `?sharedPanel=1` to read the full-res
 
 With the matching iDroid patches, `panelSrgb=1` selects 8-bit sRGB. Use `hidWatchdog=1` only with an ikernel that handles `IDWK`. The hosted panel enables it when `runtime.json` declares `hidWake: true`. It sends one wake if a trusted release produces no frame in 1,500 ms. Set `hidWatchdogMs` to change the delay or `hidWatchdog=0` to disable it.
 
-`disableAsyncCa=1` sets `CA_DISABLE_ASYNCHRONOUS=1` in the guest to avoid the QuartzCore `push_surface` assertion on return to Home. `warmSetup=1` enables it by default. `jitBias=1` requests foreground and background thresholds of 2,048 and 4,294,967,295 with the JIT bias patch. Use `jitBias=FG:BG` to set both thresholds in decimal. Suspend pins the sRGB, Core Animation, and JIT options, so reopen with the same settings.
+`disableAsyncCa=1` sets `CA_DISABLE_ASYNCHRONOUS=1` in the guest to avoid the QuartzCore `push_surface` assertion on return to Home. `warmSetup=1` enables it by default. `jitBias=1` passes `--jit-bias` to an ikernel with the JIT bias patch: foreground apps and backboardd keep the stock adaptive threshold (`0`), and background daemons get `4294967295`, which suppresses new compiles. A foreground threshold of 2,048 was tested and rejected because it thrashed the 9 MiB `kw_cpu` buffer. [JIT bias results](../latency/jit-bias/RESULTS.md) Use `jitBias=FG:BG` to set both thresholds in decimal. Suspend pins the sRGB, Core Animation, and JIT options, so reopen with the same settings.
 
 ## Controlled panel test
 
