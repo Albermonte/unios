@@ -1,6 +1,7 @@
 {
   "name": "unios-local",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "setup:ios": "experiments/boot-ui/setup-ios.command",
     "build:hosted": "node experiments/hosted/build.mjs",

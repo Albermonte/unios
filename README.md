@@ -1,27 +1,95 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# <img src="assets/icon.svg" alt="" width="36" height="36" align="absmiddle"> UniOS
 
-# UniOS
+Real iOS in a browser tab. UniOS boots Apple's iOS userspace (iPhone14,7, build 24B156) on a Linux kernel compiled to WebAssembly. Open [unios.run](https://unios.run), wait for the Home screen and tap into Settings. Everything runs on your computer. Nothing is streamed from a server.
 
-UniOS runs iOS userspace in desktop Chromium. Cloudflare serves the runtime. Each visitor opens their own prepared firmware disk, which stays on their device. On an M2 Pro, the tested bundle reached Home in 113 seconds with initialized iOS Data. The first Settings → General tap took 6.22 seconds. [Measurements](evidence/hosted/interpreter/hosted-release.ndjson)
+UniOS is the iOS sibling of [Undroid](https://undroid.run), which runs Android 16 the same way. The kernel in the browser is [Unkernel](https://unkernel.dev) by [@_pi0_](https://x.com/_pi0_). The layer that lets Linux run iOS binaries is [iDroid](https://idroid.run) by [tiann](https://github.com/tiann). [SOURCES.md](SOURCES.md) lists everything UniOS builds on, with pinned revisions and licenses.
 
-Start with the [Cloudflare bundle](artifacts/unios-cloudflare.zip) and [hosting instructions](experiments/hosted/README.md). The bundle includes the static site, deployment configuration and runtime source package. [Firmware preparation](experiments/launchd/README.md)
+On an M2 Pro, iOS reaches the Home screen in 2 to 3 minutes, and slower computers take longer. The first visit downloads about 1.2 GB, which your browser keeps for next time. A tap takes 3 to 20 seconds to show a response. This is an experiment: expect slow screens, missing features and crashes. Use desktop Chrome or Edge.
 
-## Local experiments
+## Roadmap
 
-[Initialize iOS during local setup](experiments/boot-ui/setup-ios.command) after preparing your firmware and browser runtime. This boots iOS in headless Chrome under your account, waits for the Home icons and saves your initialized disk. Run it before you need the interactive window. The prepared launcher also runs setup automatically when the disk is missing. [Requirements and commands](experiments/boot-ui/README.md#initialize-your-local-installation)
+### Available now
 
-[Open the prepared iOS installation on this Mac](experiments/boot-ui/open-prepared.command). Two empty Chrome profiles started new Linux and iOS processes. Home appeared in **1 min 42 s** through the installed launcher and **1 min 47 s** in the first trial. The launcher reached Settings in **2 min 4 s** and General in **2 min 16 s** from navigation. The disk preserves this installation's app registration and icon caches. The original first boot, which generated that state, took 7 min 17 s to reach Home. [Preparation and cold-boot measurements](experiments/launchd/first-boot/parallel/README.md)
+- [x] Boot Apple's iOS userspace in a desktop Chrome or Edge tab, on [Unkernel](https://unkernel.dev) with [iDroid](https://idroid.run)'s Darwin layer.
+- [x] Open [unios.run](https://unios.run) and iOS starts booting. There is nothing to install and no disk to pick.
+- [x] Stream the disk in the order iOS reads it at boot. Your browser keeps every downloaded piece, so later visits read the disk locally.
+- [x] Follow the download and the elapsed boot time while you wait.
+- [x] Tap with your mouse, scroll with the wheel and press Home. Open Settings, go into General and back.
+- [x] Keep your changes in a private overlay in this browser. Suspend also saves memory, so the next visit resumes the same app.
+- [x] Save the disk, take a screenshot, reboot or erase iOS from the settings panel.
+- [x] Choose 2, 4 or 6 CPUs, 1536 or 2560 MB of memory, a 1×, 2× or 3× display and an adaptive, full or ⅛ guest clock.
+- [x] Boot your own prepared disk from a chunk folder or an ext4 image, or drop it onto the page.
+- [x] Read the guest log on the page.
+- [x] Host your own copy on Cloudflare Workers and R2, or run it on a Mac with the local launchers.
 
-[Open optimized iOS on the development Mac](experiments/boot-ui/open-first-boot.command). With blank iOS Data, Home appeared in **7 min 17 s** on six vCPUs and 2.5 GiB of RAM, or 8 min 24 s on four vCPUs. The private checkpoint reopened Home in **6.0 s**. Settings opened 20.4 s after a tap on the restored Home screen. The six-vCPU launcher option reopened General in 5.5 s and returned to the Settings list in 6.1 s. The Home button can restart the software compositor. [Fresh-boot measurements and limits](experiments/launchd/first-boot/README.md)
+### Coming soon
 
-[Open iOS on the development Mac](experiments/boot-ui/open-ios.command). Chrome runs Apple's iPhone14,7 / 24B156 userspace locally. The dedicated window is running the built-in Settings app. Click **Suspend** before closing to reopen the same app and desktop session. [Panel controls](experiments/boot-ui/README.md)
+- [ ] Get a response to a tap in about one second.
+- [ ] Launch apps at full guest clock speed without iOS killing them during startup.
+- [ ] Go back to the Home screen from inside an app without crashing the compositor.
+- [ ] Test every built-in app beyond Settings and publish what works.
+- [ ] Type with your keyboard.
+- [ ] Reduce the first download and shorten the wait to the Home screen.
+- [ ] Bring your own firmware: import an IPSW and prepare the disk inside the browser.
 
-With previously initialized iOS Data, the corrected iDroid `af443779` build booted to SpringBoard in 8 min 15 s. Starting with blank iOS Data also builds the device's first-use indexes. [First-boot trials](experiments/launchd/first-boot/README.md) Tapping Settings opened it in 56.1 s, and tapping General opened it in 29.4 s. The same General page reopened from a saved session in **3.7 s**. A 400 ms Back press returned to Settings in 21.4 s with Settings, SpringBoard and backboardd still running under their original PIDs. An independent replay returned to Settings in 16.1 s and reopened General in 17.6 s. [Round trip](evidence/launchd/kwemu-fp16/renderer-roundtrip.ndjson) · [Boot and app launch](evidence/launchd/kwemu-fp16/renderer-block.ndjson) · [Resume and Back](evidence/launchd/kwemu-fp16/renderer-final.ndjson) · [QuartzCore instruction fixes](experiments/launchd/extra-render-op/README.md)
+### Ideas
 
-The local demo uses two virtual CPUs, 1536 MiB of guest RAM, a 1170 × 2532 shared framebuffer and an eighth-speed guest clock. Mouse-wheel scrolling moved the real General list by 2,600 pixels by the 20 s observation in the scroll test. At normal clock speed, Home and Spotlight worked, but Settings missed its scene deadline. Interaction still takes tens of wall seconds on this Mac. [Scrolling measurements](evidence/launchd/settings-timing/general-scroll.txt) · [Clock and CPU controls](experiments/launchd/kwemu-fp16/README.md) · [Firmware preparation](experiments/launchd/README.md)
+- [ ] Install your own unencrypted IPA.
+- [ ] Let an AI agent tap, take screenshots and read logs and the shell, as [Undroid](https://undroid.run) does.
+- [ ] Give iOS apps internet access through a relay.
+- [ ] Hear iOS sound in the tab.
+- [ ] Render with the GPU through WebGPU.
+- [ ] Rotate the phone to landscape and share the clipboard with your computer.
+- [ ] Run in Firefox, Safari and mobile browsers.
 
-iDroid `f0847dce` runs Apple's device Foundation framework inside Chromium. The real iPhone14,7 / 24B156 test passed all seven native checks with the guest JIT on and off. Two Foundation-linked processes also exchanged Mach message 4242, and the parent reaped the child with exit status 7. Both workloads passed using the clock-only Unkernel build.
+## Run it
 
-[Updated iDroid test and reproduction](experiments/firmware/update/README.md) · [Earlier Foundation milestone and reproduction](experiments/pauth/README.md) · [Firmware preparation](experiments/firmware/README.md) · [CPU milestone and tested kernel](CPU-MILESTONE.md) · [Feasibility report](RESEARCH.md) · [Firmware-free reproduction](experiments/README.md)
+### In your browser
+
+Open [unios.run](https://unios.run) in desktop Chrome or Edge. The page needs WebAssembly threads and cross-origin isolation, which the site sets. Keep the tab open until the icons appear.
+
+### On your own Cloudflare account
+
+Needs Node 24, pnpm and the runtime files from a tested installation.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build:hosted "$UNIOS_RUNTIME"
+pnpm check:hosted
+pnpm deploy:hosted
+```
+
+The prepared disk is packed and uploaded to R2 separately. [Hosting instructions](experiments/hosted/README.md) cover the disk, the tested [Cloudflare bundle](artifacts/unios-cloudflare.zip) and the release measurements.
+
+### On a Mac
+
+[Prepare your firmware](experiments/launchd/README.md), then run setup once. It boots iOS in headless Chrome and saves an initialized disk.
+
+```sh
+pnpm run setup:ios
+experiments/boot-ui/open-prepared.command
+```
+
+The second command opens iOS in its own Chrome window. On an M2 Pro, Home appeared in 1 min 42 s. [Local launchers](experiments/boot-ui/README.md)
+
+## How it works
+
+Unkernel runs an ARM64 Linux kernel compiled to WebAssembly inside the tab. On top of Linux, iDroid's ikernel loads iOS Mach-O binaries and answers their Darwin system calls, including Mach IPC. launchd starts as the first process and brings up SpringBoard and the system daemons. iOS draws in software into a shared framebuffer, which the page paints onto a canvas. Taps and scrolls go back to iOS as touch events.
+
+A Cloudflare Worker serves the disk from R2 as 64 MiB Zstandard packs, stored in the order iOS reads them at boot. A service worker answers the guest's disk reads, keeps every chunk in the browser's Cache Storage and writes your changes to a private overlay.
+
+## Docs
+
+- [RESEARCH.md](RESEARCH.md): feasibility report, ranked blockers and milestones
+- [COMPATIBILITY.md](COMPATIBILITY.md): what ikernel needs from the host and what Unkernel provides
+- [CPU-MILESTONE.md](CPU-MILESTONE.md): the first ARM64e and Darwin clock experiments
+- [SOURCES.md](SOURCES.md): source pins, licenses and alternatives
+- [experiments/README.md](experiments/README.md): firmware-free reproduction
+
+## License
+
+GPL-3.0-or-later, as in [LICENSE](LICENSE). Some files are under other licenses. The kernel builds in `artifacts/` include Linux under [GPL-2.0](artifacts/GPL-2.0.txt), with their sources and notices in [artifacts/README.md](artifacts/README.md). `experiments/hosted/disk-zstd.mjs` is MIT and BSD-3-Clause, and the fonts in `experiments/hosted/fonts/` are under the SIL Open Font License. [SOURCES.md](SOURCES.md) lists the upstream licenses.
+
+iOS and iPhone are trademarks of Apple Inc. UniOS is not affiliated with Apple.
 
 Created in [T3 Code](https://t3.codes).
