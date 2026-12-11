@@ -15,7 +15,8 @@ cp -R upstream/idroid "$work/idroid"
 for name in experiments/launchd/fp16.patch experiments/launchd/termination-log.patch \
   experiments/launchd/kwemu-scanout/scanout.patch experiments/launchd/extra-render-op/scvtf.patch \
   experiments/launchd/first-boot/parallel/proc-watch.patch experiments/latency/display/display-scale.patch \
-  experiments/latency/kevent-wake.patch; do
+  experiments/latency/kevent-wake.patch experiments/latency/timebase/a15.patch \
+  experiments/latency/input-delivery/directed-condition.patch; do
   patch -d "$work/idroid" -p1 --batch < "unios/$name"
 done
 cmake -S "$work/idroid" -B "$work/build" \
@@ -26,7 +27,7 @@ cmake --build "$work/build" --target ikernel -j4
   "$work/build/ikernel" "$work/hosted-ikernel"
 ```
 
-Set `NDK_LLVM_BIN` to the NDK toolchain's `bin` directory. Two independent builds produced the same 1,297,472-byte hosted ELF after stripping debug sections and the build ID. Its SHA-256 is `d7999d1ffd727d98fd3dd4e977d81b0bc3b868835ab9e1eefbf90a1c8b2cbb06`. The NDK statically links the Android platform libraries. [Android platform libraries](https://android.googlesource.com/platform/bionic/)
+Set `NDK_LLVM_BIN` to the NDK toolchain's `bin` directory. Two independent builds produced the same 1,297,960-byte hosted ELF after stripping debug sections and the build ID. Its SHA-256 is `3b4aa284b135a9cc7654c5c772c3312ff4cfac337072d9369501ea5891da8c1e`. The NDK statically links the Android platform libraries. [Android platform libraries](https://android.googlesource.com/platform/bionic/)
 
 ## Linux, kwemu and lld
 

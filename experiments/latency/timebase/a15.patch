@@ -1,0 +1,345 @@
+--- a/kernel/bsd.cpp
++++ b/kernel/bsd.cpp
+@@ -21,6 +21,7 @@
+ #include <ctime>
+ #include <utility>
+ 
++#include "commpage.h"
+ #include "hostlink.h"
+ #include "iokit.h"
+ #include "darwin.h"
+@@ -1261,11 +1262,7 @@
+         memcpy(gp<uint8_t>(a[0]), v, 16);
+       }
+       if (a[2]) {
+-        uint64_t t;
+-        asm volatile("isb; mrs %0, cntvct_el0" : "=r"(t));
+-        uint64_t off;
+-        memcpy(&off, gp<uint8_t>(vm::kCommpage + 0x88), 8);
+-        t += off;
++        uint64_t t = commpage::absolute_time();
+         memcpy(gp<uint8_t>(a[2]), &t, 8);
+       }
+       return Sys::ok(0, 0);
+--- a/kernel/bsd_sysctl.cpp
++++ b/kernel/bsd_sysctl.cpp
+@@ -9,6 +9,7 @@
+ #include <cstring>
+ #include <ctime>
+ 
++#include "commpage.h"
+ #include "darwin.h"
+ #include "log.h"
+ #include "memobj.h"
+@@ -135,7 +136,7 @@
+     {"hw.l1icachesize", {0}, [] { return i64(131072); }},
+     {"hw.l1dcachesize", {0}, [] { return i64(65536); }},
+     {"hw.l2cachesize", {0}, [] { return i64(4194304); }},
+-    {"hw.tbfrequency", {0}, [] { uint64_t f; asm volatile("mrs %0, cntfrq_el0" : "=r"(f)); return i64(static_cast<int64_t>(f)); }},
++    {"hw.tbfrequency", {0}, [] { return i64(commpage::kFrequency); }},
+     {"hw.pagesize32", {0}, [] { return i64(16384); }},
+     {"hw.targettype", {0}, [] { return str("D27"); }},
+     {"hw.product", {0}, [] { return str("iPhone14,7"); }},
+--- a/kernel/commpage.cpp
++++ b/kernel/commpage.cpp
+@@ -35,6 +35,9 @@
+   return v;
+ }
+ 
++const uint64_t host_frequency = cntfrq();
++const uint64_t boot_counter = cntvct();
++
+ // Host HWCAPs -> Darwin cpu_capabilities64.
+ uint64_t capabilities(int ncpu) {
+   unsigned long hw = getauxval(AT_HWCAP), hw2 = getauxval(AT_HWCAP2);
+@@ -71,7 +74,14 @@
+ 
+ }  // namespace
+ 
+-uint64_t g_timebase_numer = 1, g_timebase_denom = 1;
++uint64_t frequency() { return kFrequency; }
++
++uint64_t absolute_time() {
++  const uint64_t elapsed = cntvct() - boot_counter;
++  if (host_frequency == kFrequency) return kFrequency + elapsed;
++  return kFrequency + elapsed / host_frequency * kFrequency +
++         elapsed % host_frequency * kFrequency / host_frequency;
++}
+ 
+ void install() {
+   for (uint64_t addr : {vm::kCommpage, vm::kCommpageRo}) {
+@@ -106,29 +116,23 @@
+     put<uint32_t>(p, 0x080, 0xda33d83d);               // CPUFAMILY_ARM_BLIZZARD_AVALANCHE (A15)
+     put<uint32_t>(p, 0x084, 0);                        // dev firmware: no
+   }
+-  // mach_absolute_time() = CNTVCT + offset, in CNTVCT ticks; mach_timebase_info
+-  // gives the ratio to nanoseconds. The offset makes absolute time start near zero,
+-  // as after a boot.
+-  uint64_t f = cntfrq();
+-  uint64_t a = 1000000000ull, b = f;
+-  while (b) { uint64_t t = a % b; a = b; b = t; }
+-  g_timebase_numer = 1000000000ull / a;
+-  g_timebase_denom = f / a;
+-  // One offset for every process (fork inherits it): absolute time is system-wide.
+-  static uint64_t s_offset = static_cast<uint64_t>(-static_cast<int64_t>(cntvct())) + f;
+-  put<uint64_t>(rw, 0x088, s_offset);
+-  put<uint8_t>(rw, 0x090, 1);                          // USER_TIMEBASE_SPEC: isb; mrs cntvct
++  // The A15 timebase is also used by Swift when it converts task deadlines to ticks.
++  // Only let the guest read the hardware counter directly when its frequency matches.
++  const bool direct = host_frequency == kFrequency;
++  put<uint64_t>(rw, 0x088, direct ? kFrequency - boot_counter : 0);
++  put<uint8_t>(rw, 0x090, direct ? 1 : 0);  // USER_TIMEBASE_SPEC or USER_TIMEBASE_NONE
+   put<uint8_t>(rw, 0x091, 0);                          // no continuous hw clock
+   put<uint64_t>(rw, 0x098, 0);                         // continuous == absolute (no sleep)
+   struct timespec now;
+   clock_gettime(CLOCK_REALTIME, &now);
+-  put<uint64_t>(rw, 0x0A0, static_cast<uint64_t>(now.tv_sec) * 1000000 + now.tv_nsec / 1000 - 1000000);
++  const uint64_t wall_us = static_cast<uint64_t>(now.tv_sec) * 1000000 + now.tv_nsec / 1000;
++  put<uint64_t>(rw, 0x0A0, wall_us - absolute_time() / (kFrequency / 1000000));
+   put<uint8_t>(rw, 0x0C8, 0);                          // no approximate time
+   mprotect(ro, vm::kPage, PROT_READ);
+   mprotect(rw, vm::kPage, PROT_READ);  // the guest only reads it; the kernel remaps to write
+   ILOG(kLoad, "commpage caps %#llx ncpu %d mem %llu timebase %llu/%llu",
+        (unsigned long long)caps, ncpu, (unsigned long long)mem,
+-       (unsigned long long)g_timebase_numer, (unsigned long long)g_timebase_denom);
++       (unsigned long long)kTimebaseNumer, (unsigned long long)kTimebaseDenom);
+ }
+ 
+ }  // namespace idroid::commpage
+--- a/kernel/commpage.h
++++ b/kernel/commpage.h
+@@ -7,5 +7,8 @@
+ // Maps and fills both commpages. Call after vm::reserve_all().
+ void install();
+ // mach_timebase_info: ticks * numer / denom = nanoseconds.
+-extern uint64_t g_timebase_numer, g_timebase_denom;
++inline constexpr uint64_t kTimebaseNumer = 125, kTimebaseDenom = 3;
++inline constexpr uint64_t kFrequency = 24000000;
++uint64_t frequency();
++uint64_t absolute_time();
+ }  // namespace idroid::commpage
+--- a/kernel/iokit.cpp
++++ b/kernel/iokit.cpp
+@@ -21,6 +21,7 @@
+ #include <vector>
+ 
+ #include "battery.h"
++#include "commpage.h"
+ #include "gpu.h"
+ #include "hostlink.h"
+ #include "iosurface.h"
+@@ -1197,25 +1198,18 @@
+   return nullptr;
+ }
+ 
+-uint64_t mach_time_now() {
+-  uint64_t t, off;
+-  asm volatile("isb; mrs %0, cntvct_el0" : "=r"(t));
+-  memcpy(&off, reinterpret_cast<void*>(vm::kCommpage + 0x88), 8);
+-  return t + off;
+-}
+ 
+ // The mach time of a moment of the host's monotonic clock, for an input event that says
+ // when it happened (0, or a time that cannot be one: now). Never before the one given
+ // last: an event queue's times do not go back. Lock held.
+ uint64_t g_input_time = 0;
+ uint64_t mach_time_of(uint64_t host_ns) {
+-  uint64_t at = mach_time_now();
++  uint64_t at = commpage::absolute_time();
+   if (host_ns) {
+     struct timespec ts;
+     clock_gettime(CLOCK_MONOTONIC, &ts);
+     uint64_t now_ns = static_cast<uint64_t>(ts.tv_sec) * 1000000000ull + static_cast<uint64_t>(ts.tv_nsec);
+-    uint64_t rate;
+-    asm volatile("mrs %0, cntfrq_el0" : "=r"(rate));
++    constexpr uint64_t rate = commpage::kFrequency;
+     // An app that was held up hands on what it has late: a quarter of a second is believed.
+     if (host_ns <= now_ns && now_ns - host_ns < 250000000ull) at -= (now_ns - host_ns) * rate / 1000000000ull;
+   }
+@@ -1229,8 +1223,7 @@
+ // millisecond of the one before, and the longest gap. Lock held.
+ void touches_note(uint64_t arrived, uint64_t stamped) {
+   static uint64_t since = 0, moves = 0, last[2], close[2], longest[2];
+-  uint64_t rate;
+-  asm volatile("mrs %0, cntfrq_el0" : "=r"(rate));
++  constexpr uint64_t rate = commpage::kFrequency;
+   const uint64_t at[2] = {arrived, stamped};
+   if (moves && arrived - last[0] > rate / 4) moves = 0;  // another touch: its first sample has no gap
+   if (!moves) since = arrived, close[0] = close[1] = longest[0] = longest[1] = 0;
+@@ -1343,7 +1336,7 @@
+   } __attribute__((packed));
+   Element q[6] = {};
+   HidEventHeader head{};
+-  const uint64_t arrived = mach_time_now();
++  const uint64_t arrived = commpage::absolute_time();
+   head.timestamp = mach_time_of(time_ns);
+   if (phase == 1 && log_on(Log::kFrames)) touches_note(arrived, head.timestamp);
+   head.sender = g_nodes[d.node].id;
+--- a/kernel/ipc.cpp
++++ b/kernel/ipc.cpp
+@@ -1402,21 +1402,13 @@
+ bool g_watch_started = false;
+ ReadyHook g_hook = nullptr;
+ 
+-uint64_t now_abs() {
+-  uint64_t t;
+-  asm volatile("isb; mrs %0, cntvct_el0" : "=r"(t));
+-  uint64_t off;
+-  memcpy(&off, reinterpret_cast<void*>(vm::kCommpage + 0x88), 8);
+-  return t + off;
+-}
+-
+ void* timer_main(void*) {
+   while (true) {
+     uint32_t seq = g_timer_seq.load();
+     uint64_t next = UINT64_MAX;
+     {
+       IpcHold h;
+-      uint64_t now = now_abs();
++      uint64_t now = commpage::absolute_time();
+       if (g_timers_all) {
+         for (uint32_t id = 1; id < g->port_hi; ++id) timer_look(id, now, &next);
+       } else {
+@@ -1428,8 +1420,8 @@
+     }
+     struct timespec ts, *tp = nullptr;
+     if (next != UINT64_MAX) {
+-      uint64_t now = now_abs();
+-      uint64_t ns = next > now ? (next - now) * commpage::g_timebase_numer / commpage::g_timebase_denom : 0;
++      uint64_t now = commpage::absolute_time();
++      uint64_t ns = next > now ? (next - now) * commpage::kTimebaseNumer / commpage::kTimebaseDenom : 0;
+       ts = {static_cast<time_t>(ns / 1000000000), static_cast<long>(ns % 1000000000)};
+       tp = &ts;
+     }
+--- a/kernel/kevent.cpp
++++ b/kernel/kevent.cpp
+@@ -239,14 +239,7 @@
+ pthread_t g_timer_thread;
+ bool g_threads_started = false;
+ 
+-uint64_t now_abs() {
+-  uint64_t t;
+-  asm volatile("isb; mrs %0, cntvct_el0" : "=r"(t));
+-  uint64_t off;
+-  memcpy(&off, reinterpret_cast<void*>(vm::kCommpage + 0x88), 8);
+-  return t + off;
+-}
+-uint64_t ns_to_abs(uint64_t ns) { return ns * commpage::g_timebase_denom / commpage::g_timebase_numer; }
++uint64_t ns_to_abs(uint64_t ns) { return ns * commpage::kTimebaseDenom / commpage::kTimebaseNumer; }
+ 
+ void signal_kq(int kq);
+ 
+@@ -466,7 +459,7 @@
+     uint64_t next = UINT64_MAX;
+     {
+       KevHold h;
+-      uint64_t now = now_abs();
++      uint64_t now = commpage::absolute_time();
+       for (int i = 0; i < g_knote_end; ++i) {
+         Knote& k = g_knotes[i];
+         if (!k.used || k.kev.filter != EVFILT_TIMER || !k.deadline) continue;
+@@ -486,17 +479,17 @@
+     }
+     // The watchdog runs once a second (this loop also turns whenever a timer is set).
+     {
+-      uint64_t now = now_abs(), sec = ns_to_abs(1000000000ull);
++      uint64_t now = commpage::absolute_time(), sec = ns_to_abs(1000000000ull);
+       if (now >= watchdog_at) {
+         wl_watchdog();
+-        watchdog_at = now_abs() + sec;
++        watchdog_at = commpage::absolute_time() + sec;
+       }
+       if (next == UINT64_MAX || next > watchdog_at) next = watchdog_at;
+     }
+     struct timespec ts, *tp = nullptr;
+     if (next != UINT64_MAX) {
+-      uint64_t now = now_abs();
+-      uint64_t ns = next > now ? (next - now) * commpage::g_timebase_numer / commpage::g_timebase_denom : 0;
++      uint64_t now = commpage::absolute_time();
++      uint64_t ns = next > now ? (next - now) * commpage::kTimebaseNumer / commpage::kTimebaseDenom : 0;
+       ts = {static_cast<time_t>(ns / 1000000000), static_cast<long>(ns % 1000000000)};
+       tp = &ts;
+     }
+@@ -596,11 +589,11 @@
+       clock_gettime(CLOCK_REALTIME, &ts);
+       uint64_t now_ns = static_cast<uint64_t>(ts.tv_sec) * 1000000000 + ts.tv_nsec;
+       uint64_t target = (f & 0x4) ? v : (f & 0x2) ? v * 1000ull : (f & 0x1) ? v * 1000000000ull : v * 1000000ull;
+-      k.deadline = now_abs() + (target > now_ns ? ns_to_abs(target - now_ns) : 0);
++      k.deadline = commpage::absolute_time() + (target > now_ns ? ns_to_abs(target - now_ns) : 0);
+     }
+     k.interval = 0;
+   } else {
+-    k.deadline = now_abs() + ticks;
++    k.deadline = commpage::absolute_time() + ticks;
+     k.interval = (k.kev.flags & EV_ONESHOT) ? 0 : ticks;
+   }
+   k.fired = 0;
+--- a/kernel/mach.cpp
++++ b/kernel/mach.cpp
+@@ -223,17 +223,14 @@
+     }
+ 
+     case M_mach_timebase_info_trap: {
+-      uint32_t tb[2] = {static_cast<uint32_t>(commpage::g_timebase_numer),
+-                        static_cast<uint32_t>(commpage::g_timebase_denom)};
++      uint32_t tb[2] = {commpage::kTimebaseNumer, commpage::kTimebaseDenom};
+       memcpy(reinterpret_cast<void*>(a[0]), tb, 8);
+       return KERN_SUCCESS;
+     }
+     case M_mach_wait_until_trap: {
+-      uint64_t now;
+-      asm volatile("isb; mrs %0, cntvct_el0" : "=r"(now));
+-      now += get<uint64_t>(vm::kCommpage + 0x88);
++      const uint64_t now = commpage::absolute_time();
+       if (a[0] > now) {
+-        uint64_t ns = (a[0] - now) * commpage::g_timebase_numer / commpage::g_timebase_denom;
++        uint64_t ns = (a[0] - now) * commpage::kTimebaseNumer / commpage::kTimebaseDenom;
+         struct timespec ts = {static_cast<time_t>(ns / 1000000000), static_cast<long>(ns % 1000000000)};
+         nanosleep(&ts, nullptr);
+       }
+--- a/kernel/signals.cpp
++++ b/kernel/signals.cpp
+@@ -24,6 +24,7 @@
+ #include <initializer_list>
+ #include <linux/futex.h>
+ 
++#include "commpage.h"
+ #include "isa_compat.h"
+ #include "kevent.h"
+ #include "loader.h"
+@@ -504,9 +505,9 @@
+     case 0xF78D:  // S3_6_C15_C1_5: SPRR/TPRO permission (JIT write protect): no-op
+     case 0xDE85:  // S3_3_C13_C0_5: TPIDR2_EL0 (SME) when the host lacks it
+       break;
+-    case 0xE7D6:  // S3_4_C15_C10_6: ACNTPCT_EL0 -> CNTVCT
++    case 0xE7D6:  // S3_4_C15_C10_6: ACNTPCT_EL0
+     case 0xE7D5:  // S3_4_C15_C10_5
+-      asm volatile("isb; mrs %0, cntvct_el0" : "=r"(value));
++      value = commpage::absolute_time() - *reinterpret_cast<const uint64_t*>(vm::kCommpage + 0x88);
+       break;
+     default:
+       return false;
+--- a/kernel/trap.cpp
++++ b/kernel/trap.cpp
+@@ -9,6 +9,7 @@
+ #include <cstdio>
+ #include <cstring>
+ 
++#include "commpage.h"
+ #include "gen/trap_names.inc"
+ #include "log.h"
+ #include "signals.h"
+@@ -55,6 +56,13 @@
+   Ctx c{uc, current_thread()};
+   uint64_t* x = c.x();
+   uint64_t num = x[16];
++  // The ARM time traps use a 32-bit call number in w16. The guest never sleeps.
++  // XNU osfmk/mach/arm/traps.h: MACH_ARM_TRAP_ABSTIME and MACH_ARM_TRAP_CONTTIME.
++  constexpr int32_t kArmAbsTime = -3, kArmContTime = -4;
++  if (static_cast<int32_t>(num) == kArmAbsTime || static_cast<int32_t>(num) == kArmContTime) {
++    x[0] = commpage::absolute_time();
++    return;
++  }
+   if (num == 0x80000000ull) {  // platform call
+     switch (static_cast<uint32_t>(x[3])) {
+       case 2:  // set cthread: the guest's TPIDRRO_EL0, which its code reads from x18

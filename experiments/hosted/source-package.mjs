@@ -59,7 +59,7 @@ const ikernelBuild = {
   abi: 'arm64-v8a',
   buildType: 'RelWithDebInfo',
   normalization: ['--strip-debug', '--remove-section', '.note.gnu.build-id'],
-  normalizedSha256: 'd7999d1ffd727d98fd3dd4e977d81b0bc3b868835ab9e1eefbf90a1c8b2cbb06',
+  normalizedSha256: '3b4aa284b135a9cc7654c5c772c3312ff4cfac337072d9369501ea5891da8c1e',
   patches: Object.entries({
     'experiments/launchd/fp16.patch': 'd0cfde15f20d4d8c2fc9bc398ef4d3a90fbe6bf8916ecb9a3cb4c7cbeaf08935',
     'experiments/launchd/termination-log.patch': '426e7e2f29c9a36f1264421f5777fd71f5e14d95f39f2bf9d6c530ab189e20eb',
@@ -68,6 +68,8 @@ const ikernelBuild = {
     'experiments/launchd/first-boot/parallel/proc-watch.patch': '6ffe87aeb04269a2585d45ee62364dc46ea402bfdaebbc33daa21024e771c22d',
     'experiments/latency/display/display-scale.patch': 'd98cdd986004ba6f98f49474c97f244c853c6baaf8c7491d3c885d8f9384e173',
     'experiments/latency/kevent-wake.patch': '8e24251a3f97d31c0c22481fcb1d84906a35a55e191b9a360df4df97465ac495',
+    'experiments/latency/timebase/a15.patch': '05e0817f48ccfc776101c9104f83f63774521ae362a1bd737ceb5186a12d7dc6',
+    'experiments/latency/input-delivery/directed-condition.patch': '8edc5483278dd2c415996b6dca3c8608e1e305cd57f999f14559c8729938c3ef',
   }).map(([path, sha256]) => ({ path: 'unios/' + path, sha256 })),
 };
 
