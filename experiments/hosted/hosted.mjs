@@ -166,7 +166,7 @@ async function runDisk(operation) {
   const { boot, inspectBoot, syncDisk, setGuestSpeed } = await import('./boot.mjs');
   const settings = loadSettings();
   const options = new URLSearchParams(location.search);
-  for (const [k, v] of Object.entries({ ...settings, suspend: '1', sharedPanel: '1', adaptiveClock: '1', diagnostics: 'quiet' }))
+  for (const [k, v] of Object.entries({ ...settings, suspend: '1', sharedPanel: '1', diagnostics: 'quiet' }))
     if (!options.has(k)) options.set(k, v);
   const memoryMiB = Number(options.get('memory'));
   if (!settingChoices.memory.includes(options.get('memory'))) throw new Error('memory must be 1536 or 2560');
@@ -264,8 +264,10 @@ function showSettings(options) {
       button.setAttribute('aria-pressed', String(button.value === options.get(group.dataset.setting)));
     }
   }
+  const adaptive = options.has('adaptiveClock');
   for (const b of el('speed').querySelectorAll('button')) {
-    b.setAttribute('aria-pressed', String(b.value === 'auto'));
+    if (b.value === 'auto') b.hidden = !adaptive;
+    b.setAttribute('aria-pressed', String(b.value === (adaptive ? 'auto' : '1')));
     b.disabled = true;
   }
 }

@@ -17,6 +17,8 @@ Leave setup running until it prints `Installed disk ready`. Chrome runs headless
 
 [Open prepared iOS](open-prepared.command) starts the interactive window. On a new installation it completes setup first. Opening it while setup is running waits for the same disk. The default local port is 18371. If another installation uses it, choose an unused port with `UNIOS_PREPARED_PORT` and keep that value for future launches. Chrome stores subsequent writes in the profile for that origin.
 
+`open-ios.command` also opens the prepared disk at the full guest clock. Use `open-ios.command --legacy-desktop` for the older eighth-speed desktop checkpoint on port 18359.
+
 On the M2 Pro, setup took 7 min 52 s after the firmware was available. A new Chrome profile booted from the resulting disk and showed Home in 1 min 42 s. Touch input opened Settings at 2 min 7 s and General at 2 min 21 s from navigation. Both runs started new guest processes. [Initialization log](../../evidence/launchd/first-boot/local-setup.log) · [Interactive replay](../../evidence/launchd/first-boot/local-setup-replay.ndjson)
 
 ## Start the asset server manually

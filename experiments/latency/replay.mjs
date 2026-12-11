@@ -118,7 +118,7 @@ try {
     (initial === 'home' || document.querySelector('canvas').dataset.resumedSession), initial, { timeout: initial === 'home' ? 600_000 : 120_000 });
   const bootTasks = await inspect();
   log('ready', { initial, bootTasks, url });
-  if (initial === 'home') await tap('home', 'settings', process.env.LAUNCH_RATE || '.125');
+  if (initial === 'home') await tap('home', 'settings', process.env.LAUNCH_RATE || '1');
   if (initial !== 'general') await tap('settings', 'general', rates[0]);
   const before = initial === 'general' ? bootTasks : await inspect();
   for (const rate of rates) {

@@ -350,6 +350,9 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
     syncButton.disabled = false;
     let panel, ended, saving, restoreError, suspended = false;
     try {
+      if (saved && !options.has('adaptiveClock') && typeof vm.setGuestClockRate === 'function') {
+        await vm.setGuestClockRate(1);
+      }
       appendLog('Linux guest: ' + vm.memoryMiB + ' MiB\n');
       const root = saved?.state.root ?? await mountGuest(vm);
       const diagnostics = options.has('diagnostics');

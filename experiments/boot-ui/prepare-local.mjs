@@ -144,7 +144,7 @@ async function prepare(runtime, waitForSetup) {
     stage = await mkdtemp(join(runtime, stagePrefix));
     const profile = join(stage, 'profile');
     const output = join(stage, installed);
-    const url = origin + '/?sharedPanel=1&diagnostics=quiet&cpus=6&adaptiveClock=1&setup=1';
+    const url = origin + '/?sharedPanel=1&diagnostics=quiet&cpus=6&setup=1';
     console.log('Initializing local iOS disk');
     await run(join(ui, 'initialize-home.mjs'), [url, profile], env).done;
     console.log('Packing initialized disk');

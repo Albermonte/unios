@@ -4,6 +4,12 @@ set -eu
 cd "${0:A:h}/../.."
 runtime="${UNIOS_RUNTIME:-$HOME/Downloads/UniOS/iPhone14,7_24B156/browser-f0847dce}"
 runtime=${runtime:A}
+case "${1:-}" in
+  ''|--check|--setup-only) set -- --first-boot --prepared "$@" ;;
+  --legacy-desktop) shift ;;
+  --first-boot) ;;
+  *) print -u2 "Unknown launcher option: $1"; exit 2 ;;
+esac
 port=18359
 cpus=2
 ram=1536
@@ -14,7 +20,6 @@ device=16777232
 profile_name=ios-desktop
 disk_id=5c00b397b7a657f7f3037bc61d091338e7862f002c11e7532158888f230571b1
 build_id=7e2595ea49a7bf3441c5b5b343b4cb0c67fedbc0706bfff8456f82aeb557df39
-clock_query=
 if [[ "${1:-}" == --first-boot ]]; then
   shift
   port=18365
@@ -26,7 +31,6 @@ if [[ "${1:-}" == --first-boot ]]; then
   profile_name=ios-first-boot
   disk_id=1ad596db8426e07f6c626a50064548c78355262b8c69ad2db2b65f808b1ce8fe
   build_id=f447692bb865b717e3825ab2aeb92b8e8f45981a7d67551edc599f2a36e780f7
-  clock_query='&adaptiveClock=1'
   if [[ "${1:-}" == --six-cpu ]]; then
     shift
     cpus=6
@@ -44,7 +48,7 @@ if [[ "${1:-}" == --first-boot ]]; then
 fi
 profile="${UNIOS_PROFILE:-$runtime/$profile_name}"
 origin="http://127.0.0.1:$port"
-url="$origin/?suspend=1&sharedPanel=1&diagnostics=quiet&cpus=${cpus}${clock_query}"
+url="$origin/?suspend=1&sharedPanel=1&diagnostics=quiet&cpus=${cpus}"
 node_bin="${UNIOS_NODE:-$(command -v node || true)}"
 if [[ -z "$node_bin" && -s "$HOME/.nvm/nvm.sh" ]]; then
   source "$HOME/.nvm/nvm.sh"

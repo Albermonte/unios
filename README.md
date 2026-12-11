@@ -17,7 +17,7 @@ On an M2 Pro, iOS reaches the Home screen in 2 to 3 minutes, and slower computer
 - [x] Tap with your mouse, scroll with the wheel and press Home. Open Settings, go into General and back.
 - [x] Keep your changes in a private overlay in this browser. Suspend also saves memory, so the next visit resumes the same app.
 - [x] Save the disk, take a screenshot, reboot or erase iOS from the settings panel.
-- [x] Choose 2, 4 or 6 CPUs, 1536 or 2560 MB of memory, a 1×, 2× or 3× display and an adaptive, full or ⅛ guest clock.
+- [x] Choose 2, 4 or 6 CPUs, 1536 or 2560 MB of memory and a 1×, 2× or 3× display. The guest clock defaults to full speed. Select ⅛ manually or open with `?adaptiveClock=1` to test slower timing.
 - [x] Boot your own prepared disk from a chunk folder or an ext4 image, or drop it onto the page.
 - [x] Read the guest log on the page.
 - [x] Host your own copy on Cloudflare Workers and R2, or run it on a Mac with the local launchers.
