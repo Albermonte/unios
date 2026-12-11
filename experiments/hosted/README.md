@@ -55,6 +55,8 @@ pnpm dlx wrangler@4.170.0 deploy
 
 ## Performance
 
+The hosted kernel also exposes the upstream AppleSMC endpoint. Two independent boots reached Home in 101.18 s and 99.17 s. [Power service measurements](../latency/startup/README.md)
+
 The current release uses a 1.24 MiB iDroid executable and corrects a missed wake in kqueue. On an M2 Pro, an empty Chromium profile opening a locally prepared disk reached visible Home in **112.92 s** over loopback HTTPS. First Settings → General took **6.22 s** from finger release, and Back took **3.62 s**. This measures a cold browser boot with initialized iOS Data. Setup on an empty Data volume takes longer. Saved RAM sessions are pinned to their build. Use the original build to reopen an older session, or boot from the saved disk on the new build. [Release measurements](../../evidence/hosted/interpreter/hosted-release.ndjson) · [JIT comparison](../latency/interpreter/README.md)
 
 Chrome loaded the release bundle through local HTTPS using Wrangler. The test began with an empty browser profile and a private disk whose iOS Data had already been initialized. It used the 780 × 1688 software framebuffer, six vCPUs and an M2 Pro. The guest retained its 390 × 844 point layout. A release test reached visible Home in **137.53 s** and completed the first disk flush at **141.20 s**. An independent run with the same panel size reached Home and flushed at 121.02 s. These times exclude obtaining firmware and initializing a new iOS Data volume. [Release trace](../../evidence/hosted/cloudflare-local.ndjson) · [Blank Data comparisons](../launchd/first-boot/README.md)

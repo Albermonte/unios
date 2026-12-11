@@ -1,0 +1,1 @@
+{"label":"smc-b","scope":"Preferences main thread between capture requests","samples":168,"tierCounts":{"3":131,"4":34,"5":3},"withBlock":165,"droppedOnAllCpus":0,"jit":{"compiled":498,"failed":0,"compileMs":151.8349999859929,"refused":0,"maxCompileMsSinceBoot":3.9950000047683716}}

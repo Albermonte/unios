@@ -60,7 +60,7 @@ const ikernelBuild = {
   abi: 'arm64-v8a',
   buildType: 'RelWithDebInfo',
   normalization: ['--strip-debug', '--remove-section', '.note.gnu.build-id'],
-  normalizedSha256: '3b4aa284b135a9cc7654c5c772c3312ff4cfac337072d9369501ea5891da8c1e',
+  normalizedSha256: 'cd36f821dc761cc773a97cec37dc7920c670aef7b4d1a1a2f5aa88dc185bf5fc',
   patches: Object.entries({
     'experiments/launchd/fp16.patch': 'd0cfde15f20d4d8c2fc9bc398ef4d3a90fbe6bf8916ecb9a3cb4c7cbeaf08935',
     'experiments/launchd/termination-log.patch': '426e7e2f29c9a36f1264421f5777fd71f5e14d95f39f2bf9d6c530ab189e20eb',
@@ -71,6 +71,7 @@ const ikernelBuild = {
     'experiments/latency/kevent-wake.patch': '8e24251a3f97d31c0c22481fcb1d84906a35a55e191b9a360df4df97465ac495',
     'experiments/latency/timebase/a15.patch': '05e0817f48ccfc776101c9104f83f63774521ae362a1bd737ceb5186a12d7dc6',
     'experiments/latency/input-delivery/directed-condition.patch': '8edc5483278dd2c415996b6dca3c8608e1e305cd57f999f14559c8729938c3ef',
+    'experiments/latency/startup/smc.patch': 'c649e386c969b7996af44a44ad41983717c9a6193b7a0f0c122656798a9cb53c',
   }).map(([path, sha256]) => ({ path: 'unios/' + path, sha256 })),
 };
 

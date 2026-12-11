@@ -1,0 +1,1 @@
+{"label":"pgo-control-a","scope":"Preferences main thread between capture requests","samples":259,"tierCounts":{"3":191,"4":68},"withBlock":259,"droppedOnAllCpus":0,"jit":{"compiled":616,"failed":0,"compileMs":184.5699999332428,"refused":0,"maxCompileMsSinceBoot":4.980000004172325}}
