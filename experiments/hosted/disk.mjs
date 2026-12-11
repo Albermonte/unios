@@ -126,13 +126,16 @@ export async function mountChunkDirectory(directory) {
 }
 
 /** Mount the disk published beside the site, as described by runtime.json's disk entry. */
-export async function mountHostedDisk({ id, layout, size }) {
+export async function mountHostedDisk({ id, layout, size }, { preserveExisting = false } = {}) {
   const hex = /^[0-9a-f]{16}$/;
   if (!hex.test(id ?? '') || !hex.test(layout ?? '') || !Number.isSafeInteger(size)) throw new TypeError('Invalid hosted disk.');
   return navigator.locks.request(storageName, async () => {
     const previous = await savedMount();
     const url = new URL(`disk/${id}/${layout}/`, base).pathname;
     const mount = { id: 'hosted-' + id, kind: 'remote', name: 'UniOS disk', size, url };
+    if (preserveExisting && previous && (previous.id !== mount.id || previous.url !== mount.url)) {
+      throw new Error('The active disk changed. Reopen it before preparing translations.');
+    }
     if (previous?.id !== mount.id || previous.url !== url) await saveMount(mount);
     if (previous?.id !== mount.id) await removePreviousRaw(previous);
     liveDirectory = undefined;

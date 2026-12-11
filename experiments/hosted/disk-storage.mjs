@@ -247,8 +247,7 @@ function layoutReader(index, root, cache, stored, onStored) {
     }
   }
 
-  function download(start) {
-    const end = spanEnd(start);
+  function download(start, end = spanEnd(start)) {
     const settlers = [];
     for (let k = start; k < end; k++) {
       const bytes = new Promise((resolve, reject) => settlers.push({ resolve, reject }));
@@ -277,16 +276,16 @@ function layoutReader(index, root, cache, stored, onStored) {
       }
       return { done, total };
     },
-    async read(number) {
+    async read(number, readAheadEnabled) {
       const k = positions.get(number);
       if (!pending.has(k) && stored.has(number)) {
-        readAhead(k);
+        if (readAheadEnabled) readAhead(k);
         const hit = await cache.match(chunkKey(number));
         if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), number);
         stored.delete(number);
       }
-      const bytes = pending.get(k) ?? download(k);
-      readAhead(k);
+      const bytes = pending.get(k) ?? download(k, readAheadEnabled ? spanEnd(k) : k + 1);
+      if (readAheadEnabled) readAhead(k);
       return unpack(await bytes, number);
     },
   };
@@ -337,14 +336,14 @@ async function remoteChunks(mount) {
 
   return {
     has: number => current.has(number),
-    async load(number) {
+    async load(number, readAheadEnabled) {
       reads.add(number);
       const reader = current;
       try {
-        return await reader.read(number);
+        return await reader.read(number, readAheadEnabled);
       } catch (error) {
         if (!(error instanceof MissingLayout) || !await follow(reader)) throw error;
-        return current.read(number);
+        return current.read(number, readAheadEnabled);
       }
     },
   };
@@ -366,12 +365,12 @@ export async function openDisk(mount) {
   }
   const pages = new Map();
   const hole = new Uint8Array(chunkBytes);
-  async function part(position, end) {
+  async function part(position, end, readAheadEnabled) {
     const index = Math.floor(position / chunkBytes);
     const offset = position % chunkBytes;
     const length = Math.min(end - position, chunkBytes - offset);
     if (!chunks.has(index)) return hole.subarray(offset, offset + length);
-    const pending = pages.get(index) ?? chunks.load(index);
+    const pending = pages.get(index) ?? chunks.load(index, readAheadEnabled);
     pages.delete(index);
     pages.set(index, pending);
     if (pages.size > 32) pages.delete(pages.keys().next().value);
@@ -382,12 +381,12 @@ export async function openDisk(mount) {
       throw error;
     }
   }
-  return async (start, end) => {
+  return async (start, end, readAheadEnabled = true) => {
     let position = start;
-    let first = await part(position, end);
+    let first = await part(position, end, readAheadEnabled);
     return new ReadableStream({
       async pull(controller) {
-        const bytes = first ?? await part(position, end);
+        const bytes = first ?? await part(position, end, readAheadEnabled);
         first = null;
         controller.enqueue(bytes);
         position += bytes.length;

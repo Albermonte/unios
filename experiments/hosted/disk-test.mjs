@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { gzipSync, zstdCompressSync } from 'node:zlib';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const base = '/fixtures/unios/';
@@ -20,11 +20,34 @@ execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days
 const cert = await readFile(certPath);
 const trustedKey = new X509Certificate(cert).publicKey.export({ type: 'spki', format: 'der' });
 const spki = createHash('sha256').update(trustedKey).digest('base64');
+const fixtureDisk = { id: '0000000000000001', layout: '0000000000000002', size: 3 * 1024 * 1024 };
+const packed = [1, 2, 3].map(value => zstdCompressSync(Buffer.alloc(1024 * 1024, value)));
+const pack = Buffer.concat(packed);
+const diskFolder = `disk/${fixtureDisk.id}/${fixtureDisk.layout}/`;
+const packRanges = [];
 const server = createServer({ cert, key: await readFile(keyPath) }, async (req, res) => {
   network.push([req.method, req.url]);
   const { pathname } = new URL(req.url, 'http://localhost');
   const scope = [base, otherBase].find(prefix => pathname.startsWith(prefix));
   const file = scope && pathname.slice(scope.length);
+  if (file === diskFolder + 'index.json') {
+    let offset = 0;
+    const chunks = packed.flatMap((chunk, index) => {
+      const start = offset;
+      offset += chunk.length;
+      return [index, 0, start, chunk.length];
+    });
+    res.end(JSON.stringify({ version: 2, codec: 'zstd', size: fixtureDisk.size, chunkBytes: 1024 * 1024, chunks, boot: 3 }));
+    return;
+  }
+  if (file === diskFolder + 'p00000.bin') {
+    const range = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || '');
+    if (!range) return res.writeHead(416).end();
+    const [start, end] = range.slice(1).map(Number);
+    packRanges.push([start, end]);
+    res.writeHead(206).end(pack.subarray(start, end + 1));
+    return;
+  }
   if (file === '') {
     res.setHeader('Content-Type', 'text/html');
     res.end('<title>Private disk control</title><input type="file" />');
@@ -270,6 +293,15 @@ try {
   await open(page, home);
   assert.deepEqual(await page.evaluate(() => window.disk.restoreDisk()), copied);
   assert.deepEqual((await read(page, copied.url, 'GET', { Range: 'bytes=1080-1081' })).bytes, [0x53, 0xef]);
+  await assert.rejects(page.evaluate(disk => window.disk.mountHostedDisk(disk, { preserveExisting: true }), fixtureDisk), /active disk changed/);
+  assert.deepEqual(await page.evaluate(() => window.disk.restoreDisk()), copied);
+  const remote = await page.evaluate(disk => window.disk.mountHostedDisk(disk), fixtureDisk);
+  const sparseRead = await read(page, remote.url, 'GET', { Range: 'bytes=0-3', 'X-UniOS-Read-Ahead': '0' });
+  assert.deepEqual(sparseRead.bytes, [1, 1, 1, 1]);
+  assert.deepEqual(packRanges, [[0, packed[0].length - 1]]);
+  const normalRead = await read(page, remote.url, 'GET', { Range: `bytes=${MiB}-${MiB + 3}` });
+  assert.deepEqual(normalRead.bytes, [2, 2, 2, 2]);
+  assert.deepEqual(packRanges, [[0, packed[0].length - 1], [packed[0].length, pack.length - 1]]);
 
   assert.ok(network.every(([method, path]) => method === 'GET' && !path.includes('root.ext4')), JSON.stringify(network));
   console.log('Private disk controls passed in Chromium (%s)', await browser.pages()[0].evaluate(() => navigator.userAgent));

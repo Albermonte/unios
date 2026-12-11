@@ -101,7 +101,7 @@ export async function diskResponse(request, id) {
       return new Response(null, { status: 416, headers });
     }
     const { start, end } = range ?? { start: 0, end: size };
-    const body = request.method === 'HEAD' ? null : await disk.read(start, end);
+    const body = request.method === 'HEAD' ? null : await disk.read(start, end, request.headers.get('X-UniOS-Read-Ahead') !== '0');
     headers.set('Content-Type', 'application/octet-stream');
     headers.set('Content-Length', String(end - start));
     if (range) headers.set('Content-Range', `bytes ${start}-${end - 1}/${size}`);
