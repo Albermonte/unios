@@ -18,7 +18,7 @@ for (const name of ['index.html', 'hosted.mjs', 'site.css', '_headers', 'sources
 for (const name of ['fonts/onest-latin.woff2', 'fonts/jetbrains-mono-latin.woff2', 'fonts/OFL-Onest.txt', 'fonts/OFL-JetBrainsMono.txt']) {
   files.set(name, join(here, name));
 }
-for (const name of ['boot.mjs', 'panel.mjs', 'suspend.mjs', 'home-frame.mjs']) {
+for (const name of ['boot.mjs', 'panel.mjs', 'suspend.mjs', 'home-frame.mjs', 'warm-setup.mjs']) {
   files.set(name, join(here, '../boot-ui', name));
 }
 files.set('scanout.mjs', join(here, '../launchd/kwemu-scanout/scanout.mjs'));
