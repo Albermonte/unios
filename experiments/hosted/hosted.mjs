@@ -119,6 +119,8 @@ async function forgetDisk(diskId, { overlay = true } = {}) {
     if (error.name !== 'NotFoundError') throw error;
   });
   if (!overlay) return;
+  const { forgetTranslations } = await import('./translation-cache.mjs');
+  await forgetTranslations(diskId);
   const { resetHttpDisk } = await import('./sdk/web.mjs');
   await resetHttpDisk('idroid-' + diskId);
   for (const key of Object.keys(localStorage)) {
@@ -230,8 +232,23 @@ async function runDisk(operation) {
     if (!ended) setTimeout(checkReady, 4000);
   }
   setTimeout(checkReady, 4000);
-  try { await boot({ ...runtime, memoryMiB, diskId: disk.id, diskURL: disk.url }, options); }
+  let translations;
+  try {
+    const config = { ...runtime, memoryMiB, diskId: disk.id, diskURL: disk.url };
+    const mode = options.get('translationCache');
+    if (mode === '1' || mode === 'measure') {
+      const [{ translationSession }, { createKernel }] = await Promise.all([
+        import('./translation-cache.mjs'), import('./sdk/translation-sdk.mjs'),
+      ]);
+      translations = translationSession({ build: [runtime.buildId, runtime.translationBuildId], disk: disk.id,
+        memory: memoryMiB, cpus: Number(options.get('cpus')), mode });
+      config.createKernel = opts => createKernel(opts, translations.profile);
+      window.unios.translationStats = translations.stats;
+    }
+    await boot(config, options);
+  }
   finally {
+    await translations?.close().catch(error => console.warn('Translation cache flush failed', error));
     stopDownload();
     ended = true;
     running = false;

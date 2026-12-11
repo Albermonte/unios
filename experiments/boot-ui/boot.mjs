@@ -338,7 +338,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
       disks: [{ kind: 'http', url: config.diskURL ?? location.origin + '/root.ext4', persist: diskName, prefetch: false }],
     };
     let vm;
-    try { vm = await createKernel(configuration); }
+    try { vm = await (config.createKernel ?? createKernel)(configuration); }
     catch (error) {
       if (saved) return discardAndReload(store, 'Resume failed: ' + error.message + '. Reload to retry.');
       throw error;

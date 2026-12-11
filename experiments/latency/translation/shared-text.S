@@ -101,7 +101,11 @@ handlers:
     add w0, w0, #handler_id
     mov w3, #8
 1:
+#ifdef UNIOS_CHANGED_TEXT
+    eor w0, w0, w0, ror #14
+#else
     eor w0, w0, w0, ror #13
+#endif
     tbz w0, #1, 2f
     add w0, w0, w3
 2:

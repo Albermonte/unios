@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { translationBundle } from './translation-build.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -92,7 +93,7 @@ const localPaths = [
   'experiments/launchd/first-boot/clock/generate.py', 'experiments/launchd/first-boot/clock/clock.mjs',
   ...['boot.mjs', 'panel.mjs', 'suspend.mjs', 'home-frame.mjs'].map(name => 'experiments/boot-ui/' + name),
   ...['index.html', 'hosted.mjs', 'site.css', '_headers', 'sources.html', 'build.mjs', 'source-package.mjs',
-    'disk.mjs', 'disk-storage.mjs', 'disk-zstd.mjs', 'disk-range.mjs', 'sw.mjs', 'import-folder.mjs', 'source-README.md']
+    'translation-build.mjs', 'translation-cache.mjs', 'disk.mjs', 'disk-storage.mjs', 'disk-zstd.mjs', 'disk-range.mjs', 'sw.mjs', 'import-folder.mjs', 'source-README.md']
     .map(name => 'experiments/hosted/' + name),
 ];
 
@@ -154,6 +155,15 @@ export async function packageSources({ runtime, out, idroid, unkernel, undroid,
     if (await digest(join(runtime, original)) !== sha256) throw new Error('Runtime input checksum mismatch: ' + original);
   }
 
+  const translationAssets = {};
+  const derived = translationBundle(await readFile(join(site, 'sdk/web.mjs'), 'utf8'));
+  derived.set('translation-cache.mjs', await readFile(join(here, 'translation-cache.mjs')));
+  for (const [asset, source] of derived) {
+    const expected = createHash('sha256').update(source).digest('hex');
+    if (await digest(join(site, asset)) !== expected) throw new Error('Translation asset mismatch: ' + asset);
+    translationAssets[asset] = expected;
+  }
+
   const scratch = await mkdtemp(join(dirname(site), '.unios-sources-'));
   try {
     const tree = join(scratch, 'runtime-sources');
@@ -168,7 +178,7 @@ export async function packageSources({ runtime, out, idroid, unkernel, undroid,
       if (await digest(source) !== sha256) throw new Error('iDroid patch checksum mismatch: ' + path);
       await copySource(source, join(tree, path));
     }
-    const manifest = JSON.stringify({ runtimeAssets, ikernelBuild, upstream: sourceInputs, externalSources: externals }, null, 2) + '\n';
+    const manifest = JSON.stringify({ runtimeAssets, translationAssets, ikernelBuild, upstream: sourceInputs, externalSources: externals }, null, 2) + '\n';
     await copyFile(join(here, 'source-README.md'), join(tree, 'README.md'));
     await writeFile(join(tree, 'manifest.json'), manifest);
 

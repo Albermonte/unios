@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { packageSources, sourceAssetNames } from './source-package.mjs';
+import { translationAssets, translationBundle } from './translation-build.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -12,7 +13,7 @@ if (!runtime) throw new Error('Supply the local runtime directory or set UNIOS_R
 const out = join(root, '.build/site');
 const files = new Map();
 for (const name of ['index.html', 'hosted.mjs', 'site.css', '_headers', 'sources.html', 'sw.mjs',
-  'disk.mjs', 'disk-range.mjs', 'disk-storage.mjs', 'disk-zstd.mjs', 'import-folder.mjs']) {
+  'translation-cache.mjs', 'disk.mjs', 'disk-range.mjs', 'disk-storage.mjs', 'disk-zstd.mjs', 'import-folder.mjs']) {
   files.set(name, join(here, name));
 }
 for (const name of ['fonts/onest-latin.woff2', 'fonts/jetbrains-mono-latin.woff2', 'fonts/OFL-Onest.txt', 'fonts/OFL-JetBrainsMono.txt']) {
@@ -31,7 +32,7 @@ for (const name of ['web.mjs', '_chunks/core.mjs', '_chunks/rolldown-runtime.mjs
 await mkdir(join(out, 'sdk/_chunks'), { recursive: true });
 await mkdir(join(out, 'fonts'), { recursive: true });
 // Wrangler publishes everything under out, including files left by previous builds.
-const expected = new Set([...files.keys(), ...sourceAssetNames, 'ikernel', 'kernel.wasm', 'runtime.json', 'sdk', 'sdk/_chunks', 'fonts']);
+const expected = new Set([...files.keys(), ...sourceAssetNames, ...translationAssets, 'ikernel', 'kernel.wasm', 'runtime.json', 'sdk', 'sdk/_chunks', 'fonts']);
 for (const name of await readdir(out, { recursive: true })) {
   if (!expected.has(name) || (await lstat(join(out, name))).isSymbolicLink()) throw new Error('Unexpected public asset: ' + name);
 }
@@ -47,6 +48,12 @@ for (const [asset, archive] of [['ikernel', 'hosted-ikernel.gz'], ['kernel.wasm'
   await writeFile(join(out, asset), bytes);
 }
 const config = { memoryMiB: 2560, buildId: runtimeHash.digest('hex') };
+const cacheHash = createHash('sha256').update(config.buildId).update(await readFile(join(here, 'translation-cache.mjs')));
+for (const [asset, source] of translationBundle(await readFile(join(out, 'sdk/web.mjs'), 'utf8'))) {
+  cacheHash.update(source);
+  await writeFile(join(out, asset), source);
+}
+config.translationBuildId = cacheHash.digest('hex');
 const hostedDisk = await readFile(join(root, '.build/disk/latest.json'), 'utf8').then(JSON.parse, error => {
   if (error.code === 'ENOENT') return undefined;
   throw error;
