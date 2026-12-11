@@ -1,5 +1,5 @@
 import { importFolder } from './import-folder.mjs';
-import { registerDiskWorker, restoreDisk, importRawDisk, mountChunkDirectory, mountHostedDisk } from './disk.mjs';
+import { registerDiskWorker, restoreDisk, importRawDisk, mountChunkDirectory, mountHostedDisk, watchDownload } from './disk.mjs';
 import { sampleFrame } from './home-frame.mjs';
 
 const el = id => document.getElementById(id);
@@ -41,6 +41,12 @@ function showCover(title, note) {
   el('cover-title').textContent = title;
   el('cover-note').textContent = note;
 }
+function showCoverDownload(fraction, percent) {
+  el('cover-download').hidden = false;
+  el('cover-meter').style.setProperty('--fill', String(fraction));
+  el('cover-meter').setAttribute('aria-valuenow', String(percent));
+  el('cover-percent').textContent = percent + '%';
+}
 function hideCover() {
   const cover = el('cover');
   if (cover.hidden || cover.classList.contains('fading')) return;
@@ -59,7 +65,6 @@ function startBootClock() {
   el('expect-boot').classList.add('running');
   const tick = () => {
     const seconds = (performance.now() - bootStarted) / 1000;
-    el('cover-clock').textContent = clock(seconds);
     el('expect-clock').textContent = clock(seconds) + ' elapsed';
     el('expect-boot').style.setProperty('--fill', String(Math.min(seconds / expectedBootSeconds, 1)));
   };
@@ -183,10 +188,21 @@ async function runDisk(operation) {
   const receipt = 'unios-initialized:' + runtime.buildId + ':' + disk.id;
   const known = storageValue(localStorage, receipt);
   showCover(known ? 'Opening iOS' : 'Starting iOS',
-    known ? 'Opening your saved disk.' : 'First boot: about 1.5\u00a0GB to download.');
+    known ? 'Opening your saved disk.' : 'First boot: about 1.2\u00a0GB to download.');
   progress(known ? 'Opening your saved disk…' : 'Booting iOS…');
+  let screenOn = false, downloaded;
+  const showDownloaded = () => progress(`Booting iOS · ${downloaded}% downloaded`);
+  const stopDownload = disk.kind === 'remote' && !known ? watchDownload(disk.id, fraction => {
+    const percent = Math.floor(fraction * 100);
+    if (percent === downloaded) return;
+    downloaded = percent;
+    showCoverDownload(fraction, percent);
+    if (screenOn) showDownloaded();
+  }) : () => {};
   startBootClock();
   canvas.addEventListener('firstframe', () => {
+    screenOn = true;
+    if (downloaded !== undefined) showDownloaded();
     hideCover();
     for (const b of speed.querySelectorAll('button')) b.disabled = b.value === 'auto';
   }, { once: true });
@@ -196,6 +212,7 @@ async function runDisk(operation) {
     if (ended) return;
     if (canvas.dataset.resumedSession && storageValue(localStorage, receipt)) {
       stopBootClock('Resumed in ' + clock((performance.now() - bootStarted) / 1000));
+      stopDownload();
       progress('Resumed your saved session.');
       return;
     }
@@ -204,6 +221,7 @@ async function runDisk(operation) {
         stopBootClock('Home in ' + clock((performance.now() - bootStarted) / 1000));
         if (await syncDisk()) {
           setStorageValue(localStorage, receipt, '1');
+          stopDownload();
           progress('Ready. Tap an icon and give it a few seconds.');
           return;
         }
@@ -214,6 +232,7 @@ async function runDisk(operation) {
   setTimeout(checkReady, 4000);
   try { await boot({ ...runtime, memoryMiB, diskId: disk.id, diskURL: disk.url }, options); }
   finally {
+    stopDownload();
     ended = true;
     running = false;
     clearInterval(clockTimer);

@@ -26,13 +26,6 @@ typography:
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.035em"
-  display:
-    fontFamily: "Onest, system-ui, sans-serif"
-    fontSize: "64px"
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "-0.04em"
-    fontFeature: "tnum"
   headline:
     fontFamily: "Onest, system-ui, sans-serif"
     fontSize: "clamp(34px, 2.8vw, 42px)"
@@ -166,7 +159,7 @@ components:
 
 UniOS is laid out like a lab optics bench. A pale, cool bench surface carries one horizontal rail. Everything on the page is mounted on that rail: a glass slide of expectations on the left, a tall glass lens holding the phone in the centre, and the wordmark, headline and a glass slide of settings on the right. The running phone is the specimen under the lens. Everything else is apparatus around it, quiet and translucent, so the eye goes back to the screen.
 
-The material is glass. Every container is a translucent fill with a bright top edge, a hairline rim, a backdrop blur and a soft dropped shadow. The same material shows up in the brand: the "iOS" in the wordmark is CSS-only liquid glass, clear letters with a faint white fill, a hairline rim, one specular highlight across the top and a soft dropped shadow, the same recipe as the glass slides. Colour is held back. Ink and grey do the structural work, and caustic cyan marks live state only: the boot clock, the progress dot, the meter, the elapsed time and the finished figure.
+The material is glass. Every container is a translucent fill with a bright top edge, a hairline rim, a backdrop blur and a soft dropped shadow. The same material shows up in the brand: the "iOS" in the wordmark is CSS-only liquid glass, clear letters with a faint white fill, a hairline rim, one specular highlight across the top and a soft dropped shadow, the same recipe as the glass slides. Colour is held back. Ink and grey do the structural work, and caustic cyan marks live state only: the download meter on the screen cover, the progress dot, the boot meter, the elapsed time and the finished figure.
 
 The page has a light theme and a dark theme with the same structure. Light is a frosted bench in daylight. Dark is the same bench at night (#0a1420), where glass becomes a faint white tint and the cyan glows.
 
@@ -185,7 +178,7 @@ A cool, near-monochrome ink-on-frost palette. One cyan carries live state, and t
 ### Primary
 - **Caustic Teal** (caustic): live-state marks on the light bench: the progress dot, the boot meter fill, focus rings and checkbox accents. In dark theme the token resolves to Caustic Cyan.
 - **Caustic Ink** (caustic-text): live and done text on the light bench: the elapsed boot time and the finished boot figure. It is darker again so small cyan text stays legible on pale glass. In dark theme it resolves to Caustic Cyan (#3fc5d8).
-- **Caustic Cyan** (caustic-bright): the boot clock on the screen cover, text selection, and `caustic` in dark theme. It is light caught through the lens.
+- **Caustic Cyan** (caustic-bright): the download meter and percentage on the screen cover, text selection, and `caustic` in dark theme. It is light caught through the lens.
 
 ### Secondary
 - **Glass Type** (wordmark "iOS"): a 180deg white gradient clipped to the letters, 0.85 to 0.3 to 0.6 alpha in light and 0.22 to 0.04 to 0.12 in dark, with a 1px rim (rgba(11, 27, 43, 0.3) light, rgba(255, 255, 255, 0.45) dark). No hue: the letters read as clear glass over the bench.
@@ -214,7 +207,6 @@ A cool, near-monochrome ink-on-frost palette. One cyan carries live state, and t
 
 ### Hierarchy
 - **Wordmark** (700, 30px, line-height 1, -0.035em, 26px below): "Un" in ink, "iOS" in liquid glass. Once per page, smaller than the headline.
-- **Display** (600, 64px, 1, -0.04em): the boot clock on the screen cover, in Caustic Cyan.
 - **Headline** (600, clamp(34px, 2.8vw, 42px), 1.06, -0.035em, balanced wrap): the page h1. 32px under 520px wide.
 - **Figure** (600, 34px, 1.05, -0.035em): the large expectation numbers ("2–3 min", "3–20 s"). 26px on medium windows.
 - **Title** (600, 19px, -0.02em): dialog heads. The cover title uses 500 at 17px.
@@ -284,7 +276,7 @@ A numbered list inside the left slide. Each item pairs a large Figure ("2–3 mi
 The signature object. A tall rounded rectangle concentric with the bezel (corner = phone radius plus vertical padding, 98px on wide windows) with 52px vertical and 64px horizontal padding. Its fill is a white radial glow (70% by 55% at 50% 42%, white 0.55 fading out by 70%) over a 170deg gradient from white at 0.9 down to rail grey at 0.55, with a 6px backdrop blur. The glow puts the brightest glass behind the screen. It holds the dark phone bezel and screen. When iOS reaches Home, a one-time diagonal highlight sweeps across the lens (1.6s, expo-out). The sweep is turned off for reduced motion.
 
 ### Screen Cover
-Fills the screen while booting or after failure. It is always dark (#050b12) whatever the theme. It stacks the 64px cyan clock, a 17px title and a 26ch note, centred. On completion it fades out with an 8px blur over 0.6s.
+Fills the screen while booting or after failure. It is always dark (#050b12) whatever the theme. It stacks a download meter, a 17px title and a 26ch note, centred. On a first boot from the hosted disk, the meter is a 4px track (rgba(201, 214, 227, 0.16)) up to 200px wide, centred on the text axis, with a Caustic Cyan fill that scales on X over 0.4s linear and a 13px/600 cyan percentage hung 12px off its right end. Returning visits and your own disk show no meter. When iOS draws its first frame and the cover fades, the status line under the headline carries the percentage ("Booting iOS · 72% downloaded") until Home. On completion it fades out with an 8px blur over 0.6s.
 
 ### Liquid-Glass Wordmark
 "Un" is set in ink. "iOS" has transparent fill with a faint white gradient clipped to the text, a 1px rim at ink 0.3 (white 0.45 in dark) and a soft drop shadow. One pseudo-element copy adds a specular highlight across the top. It is CSS only, with no image or SVG.
@@ -302,7 +294,7 @@ Bench-coloured, 16px corners, 22px padding, glass-edge hairline and the Slide sh
 
 ### Do:
 - **Do** mount new content as a glass slide on the bench: Glass fill, 1px glass-edge, 16px corners, 16px blur, the Slide shadow.
-- **Do** reserve caustic for running or finished state: clock, meter, progress dot, done figure, focus. Set cyan text in caustic-text.
+- **Do** reserve caustic for running or finished state: meters, progress dot, elapsed time, done figure, focus. Set cyan text in caustic-text.
 - **Do** keep every interactive control a full pill (999px) at 30px, with ghost as the default and one solid per decision.
 - **Do** keep tabular figures on every number. Put machine readouts in JetBrains Mono at 12px and names in Onest 500 at 13px.
 - **Do** define every colour for both themes through the custom properties, and keep the screen cover dark in both.

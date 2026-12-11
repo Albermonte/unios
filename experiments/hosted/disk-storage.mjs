@@ -5,6 +5,7 @@ export const diskPath = new URL('root.ext4', base);
 export const storageName = 'unios-hosted-disk:' + base.pathname;
 export const directoryRequest = 'unios-disk-directory';
 export const chunkBytes = 1024 * 1024;
+export const downloadChannel = 'unios-disk-download';
 const chunkName = /^[0-9a-f]{8}\.gz$/;
 let database;
 let directoryKey;
@@ -193,7 +194,7 @@ async function openLayout(cache, root, mount) {
   }
 }
 
-function layoutReader(index, root, cache, stored) {
+function layoutReader(index, root, cache, stored, onStored) {
   const count = index.chunks.length / 4;
   const numbers = new Array(count), packs = new Array(count), offsets = new Array(count), lengths = new Array(count);
   const positions = new Map();
@@ -233,7 +234,7 @@ function layoutReader(index, root, cache, stored) {
           const bytes = buffer.slice(offsets[k] - first, offsets[k] - first + lengths[k]);
           settlers[k - start].resolve(bytes);
           cache.put(chunkKey(numbers[k]), new Response(bytes))
-            .then(() => stored.add(numbers[k]), error => console.warn('Disk cache write failed', error))
+            .then(() => { stored.add(numbers[k]); onStored(); }, error => console.warn('Disk cache write failed', error))
             .finally(() => pending.delete(k));
         }
       }
@@ -268,6 +269,14 @@ function layoutReader(index, root, cache, stored) {
     index,
     root,
     has: number => positions.has(number),
+    bootProgress() {
+      let done = 0, total = 0;
+      for (let k = 0; k < index.boot; k++) {
+        total += lengths[k];
+        if (stored.has(numbers[k])) done += lengths[k];
+      }
+      return { done, total };
+    },
     async read(number) {
       const k = positions.get(number);
       if (!pending.has(k) && stored.has(number)) {
@@ -283,12 +292,21 @@ function layoutReader(index, root, cache, stored) {
   };
 }
 
+let download;
+function reportDownload() {
+  if (!download || download.timer) return;
+  download.timer = setTimeout(() => {
+    download.timer = undefined;
+    download.channel.postMessage(download.progress());
+  }, 250);
+}
+
 async function remoteChunks(mount) {
   const cache = await caches.open(hostedCachePrefix + mount.id);
   await zstd.init();
   const stored = new Set();
   const { root, index } = await openLayout(cache, new URL(mount.url, base), mount);
-  let current = layoutReader(index, root, cache, stored);
+  let current = layoutReader(index, root, cache, stored, reportDownload);
   const chunkPrefix = new URL('../zstd/', root).href;
   const indexKey = new URL('index.json', root).href;
   for (const request of await cache.keys()) {
@@ -299,6 +317,10 @@ async function remoteChunks(mount) {
   }
   const reads = new Set();
   globalThis.hostedDiskReads = reads;
+  download ??= { channel: new BroadcastChannel(downloadChannel) };
+  download.channel.onmessage = reportDownload;
+  download.progress = () => ({ id: mount.id, ...current.bootProgress() });
+  reportDownload();
 
   let moving;
   function follow(from) {
@@ -306,7 +328,7 @@ async function remoteChunks(mount) {
     moving ??= (async () => {
       const next = await publishedRoot(from.root);
       if (!next) return false;
-      current = layoutReader(await fetchIndex(cache, next, mount), next, cache, stored);
+      current = layoutReader(await fetchIndex(cache, next, mount), next, cache, stored, reportDownload);
       cache.delete(new URL('index.json', from.root)).catch(() => {});
       return true;
     })().finally(() => { moving = undefined; });

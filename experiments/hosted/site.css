@@ -156,8 +156,11 @@ canvas[data-power="off"] { opacity: 0; }
 .cover.fading { opacity: 0; filter: blur(8px); pointer-events: none; }
 .cover h2 { order: 2; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; color: #c9d6e3; }
 .cover p { order: 3; color: #8aa0b3; font-size: 13.5px; max-width: 26ch; text-wrap: balance; }
-#cover-clock { order: 1; font: 600 64px/1 var(--sans); letter-spacing: -0.04em; color: #3fc5d8; }
-#cover-clock:empty { display: none; }
+#cover-download { order: 1; position: relative; width: min(200px, calc(100% - 10ch)); margin-bottom: 14px; }
+#cover-download[hidden] { display: none; }
+.cover-meter { height: 4px; border-radius: 2px; background: rgba(201, 214, 227, 0.16); overflow: hidden; }
+.cover-meter i { display: block; height: 100%; background: #3fc5d8; transform-origin: left; transform: scaleX(var(--fill, 0)); transition: transform 0.4s linear; }
+#cover-percent { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 600; line-height: 1; color: #3fc5d8; }
 #failure h2 { order: 0; color: #fff; }
 button.light {
   order: 4; margin-top: 6px; height: 40px; padding: 0 18px; font: 500 14px var(--sans);
@@ -273,7 +276,7 @@ dialog.confirm .acts { justify-content: flex-end; }
   .rows { column-gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cover, .meter i, .seg button, button.ghost, button.solid { transition: none; }
+  .cover, .meter i, .cover-meter i, .seg button, button.ghost, button.solid { transition: none; }
   #stage.lit::after { animation: none; }
 }
 

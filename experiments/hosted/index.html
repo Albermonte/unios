@@ -40,7 +40,10 @@
         <div id="cover" class="cover" role="status">
           <h2 id="cover-title">Starting iOS</h2>
           <p id="cover-note">Preparing the runtime…</p>
-          <span id="cover-clock"></span>
+          <div id="cover-download" hidden>
+            <div id="cover-meter" class="cover-meter" role="progressbar" aria-label="iOS download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+            <span id="cover-percent" aria-hidden="true">0%</span>
+          </div>
         </div>
         <div id="failure" class="cover" role="alert" hidden>
           <h2>iOS stopped</h2>

@@ -6,7 +6,7 @@
  * Every mount returns { id, url, kind, size, name, permission }. Replacing a
  * mount retires its previous URL. Pause the VM before replacing its source.
  */
-import { base, checkExt4, directoryRequest, diskPath, fingerprint, hostedCachePrefix, inspectDirectory, rawDirectory, savedMount, saveMount, storageName } from './disk-storage.mjs';
+import { base, checkExt4, directoryRequest, diskPath, downloadChannel, fingerprint, hostedCachePrefix, inspectDirectory, rawDirectory, savedMount, saveMount, storageName } from './disk-storage.mjs';
 
 const workerUrl = new URL('sw.mjs', base).href;
 let liveDirectory;
@@ -141,6 +141,16 @@ export async function mountHostedDisk({ id, layout, size }) {
     }
     return { ...descriptor(mount), previous: previous?.id === mount.id ? undefined : previous };
   });
+}
+
+/** Report the hosted disk's boot download as a fraction from 0 to 1. Returns a function that stops reporting. */
+export function watchDownload(id, onProgress) {
+  const channel = new BroadcastChannel(downloadChannel);
+  channel.onmessage = ({ data }) => {
+    if (data?.id === id && data.total > 0) onProgress(data.done / data.total);
+  };
+  channel.postMessage('progress');
+  return () => channel.close();
 }
 
 /** Restore after reload. Pass requestPermission only from a user gesture. */
