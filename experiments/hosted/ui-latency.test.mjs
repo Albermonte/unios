@@ -126,7 +126,7 @@ const files = {
 };
 
 async function open(hosted, query, runtime = {}) {
-  const page = await browser.newPage({ viewport: { width: 440, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route(origin + '/**', async route => {
@@ -146,6 +146,7 @@ async function open(hosted, query, runtime = {}) {
       export async function restoreDisk() { return { id: 'fixture', url: '/root.ext4' }; }
       export function importRawDisk() {}
       export function mountChunkDirectory() {}
+      export function mountHostedDisk() {}
     `);
     if (pathname === '/import-folder.mjs') return reply('export function importFolder() {}');
     if (!files[pathname]) return route.fulfill({ status: 404 });
@@ -268,7 +269,7 @@ try {
     await warm.getByRole('button', { name: 'Discard saved session and boot' }).waitFor({ timeout: 5000 });
   }
   await warm.goto(url.href);
-  await warm.waitForFunction(() => document.querySelector('#speed').value === '1', null, { timeout: 10000 });
+  await warm.waitForFunction(() => document.querySelector('#speed button[value="1"]').getAttribute('aria-pressed') === 'true', null, { timeout: 10000 });
   await warm.locator('canvas').click();
   assert.deepEqual(await warm.evaluate(() => window.panelFixture.rates), []);
   assert.deepEqual(errors, []);
