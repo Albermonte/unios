@@ -1,0 +1,229 @@
+{
+  "generatedAt": "2026-12-11T18:45:30.522Z",
+  "rows": [
+    {
+      "label": "selection-train",
+      "buildId": "cd9ff096701d2112dcdd86895147fca88da5de063503d952e87944927802943f",
+      "translationBuildId": "90e8ab2da854d2ba95433aa0e0bc40d293c390ffa3f3be3083d96a57999e9d88",
+      "diskId": "da12a9e0b8633560",
+      "setupMs": 105767.25999999791,
+      "navigationWallMs": null,
+      "navigationMs": [
+        14754.755000002682,
+        7600.565000005066,
+        2921.439999997616,
+        null,
+        null,
+        null
+      ],
+      "displayStallsOver100Ms": 9,
+      "maxDisplayGapMs": 10414.609999999404,
+      "survived": false,
+      "processesSurvived": true,
+      "navigationComplete": false,
+      "survivingPids": {
+        "SpringBoard": 218,
+        "backboardd": 226,
+        "Preferences": 1591
+      },
+      "allExactEmissionsAvoided": 2269,
+      "durableBeforeStartEmissionsAvoided": 0,
+      "sameRunEmissionsAvoided": 2269,
+      "profileLoadedPerCpu": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "profileHitsPerCpu": [
+        466,
+        307,
+        331,
+        412,
+        361,
+        392
+      ],
+      "profileLoadedHitsPerCpu": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "profileSelectedPerCpu": [
+        171,
+        129,
+        162,
+        166,
+        164,
+        157
+      ],
+      "profileInstallMsPerCpu": [
+        40.685,
+        21.995,
+        25.795,
+        33.19,
+        26.655,
+        29.26
+      ],
+      "profileLoadedInstallMsPerCpu": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "metrics": {
+        "emitted": 32548,
+        "compiled": 30897,
+        "compileMs": 2971.4300000000003,
+        "instantiated": 32548,
+        "instantiateMs": 381.87,
+        "warmCallMs": 5703.99,
+        "lookupMs": 579.785,
+        "hits": 1651,
+        "prewarmedHits": 0,
+        "prewarmed": 0,
+        "prewarmMs": 0,
+        "loaded": 0,
+        "profileLookups": 7910,
+        "profileHits": 2269,
+        "profileMisses": 5641,
+        "profileStores": 5641,
+        "profileSelected": 949,
+        "profileLoaded": 0,
+        "profileBytes": 5802187,
+        "profileInstallMs": 177.57999999999998,
+        "profileLoadedInstallMs": 0,
+        "profileErrors": 0,
+        "published": 33497,
+        "generationCalls": 0,
+        "generationMs": 0,
+        "readErrors": 0,
+        "recordErrors": 0,
+        "prewarmErrors": 0,
+        "profileLoadedHits": 0
+      }
+    },
+    {
+      "label": "selection-hot",
+      "buildId": "cd9ff096701d2112dcdd86895147fca88da5de063503d952e87944927802943f",
+      "translationBuildId": "90e8ab2da854d2ba95433aa0e0bc40d293c390ffa3f3be3083d96a57999e9d88",
+      "diskId": "da12a9e0b8633560",
+      "setupMs": 107888.87000000477,
+      "navigationWallMs": 37001.515000000596,
+      "navigationMs": [
+        14952.384999997914,
+        7552.620000004768,
+        3198.789999999106,
+        4738.189999997616,
+        2733.119999997318,
+        3826.4100000038743
+      ],
+      "displayStallsOver100Ms": 19,
+      "maxDisplayGapMs": 10099.070000000298,
+      "survived": true,
+      "processesSurvived": true,
+      "navigationComplete": true,
+      "survivingPids": {
+        "SpringBoard": 217,
+        "backboardd": 226,
+        "Preferences": 1531
+      },
+      "allExactEmissionsAvoided": 2077,
+      "durableBeforeStartEmissionsAvoided": 737,
+      "sameRunEmissionsAvoided": 1340,
+      "profileLoadedPerCpu": [
+        114,
+        96,
+        123,
+        120,
+        124,
+        118
+      ],
+      "profileHitsPerCpu": [
+        427,
+        317,
+        326,
+        322,
+        391,
+        294
+      ],
+      "profileLoadedHitsPerCpu": [
+        177,
+        43,
+        141,
+        141,
+        119,
+        116
+      ],
+      "profileSelectedPerCpu": [
+        135,
+        102,
+        97,
+        79,
+        131,
+        90
+      ],
+      "profileInstallMsPerCpu": [
+        36.125,
+        21.96,
+        23.31,
+        25.23,
+        31.785,
+        21.17
+      ],
+      "profileLoadedInstallMsPerCpu": [
+        15.635,
+        4.515,
+        10.36,
+        12.14,
+        10.5,
+        8.835
+      ],
+      "metrics": {
+        "emitted": 27572,
+        "compiled": 26067,
+        "compileMs": 2485.61,
+        "instantiated": 27572,
+        "instantiateMs": 320.06,
+        "warmCallMs": 4936.725,
+        "lookupMs": 484.715,
+        "hits": 1505,
+        "prewarmedHits": 717,
+        "prewarmed": 576,
+        "prewarmMs": 37.09,
+        "loaded": 1536,
+        "profileLookups": 6359,
+        "profileHits": 2077,
+        "profileMisses": 4282,
+        "profileStores": 4282,
+        "profileSelected": 634,
+        "profileLoaded": 695,
+        "profileBytes": 4485636,
+        "profileInstallMs": 159.57999999999998,
+        "profileLoadedInstallMs": 61.985,
+        "profileErrors": 0,
+        "published": 28206,
+        "generationCalls": 0,
+        "generationMs": 0,
+        "readErrors": 0,
+        "recordErrors": 0,
+        "prewarmErrors": 0,
+        "profileLoadedHits": 737
+      }
+    }
+  ],
+  "lastMinusFirst": {
+    "setupMs": 2121.6100000068545,
+    "navigationWallMs": null,
+    "compileMs": -485.82000000000016,
+    "displayStallsOver100Ms": 10,
+    "allExactEmissionsAvoided": 2077,
+    "durableBeforeStartEmissionsAvoided": 737
+  }
+}

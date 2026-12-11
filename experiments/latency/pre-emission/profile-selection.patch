@@ -1,0 +1,54 @@
+--- a/experiments/hosted/translation-cache.mjs
++++ b/experiments/hosted/translation-cache.mjs
+@@ -93,2 +93,3 @@
+-  'profileLoadedHits', 'profileMisses', 'profileStores', 'profileLoaded', 'profileBytes', 'profileErrors', 'published',
+-  'recordErrors', 'generationCalls', 'generationMs', 'readErrors', 'prewarmErrors'];
++  'profileLoadedHits', 'profileInstallMs', 'profileLoadedInstallMs', 'profileMisses', 'profileStores',
++  'profileSelected', 'profileLoaded', 'profileBytes', 'profileErrors', 'published', 'recordErrors', 'generationCalls',
++  'generationMs', 'readErrors', 'prewarmErrors'];
+@@ -162 +163,2 @@
+-          { id: row.id, profile: row.profile, wasm: row.wasm, used: row.used, loadedBeforeStart: true });
++          { id: row.id, scope, scopeCpu: [scope, cpu], disk, cpu, profile: row.profile, wasm: row.wasm, used: row.used,
++            loadedBeforeStart: true, persisted: true });
+@@ -272 +274 @@
+-    let removed;
++    let replaced;
+@@ -276 +278 @@
+-      removed = old.id;
++      replaced = old.persisted ? old.id : old.replaced;
+@@ -279 +281 @@
+-      used: Date.now(), loadedBeforeStart: false };
++      used: Date.now(), loadedBeforeStart: false, persisted: false, replaced };
+@@ -281,2 +283,10 @@
+-    record({ profileRow: row, removeProfileKey: removed, cpu });
+-    stats.published++;
++  }
++  function selectProfile(entry) {
++    if (entry.persisted) return;
++    try {
++      record({ profileRow: entry, removeProfileKey: entry.replaced, cpu });
++      entry.persisted = true;
++      entry.replaced = undefined;
++      stats.profileSelected++;
++      stats.published++;
++    } catch { stats.recordErrors++; }
+@@ -318,0 +329 @@
++      const installStart = performance.now();
+@@ -320,0 +332 @@
++      const installMs = performance.now() - installStart;
+@@ -322 +334,6 @@
+-      if (entry.loadedBeforeStart) stats.profileLoadedHits++;
++      stats.profileInstallMs += installMs;
++      if (entry.loadedBeforeStart) {
++        stats.profileLoadedHits++;
++        stats.profileLoadedInstallMs += installMs;
++      }
++      selectProfile(entry);
+@@ -437,0 +455,7 @@
++    if (typeof removeProfileKey === 'string' && Number.isInteger(cpu) && cpu >= 0 && cpu < cpus) {
++      received[cpu]++;
++      pendingProfiles.delete(removeProfileKey);
++      removedProfiles.add(removeProfileKey);
++      if (timer === undefined) timer = setTimeout(flush, 150);
++      return;
++    }

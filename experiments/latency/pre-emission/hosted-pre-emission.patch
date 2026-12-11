@@ -1,0 +1,320 @@
+diff --git a/experiments/hosted/translation-build.mjs b/experiments/hosted/translation-build.mjs
+index 93a3fc3..7bf3ced 100644
+--- a/experiments/hosted/translation-build.mjs
++++ b/experiments/hosted/translation-build.mjs
+@@ -26,10 +26,18 @@ export function translationBundle(sdk) {
+   const main = takeWorker(sdk, 'inlineWorkerUrl(');
+   const child = takeWorker(main.code, 'Bd(');
+   const preamble = "import { workerTranslations } from '../translation-cache.mjs';\nconst translations = workerTranslations();\n";
+-  const instrument = source => preamble + once(once(once(source,
+-    'new WebAssembly.Module(c.buffer instanceof ArrayBuffer?l:l.slice())', 'translations.module(l)'),
+-    'new WebAssembly.Instance(u,{env:{memory:c,table:a}})', 'translations.instance(u,{env:{memory:c,table:a}})'),
+-    'r&1&&f(0n,0n,0n,0n)', 'r&1&&translations.warm(f)');
++  const instrument = source => {
++    source = once(source,
++      'imports(){return{kw_host_jit_caps:()=>this.caps(),kw_host_jit_compile:(e,t,n,r)=>this.compile(e,t,n,r??0),kw_host_jit_free:e=>this.free(e)}}',
++      'imports(){return{kw_host_jit_caps:()=>this.caps()|translations.cap(),kw_host_jit_compile:(e,t,n,r)=>translations.compile(this,e,t,n,r??0),kw_host_jit_profile:(e,t,n,r)=>translations.profile(this,e,t,n,r??0),kw_host_jit_free:e=>translations.free(this,e)}}');
++    source = source.replaceAll('memory:()=>this.memory,memory64:', 'memory:()=>translations.memory(this.memory),memory64:');
++    source = source.replaceAll('memory:()=>o,memory64:', 'memory:()=>translations.memory(o),memory64:');
++    if (source.split('translations.memory(').length !== 2) throw new Error('Unrecognized SDK memory hook');
++    return preamble + once(once(once(source,
++      'new WebAssembly.Module(c.buffer instanceof ArrayBuffer?l:l.slice())', 'translations.module(l)'),
++      'new WebAssembly.Instance(u,{env:{memory:c,table:a}})', 'translations.instance(u,{env:{memory:c,table:a}})'),
++      'r&1&&f(0n,0n,0n,0n)', 'r&1&&translations.warm(f)');
++  };
+   let primary = child.replace("new URL('translation-secondary.mjs',import.meta.url)");
+   primary = once(primary, 't.postMessage(e),{listen', 't.postMessage({uniosTranslations:translations.forCpu(e.cpu)}),t.postMessage(e),{listen');
+   primary = once(primary, 'ge=async e=>{let i;', 'ge=async e=>{await translations.ready;let i;');
+diff --git a/experiments/hosted/translation-cache.mjs b/experiments/hosted/translation-cache.mjs
+index f833eaa..0017416 100644
+--- a/experiments/hosted/translation-cache.mjs
++++ b/experiments/hosted/translation-cache.mjs
+@@ -4,13 +4,23 @@ const sets = 64;
+ const slots = sets * ways;
+ const maxBytes = 32768;
+ const prewarmLimit = 96;
++const profileCapacity = 256;
++const maxProfileBytes = 16 << 10;
++const capProfileCache = 2048;
+ 
+ function openDatabase() {
+   return new Promise((resolve, reject) => {
+     let blocked = false;
+-    const request = indexedDB.open(dbName, 1);
++    const request = indexedDB.open(dbName, 2);
+     request.onupgradeneeded = () => {
+-      for (const name of ['modules', 'usage']) request.result.createObjectStore(name).createIndex('disk', 'disk');
++      for (const name of ['modules', 'usage']) {
++        if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name).createIndex('disk', 'disk');
++      }
++      if (!request.result.objectStoreNames.contains('profiles')) {
++        const store = request.result.createObjectStore('profiles');
++        store.createIndex('disk', 'disk');
++        store.createIndex('scopeCpu', 'scopeCpu');
++      }
+     };
+     request.onerror = () => reject(request.error);
+     request.onblocked = () => {
+@@ -38,8 +48,8 @@ export async function forgetTranslations(disk) {
+   if (indexedDB.databases && !(await indexedDB.databases()).some(db => db.name === dbName)) return;
+   const db = await openDatabase();
+   try {
+-    const tx = db.transaction(['modules', 'usage'], 'readwrite');
+-    for (const name of ['modules', 'usage']) {
++    const tx = db.transaction(['modules', 'usage', 'profiles'], 'readwrite');
++    for (const name of ['modules', 'usage', 'profiles']) {
+       const store = tx.objectStore(name);
+       const request = store.index('disk').openKeyCursor(IDBKeyRange.only(disk));
+       request.onsuccess = () => {
+@@ -66,15 +76,32 @@ function equal(a, b) {
+   return true;
+ }
+ 
++function exactKey(bytes) {
++  let key = '';
++  for (let offset = 0; offset < bytes.length; offset += 4096) {
++    key += String.fromCharCode(...bytes.subarray(offset, offset + 4096));
++  }
++  return key;
++}
++
++function persistedProfileKey(scope, cpu, key) {
++  return scope + '\0' + cpu + '\0' + btoa(key);
++}
++
+ const metrics = ['emitted', 'emittedBytes', 'compiled', 'compileMs', 'instantiated', 'instantiateMs', 'lookupMs',
+-  'warmCallMs', 'hits', 'prewarmedHits', 'prewarmed', 'prewarmMs', 'loaded', 'published', 'recordErrors', 'generationCalls', 'generationMs', 'readErrors', 'prewarmErrors'];
++  'warmCallMs', 'hits', 'prewarmedHits', 'prewarmed', 'prewarmMs', 'loaded', 'profileLookups', 'profileHits',
++  'profileLoadedHits', 'profileMisses', 'profileStores', 'profileLoaded', 'profileBytes', 'profileErrors', 'published',
++  'recordErrors', 'generationCalls', 'generationMs', 'readErrors', 'prewarmErrors'];
+ const stride = metrics.length + 1;
+ 
+ export function createTranslations({ scope, disk, cpu, enabled = true, record = () => {}, publish = () => {} }) {
+   if (!Number.isInteger(cpu) || cpu < 0 || cpu >= 16) throw new RangeError('Invalid translation cache CPU');
+   const stats = { cpu, ...Object.fromEntries(metrics.map(k => [k, 0])) };
+   const entries = Array(slots);
++  const profiles = new Map();
++  const installed = new WeakMap();
+   let tick = 0, emitStart;
++  let memory;
+   const base = cpu * slots;
+ 
+   function changed(slot, fresh) {
+@@ -89,10 +116,11 @@ export function createTranslations({ scope, disk, cpu, enabled = true, record =
+   async function restore() {
+     try {
+       const db = await openDatabase();
+-      const tx = db.transaction(['modules', 'usage']);
++      const tx = db.transaction(['modules', 'usage', 'profiles']);
+       const range = IDBKeyRange.bound(base, base + slots - 1);
+       const request = tx.objectStore('modules').getAll(range);
+       const usage = tx.objectStore('usage').getAll(range);
++      const savedProfiles = tx.objectStore('profiles').index('scopeCpu').getAll(IDBKeyRange.only([scope, cpu]));
+       try { await done(tx); } finally { db.close(); }
+       const candidates = [];
+       const ranking = new Map(usage.result.filter(row => row?.scope === scope && row.disk === disk).map(row => [row.slot, row]));
+@@ -124,6 +152,16 @@ export function createTranslations({ scope, disk, cpu, enabled = true, record =
+         } catch { stats.prewarmErrors++; }
+         stats.prewarmMs += performance.now() - start;
+       }
++      const validProfiles = savedProfiles.result.filter(row => row?.scope === scope && row.disk === disk && row.cpu === cpu &&
++        row.profile instanceof Uint8Array && row.profile.length > 0 && row.profile.length <= maxProfileBytes &&
++        row.wasm instanceof Uint8Array && row.wasm.length > 0 && row.wasm.length <= maxBytes && Number.isSafeInteger(row.used));
++      validProfiles.sort((a, b) => b.used - a.used);
++      for (const row of validProfiles.slice(0, profileCapacity).reverse()) {
++        const key = exactKey(row.profile);
++        if (!profiles.has(key)) profiles.set(key,
++          { id: row.id, profile: row.profile, wasm: row.wasm, used: row.used, loadedBeforeStart: true });
++      }
++      stats.profileLoaded = profiles.size;
+     } catch { stats.readErrors++; }
+     publish(stats);
+   }
+@@ -196,7 +234,103 @@ export function createTranslations({ scope, disk, cpu, enabled = true, record =
+     }
+     return 0;
+   }
+-  return { module, instance, warm, ready, stats, generation };
++
++  function observeMemory(value) {
++    memory = value;
++    return value;
++  }
++  function profileCap() {
++    return enabled ? capProfileCache : 0;
++  }
++  function checkedView(ptr, len, max) {
++    const p = Number(ptr), n = Number(len);
++    if (!memory || !(n > 0 && n <= max && p >= 0 && p + n <= memory.buffer.byteLength)) throw new Error(`bad range ${p}+${n}`);
++    return new Uint8Array(memory.buffer, p, n);
++  }
++  function hostSlots(host) {
++    let slots = installed.get(host);
++    if (!slots) installed.set(host, slots = new Map());
++    return slots;
++  }
++  function hostCompile(host, ptr, len, slot, flags) {
++    let bytes;
++    try { bytes = checkedView(ptr, len, maxBytes).slice(); }
++    catch { return host.compile(ptr, len, slot, flags); }
++    const result = host.compile(ptr, len, slot, flags);
++    if (result >= 0) hostSlots(host).set(slot, bytes);
++    return result;
++  }
++  function hostFree(host, slot) {
++    hostSlots(host).delete(slot);
++    return host.free(slot);
++  }
++  function storeProfile(profile, wasm) {
++    const key = exactKey(profile);
++    const prior = profiles.get(key);
++    const id = prior?.id ?? persistedProfileKey(scope, cpu, key);
++    profiles.delete(key);
++    let removed;
++    if (!prior && profiles.size === profileCapacity) {
++      const [oldKey, old] = profiles.entries().next().value;
++      profiles.delete(oldKey);
++      removed = old.id;
++    }
++    const row = { id, scope, scopeCpu: [scope, cpu], disk, cpu, profile: profile.slice(), wasm: wasm.slice(),
++      used: Date.now(), loadedBeforeStart: false };
++    profiles.set(key, row);
++    record({ profileRow: row, removeProfileKey: removed, cpu });
++    stats.published++;
++  }
++  function hostProfile(host, ptr, len, slot, flags) {
++    if (!enabled) return 0;
++    let profile;
++    try { profile = checkedView(ptr, len, maxProfileBytes).slice(); }
++    catch {
++      stats.profileErrors++;
++      publish(stats);
++      return flags & 2 ? 0 : -1;
++    }
++    if (flags & 2) {
++      const wasm = hostSlots(host).get(slot);
++      if (!wasm) {
++        stats.profileErrors++;
++        publish(stats);
++        return 0;
++      }
++      try {
++        storeProfile(profile, wasm);
++        stats.profileStores++;
++      } catch { stats.profileErrors++; }
++      publish(stats);
++      return 0;
++    }
++    stats.profileLookups++;
++    const key = exactKey(profile);
++    const entry = profiles.get(key);
++    if (!entry || !equal(profile, entry.profile)) {
++      stats.profileMisses++;
++      publish(stats);
++      return 0;
++    }
++    profiles.delete(key);
++    profiles.set(key, entry);
++    try {
++      checkedView(ptr, entry.wasm.length, maxBytes).set(entry.wasm);
++      const result = hostCompile(host, ptr, entry.wasm.length, slot, flags);
++      if (result < 0) throw new Error('stock compile rejected cached module');
++      stats.profileHits++;
++      if (entry.loadedBeforeStart) stats.profileLoadedHits++;
++      stats.profileBytes += entry.wasm.length;
++      publish(stats);
++      return entry.wasm.length;
++    } catch {
++      profiles.delete(key);
++      stats.profileErrors++;
++      publish(stats);
++      return -1;
++    }
++  }
++  return { module, instance, warm, ready, stats, generation, observeMemory, profileCap, hostCompile, hostFree, hostProfile };
+ }
+ 
+ export function workerTranslations() {
+@@ -225,6 +359,11 @@ export function workerTranslations() {
+     instance: (module, imports) => cache.instance(module, imports),
+     warm: f => cache.warm(f),
+     generation: begin => cache.generation(begin),
++    memory: value => cache.observeMemory(value),
++    cap: () => cache.profileCap(),
++    compile: (host, ptr, len, slot, flags) => cache.hostCompile(host, ptr, len, slot, flags),
++    profile: (host, ptr, len, slot, flags) => cache.hostProfile(host, ptr, len, slot, flags),
++    free: (host, slot) => cache.hostFree(host, slot),
+     forCpu: cpu => ({ ...profile, cpu }),
+   };
+ }
+@@ -235,16 +374,20 @@ export function translationSession({ build, disk, memory, cpus, mode }) {
+     run: 'unios-translation-' + crypto.randomUUID(), counters: new SharedArrayBuffer(stride * cpus * 8) };
+   const channel = new BroadcastChannel(profile.run);
+   const pending = new Map();
++  const pendingProfiles = new Map();
++  const removedProfiles = new Set();
+   const received = Array(cpus).fill(0);
+   let db, timer, writes = 0, usageWrites = 0, errors = 0;
+   const connected = profile.enabled ? openDatabase().then(result => { db = result; }, () => { errors++; }) : Promise.resolve();
+   let writing = Promise.resolve();
+   async function persist() {
+     await connected;
+-    if (!db || !pending.size) { pending.clear(); return; }
++    if (!db || (!pending.size && !pendingProfiles.size && !removedProfiles.size)) {
++      pending.clear(); pendingProfiles.clear(); removedProfiles.clear(); return;
++    }
+     try {
+-      const tx = db.transaction(['modules', 'usage'], 'readwrite');
+-      const count = pending.size;
++      const tx = db.transaction(['modules', 'usage', 'profiles'], 'readwrite');
++      const count = pending.size + pendingProfiles.size;
+       let payloads = 0;
+       for (const [key, { usage, bytes }] of pending) {
+         tx.objectStore('usage').put(usage, key);
+@@ -254,11 +397,20 @@ export function translationSession({ build, disk, memory, cpus, mode }) {
+           payloads++;
+         }
+       }
++      for (const key of removedProfiles) tx.objectStore('profiles').delete(key);
++      for (const [key, row] of pendingProfiles) {
++        tx.objectStore('profiles').put(row, key);
++        payloads++;
++      }
+       pending.clear();
++      pendingProfiles.clear();
++      removedProfiles.clear();
+       await done(tx);
+       usageWrites += count;
+       writes += payloads;
+-    } catch { errors++; pending.clear(); db.close(); db = undefined; }
++    } catch {
++      errors++; pending.clear(); pendingProfiles.clear(); removedProfiles.clear(); db.close(); db = undefined;
++    }
+   }
+   function flush() {
+     clearTimeout(timer);
+@@ -266,7 +418,23 @@ export function translationSession({ build, disk, memory, cpus, mode }) {
+     writing = writing.then(persist);
+     return writing;
+   }
+-  channel.onmessage = ({ data: { key, usage, bytes } }) => {
++  channel.onmessage = ({ data: { key, usage, bytes, profileRow, removeProfileKey, cpu } }) => {
++    if (profileRow) {
++      if (profileRow.scope !== profile.scope || profileRow.disk !== disk || profileRow.cpu !== cpu ||
++          !Number.isInteger(cpu) || cpu < 0 || cpu >= cpus || profileRow.scopeCpu?.[0] !== profile.scope ||
++          profileRow.scopeCpu?.[1] !== cpu || !(profileRow.profile instanceof Uint8Array) ||
++          profileRow.profile.length === 0 || profileRow.profile.length > maxProfileBytes ||
++          !(profileRow.wasm instanceof Uint8Array) || profileRow.wasm.length === 0 || profileRow.wasm.length > maxBytes ||
++          typeof profileRow.id !== 'string') return;
++      received[cpu]++;
++      if (typeof removeProfileKey === 'string') {
++        pendingProfiles.delete(removeProfileKey);
++        removedProfiles.add(removeProfileKey);
++      }
++      pendingProfiles.set(profileRow.id, profileRow);
++      if (timer === undefined) timer = setTimeout(flush, 150);
++      return;
++    }
+     if (!Number.isInteger(key) || key < 0 || key >= slots * cpus || usage?.scope !== profile.scope ||
+         usage.disk !== disk || usage.slot !== key % slots || (bytes && (!(bytes instanceof Uint8Array) || bytes.length > maxBytes))) return;
+     received[Math.floor(key / slots)]++;

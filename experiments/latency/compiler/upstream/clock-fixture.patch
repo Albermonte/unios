@@ -1,0 +1,32 @@
+--- a/src/a64/tests_excl.zig
++++ b/src/a64/tests_excl.zig
+@@ -348,16 +348,20 @@
+     try t.expectEqual(mach.clock_ns, m.regs.x[3]);
+     try t.expectEqual(@as(u64, 9), m.cpu.icount);
+ 
+-    var other = try Machine.init(t.allocator);
+-    defer other.deinit();
+-    other.code(0x10000, &.{ mrs(3, 3, 14, 0, 2, 0), svc0 });
+-    try t.expectEqual(@as(u32, mach.EV_SYSCALL), other.runRef(2));
+-    try t.expectEqual(m.regs.x[3], other.regs.x[0]);
+-    if (core.smp) {
+-        mach.clock_ns -= 250;
+-        other.regs.pc = 0x10000;
+-        try t.expectEqual(@as(u32, mach.EV_SYSCALL), other.run(2));
++    // Both test CPUs use one host JIT table. Return its slots before switching CPUs.
++    m.cpu.resetCache();
++    {
++        var other = try Machine.init(t.allocator);
++        defer other.deinit();
++        other.code(0x10000, &.{ mrs(3, 3, 14, 0, 2, 0), svc0 });
++        try t.expectEqual(@as(u32, mach.EV_SYSCALL), other.runRef(2));
+         try t.expectEqual(m.regs.x[3], other.regs.x[0]);
++        if (core.smp) {
++            mach.clock_ns -= 250;
++            other.regs.pc = 0x10000;
++            try t.expectEqual(@as(u32, mach.EV_SYSCALL), other.run(2));
++            try t.expectEqual(m.regs.x[3], other.regs.x[0]);
++        }
+     }
+     // straight-line counter reads still poll for interrupts at least every
+     // 64 instructions (the guest raises it: irq_pending is in its memory)

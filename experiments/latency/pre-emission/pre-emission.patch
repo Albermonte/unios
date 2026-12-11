@@ -1,0 +1,543 @@
+--- a/js/core/jit.ts
++++ b/js/core/jit.ts
+@@ -173,6 +173,47 @@
+ 	 * CPU 0's host reads them (jitStatsFromMirror).
+ 	 */
+ 	mirror?: Float64Array;
++	/** Synchronous, exact-profile cache of portable Wasm emitted by kwemu. */
++	translationCache?: JitTranslationCache;
++}
++
++/** Immutable translation payloads, selected by an exact kwemu profile. */
++export interface JitTranslationCache {
++	lookup(profile: Uint8Array): Uint8Array | undefined;
++	store(profile: Uint8Array, wasm: Uint8Array): void;
++}
++
++/** Bounded in-memory cache suitable for sharing between independent JitHost instances. */
++export class MemoryJitTranslationCache implements JitTranslationCache {
++	#entries = new Map<string, Uint8Array>();
++	#capacity: number;
++
++	constructor(capacity = 256) {
++		if (!Number.isInteger(capacity) || capacity <= 0) throw new RangeError("translation cache capacity must be a positive integer");
++		this.#capacity = capacity;
++	}
++
++	lookup(profile: Uint8Array): Uint8Array | undefined {
++		const key = profileKey(profile);
++		const wasm = this.#entries.get(key);
++		if (!wasm) return undefined;
++		this.#entries.delete(key);
++		this.#entries.set(key, wasm);
++		return wasm.slice();
++	}
++
++	store(profile: Uint8Array, wasm: Uint8Array): void {
++		const key = profileKey(profile);
++		this.#entries.delete(key);
++		if (this.#entries.size === this.#capacity) this.#entries.delete(this.#entries.keys().next().value!);
++		this.#entries.set(key, wasm.slice());
++	}
++}
++
++function profileKey(profile: Uint8Array): string {
++	let key = "";
++	for (const byte of profile) key += String.fromCharCode(byte);
++	return key;
+ }
+ 
+ const CAP_AVAILABLE = 1;
+@@ -260,6 +301,8 @@
+ }
+ /** The engine compiles both i64.mul_wide_s and i64.mul_wide_u: kwemu may emit them for UMULH and SMULH. */
+ const CAP_WIDE_MUL = 1024;
++/** The host accepts exact pre-emission translation profiles. */
++const CAP_PROFILE_CACHE = 2048;
+ /** A module whose function runs i64.mul_wide_s and i64.mul_wide_u (wide arithmetic) and drops both results of each. */
+ const WIDE_MUL_PROBE = new Uint8Array([
+ 	0, 97, 115, 109, 1, 0, 0, 0,
+@@ -279,8 +322,13 @@
+ }
+ /** kw_host_jit_compile flags bit 0: f(x, 0, irqp, jl) returns 0 at once. */
+ const WARM = 1;
++/** Profile callback flags. Lookup also carries WARM; STORE records the installed module. */
++export const JIT_PROFILE_LOOKUP = WARM;
++export const JIT_PROFILE_STORE = 2;
+ /** kwemu's emit buffer is 32 KiB; anything much larger is not from kwemu. */
+ const MAX_MODULE = 1 << 20;
++/** Single-block profiles are about 1.2 KiB; reject anything outside this boundary. */
++const MAX_PROFILE = 16 << 10;
+ /** Failure messages logged before going quiet. */
+ const MAX_LOGGED = 5;
+ /** Words in kwemu.Stats with -Dkwemu-stats (src/emu/kwemu.zig), and the offset of icount in struct kw_cpu. */
+@@ -326,11 +374,14 @@
+ 
+ export class JitHost {
+ 	readonly stats: JitStats;
++	readonly profileStats = { hits: 0, misses: 0, stores: 0, readErrors: 0, storeErrors: 0 };
+ 	#opts: JitHostOptions;
+ 	#table: AnyTable | undefined;
+ 	#big = false;
+ 	/** slot -> the function it held before its first compile (kwemu's stub). */
+ 	#saved = new Map<number, unknown>();
++	/** Immutable copies of installed module bytes, used only by profile STORE. */
++	#slotBytes = new Map<number, Uint8Array>();
+ 	#logged = 0;
+ 	/** Collected-module counter, or undefined when the engine has no FinalizationRegistry. */
+ 	#fin: FinalizationRegistry<number> | undefined;
+@@ -420,6 +471,8 @@
+ 			kw_host_jit_caps: (): number => this.caps(),
+ 			kw_host_jit_compile: (ptr: bigint | number, len: bigint | number, slot: number, flags?: number): number =>
+ 				this.compile(ptr, len, slot, flags ?? 0),
++			kw_host_jit_profile: (ptr: bigint | number, len: bigint | number, slot: number, flags?: number): number =>
++				this.profile(ptr, len, slot, flags ?? 0),
+ 			kw_host_jit_free: (slot: number): void => this.free(slot),
+ 		};
+ 	}
+@@ -443,7 +496,67 @@
+ 		// Chaining between modules (kwemu.md) unless KW_JIT_CHAIN=0; module format v2 only with KW_JIT_V2=1.
+ 		const v2 = hostEnv("KW_JIT_V2") === "1", chain = this.#tail && hostEnv("KW_JIT_CHAIN") !== "0";
+ 		return CAP_AVAILABLE | (this.#opts.memory64() ? 0 : CAP_MEM32) | (shared ? CAP_SHARED : 0) | CAP_TABLE | (this.#simd ? CAP_SIMD : 0) |
+-			(this.#fma ? CAP_FMA : 0) | (this.#tail ? CAP_TAIL : 0) | (v2 ? CAP_V2 : 0) | (chain ? CAP_CHAIN : 0) | (this.#wideMul ? CAP_WIDE_MUL : 0);
++			(this.#fma ? CAP_FMA : 0) | (this.#tail ? CAP_TAIL : 0) | (v2 ? CAP_V2 : 0) | (chain ? CAP_CHAIN : 0) | (this.#wideMul ? CAP_WIDE_MUL : 0) |
++			(this.#opts.translationCache ? CAP_PROFILE_CACHE : 0);
++	}
++
++	/** Lookup or store an exact pre-emission profile. A hit returns its Wasm byte length. */
++	profile(ptr: bigint | number, len: bigint | number, slot: number, flags = 0): number {
++		const cache = this.#opts.translationCache;
++		if (!cache) return 0;
++		let profile: Uint8Array;
++		try {
++			profile = this.#profile(ptr, len);
++		} catch (e) {
++			this.profileStats.readErrors++;
++			this.#warn(`translation profile failed: ${(e as Error)?.message ?? e}`);
++			return flags & JIT_PROFILE_STORE ? 0 : -1;
++		}
++		if (flags & JIT_PROFILE_STORE) {
++			try {
++				const wasm = this.#slotBytes.get(slot);
++				if (!wasm) throw new Error(`slot ${slot} has no installed module bytes`);
++				cache.store(profile, wasm);
++				this.profileStats.stores++;
++			} catch (e) {
++				// Storage is advisory. The already installed translation stays live.
++				this.profileStats.storeErrors++;
++				this.#warn(`translation profile store failed: ${(e as Error)?.message ?? e}`);
++			}
++			return 0;
++		}
++
++		let wasm: Uint8Array | undefined;
++		try {
++			wasm = cache.lookup(profile);
++		} catch (e) {
++			this.profileStats.readErrors++;
++			this.#warn(`translation profile lookup failed: ${(e as Error)?.message ?? e}`);
++			return 0;
++		}
++		if (!wasm) {
++			this.profileStats.misses++;
++			return 0;
++		}
++		const t0 = performance.now();
++		try {
++			if (!this.stats.enabled || !this.#table) throw new Error("JIT not enabled");
++			if (!this.#validSlot(slot)) throw new Error(`bad slot ${slot}`);
++			if (!(wasm.byteLength > 0 && wasm.byteLength <= MAX_MODULE)) throw new Error(`bad cached module length ${wasm.byteLength}`);
++			const bytes = wasm.slice();
++			this.#install(new WebAssembly.Module(bytes), slot, flags);
++			this.#slotBytes.set(slot, bytes);
++			this.profileStats.hits++;
++			this.stats.compiled++;
++			this.stats.bytes += wasm.byteLength;
++			return wasm.byteLength;
++		} catch (e) {
++			this.profileStats.readErrors++;
++			this.#warn(`translation profile hit failed: ${(e as Error)?.message ?? e}`);
++			return -1;
++		} finally {
++			this.#compileTime(t0);
++		}
+ 	}
+ 
+ 	compile(ptr: bigint | number, len: bigint | number, slot: number, flags = 0): number {
+@@ -468,25 +581,10 @@
+ 			// kernel's memory is enough, unless the memory is shared (the JS
+ 			// API takes no shared views; V8 accepts them, others need not).
+ 			const view = new Uint8Array(mem.buffer, p, n);
++			const moduleBytes = this.#opts.translationCache ? view.slice() : undefined;
+ 			const module = new WebAssembly.Module(mem.buffer instanceof ArrayBuffer ? view : view.slice());
+-			const instance = new WebAssembly.Instance(module, { env: { memory: mem, table: table as unknown as WebAssembly.Table } });
+-			const f = instance.exports.f;
+-			if (typeof f !== "function") throw new Error("the module exports no function f");
+-			// cpu = 0: f returns at once, after V8 has compiled it (flags bit 0).
+-			if (flags & WARM) (f as (x: bigint, cpu: bigint, irqp: bigint, jl: bigint) => bigint)(0n, 0n, 0n, 0n);
+-			const idx = this.#big ? BigInt(slot) : slot;
+-			const prev = table.get(idx);
+-			table.set(idx, f);
+-			// Track the instance, not the Module: the table's function keeps the
+-			// instance alive until the slot is freed in every engine, while
+-			// SpiderMonkey's instance does not keep its Module object alive, so
+-			// a registered Module would be reported collected with its code
+-			// still installed.
+-			this.#fin?.register(instance, 0);
+-			// A compile into an installed slot (after a second kw_cpu_init,
+-			// which forgets slots) replaces it and keeps the original stub.
+-			if (this.#saved.has(slot)) this.#freed();
+-			else this.#saved.set(slot, prev);
++			this.#install(module, slot, flags);
++			if (moduleBytes) this.#slotBytes.set(slot, moduleBytes);
+ 			st.compiled++;
+ 			st.bytes += n;
+ 			return this.#cost();
+@@ -495,13 +593,42 @@
+ 			this.#warn(`compile into slot ${slot} failed: ${(e as Error)?.message ?? e}`);
+ 			return -1;
+ 		} finally {
+-			const ms = performance.now() - t0;
+-			st.compileMs += ms;
+-			if (ms > st.maxCompileMs) st.maxCompileMs = ms;
+-			st.live = this.#saved.size;
+-			if (st.live > st.maxLive) st.maxLive = st.live;
+-			this.#publish();
+-		}
++			this.#compileTime(t0);
++		}
++	}
++
++	#profile(ptr: bigint | number, len: bigint | number): Uint8Array {
++		const p = Number(ptr), n = Number(len), mem = this.#opts.memory();
++		if (!(n > 0 && n <= MAX_PROFILE && p >= 0 && p + n <= mem.buffer.byteLength)) throw new Error(`bad range ${p}+${n}`);
++		return new Uint8Array(mem.buffer, p, n).slice();
++	}
++
++	#install(module: WebAssembly.Module, slot: number, flags: number): void {
++		const table = this.#table!;
++		const mem = this.#opts.memory();
++		const instance = new WebAssembly.Instance(module, { env: { memory: mem, table: table as unknown as WebAssembly.Table } });
++		const f = instance.exports.f;
++		if (typeof f !== "function") throw new Error("the module exports no function f");
++		// cpu = 0: f returns at once, after V8 has compiled it (flags bit 0).
++		if (flags & WARM) (f as (x: bigint, cpu: bigint, irqp: bigint, jl: bigint) => bigint)(0n, 0n, 0n, 0n);
++		const idx = this.#big ? BigInt(slot) : slot;
++		const prev = table.get(idx);
++		table.set(idx, f);
++		// Track the instance, not the Module: the table's function keeps the
++		// instance alive until the slot is freed in every engine.
++		this.#fin?.register(instance, 0);
++		if (this.#saved.has(slot)) this.#freed();
++		else this.#saved.set(slot, prev);
++	}
++
++	#compileTime(t0: number): void {
++		const st = this.stats;
++		const ms = performance.now() - t0;
++		st.compileMs += ms;
++		if (ms > st.maxCompileMs) st.maxCompileMs = ms;
++		st.live = this.#saved.size;
++		if (st.live > st.maxLive) st.maxLive = st.live;
++		this.#publish();
+ 	}
+ 
+ 	/**
+@@ -527,6 +654,7 @@
+ 			if (!this.#saved.has(slot) || !this.#table) throw new Error(`free of slot ${slot}, which holds no compiled block`);
+ 			this.#table.set(this.#big ? BigInt(slot) : slot, orig);
+ 			this.#saved.delete(slot);
++			this.#slotBytes.delete(slot);
+ 			this.#freed();
+ 		} catch (e) {
+ 			this.stats.failed++;
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -37,6 +37,10 @@
+ //!       host may call it to make a lazy engine compile f inside the call.
+ //!   kw_host_jit_free(slot: u32)
+ //!       Put the slot's original function back and drop the module.
++//!   kw_host_jit_profile(ptr, len, slot: u32, flags: u32) -> i32
++//!     Optional exact single-block profile cache (caps bit 11). A lookup
++//!     installs freshly bound cached Wasm and returns its byte length, 0 on
++//!     a miss. STORE records the module already installed in slot.
+ //!
+ //! Slots: kwemu owns `npool` stub functions; their table indices are the
+ //! slots. A stub returns "handed back at op 0", so a slot whose code is not
+@@ -132,6 +136,8 @@
+ pub const cap_chain: u32 = 512;
+ /// The engine compiles both WebAssembly wide multiply instructions.
+ pub const cap_wide_mul: u32 = 1024;
++/// The host accepts exact single-block profiles before Wasm emission.
++pub const cap_profile_cache: u32 = 2048;
+ /// Exits that stay in compiled code (`chainOut`) cost little, so a region
+ /// grows along them only after 2^chain_grow_shift times as many exits as
+ /// along exits through `run` (each grow compiles the region again).
+@@ -179,6 +185,8 @@
+ /// kw_host_jit_compile flags: every module returns 0 at once when called
+ /// with cpu = 0 (see `emitModule`).
+ const compile_warm: u32 = 1;
++const profile_store: u32 = 2;
++extern "unkernel" fn kw_host_jit_profile(ptr: [*]const u8, len: usize, slot: u32, flags: u32) i32;
+ extern "unkernel" fn kw_host_jit_free(slot: u32) void;
+ 
+ /// Per-block fields. Empty without the JIT, so the default build keeps the
+@@ -229,6 +237,9 @@
+     exit_grows: u64,
+     members_total: u64,
+     compiles: u64,
++    /// Single-block modules installed before emission, and exact-profile misses.
++    profile_hits: u64,
++    profile_misses: u64,
+     frees: u64,
+     /// Calls into compiled code.
+     entries: u64,
+@@ -1835,8 +1846,64 @@
+             install(cpu, &rg, b.pc >> 12, null);
+             // Making room in the tenured ring may have dropped b's ops.
+             return windowClose(cpu) or b.op == kwemu.op_gone;
++        }
++
++        const profile_header = 80;
++        const profile_format_version = 1;
++        // Bump when emission semantics change without an ABI or profile-format bump.
++        const profile_emitter_version = 20261211;
++
++        fn profileWord(buf: *[buf_size]u8, at: *usize, value: u64, n: usize) void {
++            var v = value;
++            for (0..n) |_| {
++                buf[at.*] = @truncate(v);
++                at.* += 1;
++                v >>= 8;
++            }
++        }
++
++        /// Canonical single-block emission inputs. It includes decoded op tags and
++        /// operands, exact instruction words, embedded guest addresses, backend
++        /// caps, chaining, layout/build versions and validation metadata. It never
++        /// includes host pointers, generations or mutable guest state.
++        fn profile(cpu: *Cpu, b: *const Block) usize {
++            const st = &cpu.priv.jit;
++            const op_bytes = @as(usize, b.n) * @sizeOf(Op);
++            const raw_bytes = @as(usize, b.ninsn) * @sizeOf(u32);
++            var at: usize = 0;
++            for ("KWPROF1\x00") |c| {
++                st.buf[at] = c;
++                at += 1;
++            }
++            profileWord(&st.buf, &at, profile_format_version, 4);
++            profileWord(&st.buf, &at, profile_emitter_version, 4);
++            profileWord(&st.buf, &at, kwemu.abi_version, 4);
++            profileWord(&st.buf, &at, st.caps, 4);
++            profileWord(&st.buf, &at, @intFromBool(st.chain), 4);
++            profileWord(&st.buf, &at, @intFromBool(kwemu.stats_on), 4);
++            profileWord(&st.buf, &at, b.pc, 8);
++            profileWord(&st.buf, &at, b.end_pc, 8);
++            profileWord(&st.buf, &at, b.mask, 8);
++            profileWord(&st.buf, &at, b.n, 4);
++            profileWord(&st.buf, &at, b.ninsn, 4);
++            profileWord(&st.buf, &at, I.slots(b), 4);
++            profileWord(&st.buf, &at, @sizeOf(Cpu), 4);
++            profileWord(&st.buf, &at, @sizeOf(Block), 4);
++            profileWord(&st.buf, &at, priv_off, 4);
++            std.debug.assert(at == profile_header and at + op_bytes + raw_bytes <= buf_size);
++            // Ops and raw words are contiguous. Exclude the last raw slot's
++            // unwritten padding so old arena bytes cannot enter the key.
++            const src: [*]const volatile u8 = @ptrCast(cpu.opArena(kwemu.Slot) + cpu.opIndex(b.op));
++            for (0..op_bytes + raw_bytes) |i| st.buf[at + i] = src[i];
++            return at + op_bytes + raw_bytes;
+         }
+ 
++        fn profileCandidate(cpu: *Cpu, b: *const Block) bool {
++            if (cpu.priv.jit.caps & cap_profile_cache == 0) return false;
++            for (I.ops(cpu, b)) |o| if (!I.supported(o)) return false;
++            return true;
++        }
++
+         /// Compile region `rg` (member 0 first) into a free pool entry for virtual
+         /// page `page` and make it the home of every member that is not compiled
+         /// elsewhere (the others are guests: their code is copied into this module,
+@@ -1878,7 +1945,22 @@
+             rg.n = kept;
+             var closed = false;
+             var limit: usize = b.n;
+-            const len = while (true) {
++            var cache_slot: ?usize = null;
++            var cache_miss = false;
++            var cached_len: usize = 0;
++            if (hot and rg.n == 1 and profileCandidate(cpu, b)) {
++                const i = allocSlot(cpu);
++                cache_slot = i;
++                const got = kw_host_jit_profile(&st.buf, profile(cpu, b), tableSlot(i), compile_warm);
++                if (got > 0 and got <= buf_size) {
++                    cached_len = @intCast(got);
++                    st.profile_hits += 1;
++                } else {
++                    cache_miss = true;
++                    st.profile_misses += 1;
++                }
++            }
++            const len = if (cached_len != 0) cached_len else while (true) {
+                 if (emitModule(cpu, b, if (rg.n > 1) rg else null, &limit)) |n| break n else |e| switch (e) {
+                     error.Unsupported => {
+                         if (hot) b.jx.st = never;
+@@ -1886,6 +1968,7 @@
+                         return;
+                     },
+                     error.Overflow => {
++                        cache_miss = false;
+                         closed = true;
+                         if (grow) |g| {
+                             st.page[g] |= page_closed;
+@@ -1910,20 +1993,25 @@
+                 if (st.owner[g] != 0) freeSlot(cpu, g, .exit_grow);
+                 st.exit_grows += 1;
+             }
+-            const i = allocSlot(cpu);
++            const i = cache_slot orelse allocSlot(cpu);
+             // A guest-only module would never be entered (cut down to its guests).
+             var home = false;
+             for (rg.idx[0..rg.n]) |x| home = home or cpu.priv.blocks[x].jx.st < compiled;
+             if (!home) return;
+             st.max_bytes = @max(st.max_bytes, @as(u32, @intCast(len)));
+             st.size[i] = @intCast(len);
+-            const r = kw_host_jit_compile(&st.buf, len, tableSlot(i), compile_warm);
+-            if (r < 0) {
+-                if (hot) b.jx.st = never;
+-                st.fails += 1;
+-                return;
++            if (cached_len == 0) {
++                const r = kw_host_jit_compile(&st.buf, len, tableSlot(i), compile_warm);
++                if (r < 0) {
++                    if (hot) b.jx.st = never;
++                    st.fails += 1;
++                    return;
++                }
++                costShift(st, r);
++                if (cache_miss and limit == b.n) {
++                    _ = kw_host_jit_profile(&st.buf, profile(cpu, b), tableSlot(i), profile_store);
++                }
+             }
+-            costShift(st, r);
+             st.owner[i] = rg.idx[0] + 1;
+             // A self-loop's own module takes no members either: `findRegion` would
+             // otherwise pull it into the next region of its page (kbench fp's dgemm
+--- a/test/kwemu-jit-host.mjs
++++ b/test/kwemu-jit-host.mjs
+@@ -29,31 +29,32 @@
+ // tests' stand-in for another CPU acting during a compile).
+ // KWEMU_JIT_DUMP=DIR keeps every module as DIR/NNNN.wasm (for wasm-dis).
+ import { writeFileSync } from "node:fs";
+-export function createJitHost({ available = true, eager = false, mem32 = false, strict = false, table: table_ = true, simd = process.env.KWEMU_JIT_SIMD !== "0", fma = process.env.KWEMU_JIT_FMA !== "0", tail = process.env.KWEMU_JIT_TAIL !== "0", v2 = process.env.KWEMU_JIT_V2 === "1", chain = process.env.KWEMU_JIT_CHAIN === "1" } = {}) {
++export function createJitHost({ available = true, eager = false, mem32 = false, strict = false, table: table_ = true, simd = process.env.KWEMU_JIT_SIMD !== "0", fma = process.env.KWEMU_JIT_FMA !== "0", tail = process.env.KWEMU_JIT_TAIL !== "0", v2 = process.env.KWEMU_JIT_V2 === "1", chain = process.env.KWEMU_JIT_CHAIN === "1", profileCache } = {}) {
+   const fused = simd && fma && fusedFma();
+   const wideMul = available && WebAssembly.validate(WIDE_MUL_PROBE);
+   let mem, table, hook, big = true;
+-  const saved = new Map();
+-  const stats = { compiles: 0, frees: 0, failures: 0, bytes: 0, compileNs: 0n, errors: [] };
++  const saved = new Map(), moduleBytes = new Map();
++  const stats = { compiles: 0, frees: 0, failures: 0, bytes: 0, compileNs: 0n, profileHits: 0, profileMisses: 0, profileStores: 0, errors: [] };
+   const idx = (slot) => (big ? BigInt(slot) : slot);
++  function install(module, slot, flags) {
++    const inst = new WebAssembly.Instance(module, { env: { memory: mem, table } });
++    if (saved.has(slot)) {
++      if (strict) stats.errors.push(`compile into installed slot ${slot}`);
++    } else saved.set(slot, table.get(idx(slot)));
++    table.set(idx(slot), inst.exports.f);
++    if (!(flags & 1)) stats.errors.push(`compile without flags bit 0 (slot ${slot})`);
++    else if (inst.exports.f(0n, 0n, 0n, 0n) !== 0n) stats.errors.push(`f(0, 0, 0, 0) did not return 0 (slot ${slot})`);
++  }
+   const imports = {
+-    kw_host_jit_caps: () => (available ? 1 : 0) | (mem32 ? 2 : 0) | (eager ? 4 : 0) | (table_ ? 16 : 0) | (simd ? 32 : 0) | (fused ? 64 : 0) | (tail ? 128 : 0) | (v2 ? 256 : 0) | (chain ? 512 : 0) | (wideMul ? 1024 : 0),
++    kw_host_jit_caps: () => (available ? 1 : 0) | (mem32 ? 2 : 0) | (eager ? 4 : 0) | (table_ ? 16 : 0) | (simd ? 32 : 0) | (fused ? 64 : 0) | (tail ? 128 : 0) | (v2 ? 256 : 0) | (chain ? 512 : 0) | (wideMul ? 1024 : 0) | (profileCache ? 2048 : 0),
+     kw_host_jit_compile(ptr, len, slot, flags) {
+       const t0 = process.hrtime.bigint();
+       try {
+         if (!table) throw new Error("the module does not export __indirect_function_table");
+         const bytes = new Uint8Array(mem.buffer, Number(ptr), Number(len)).slice();
+         if (process.env.KWEMU_JIT_DUMP) writeFileSync(`${process.env.KWEMU_JIT_DUMP}/${String(stats.compiles).padStart(4, "0")}.wasm`, bytes);
+-        const inst = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: { memory: mem, table } });
+-        if (saved.has(slot)) {
+-          if (strict) stats.errors.push(`compile into installed slot ${slot}`);
+-        } else saved.set(slot, table.get(idx(slot)));
+-        table.set(idx(slot), inst.exports.f);
+-        // flags bit 0: f(cpu = 0) returns 0 at once (kw_emu.h), which a
+-        // kernel host calls to make a lazy engine compile f here. Every
+-        // module must have it.
+-        if (!(flags & 1)) stats.errors.push(`compile without flags bit 0 (slot ${slot})`);
+-        else if (inst.exports.f(0n, 0n, 0n, 0n) !== 0n) stats.errors.push(`f(0, 0, 0, 0) did not return 0 (slot ${slot})`);
++        install(new WebAssembly.Module(bytes), slot, flags);
++        moduleBytes.set(slot, bytes);
+         stats.compiles++;
+         stats.bytes += Number(len);
+         // The unit tests' stand-in for another CPU acting during the compile.
+@@ -67,6 +68,32 @@
+         stats.compileNs += process.hrtime.bigint() - t0;
+       }
+     },
++    kw_host_jit_profile(ptr, len, slot, flags) {
++      if (!profileCache) return 0;
++      try {
++        const profile = new Uint8Array(mem.buffer, Number(ptr), Number(len)).slice();
++        if (flags & 2) {
++          const bytes = moduleBytes.get(slot);
++          if (!bytes) throw new Error(`profile store without module bytes in slot ${slot}`);
++          profileCache.store(profile, bytes);
++          stats.profileStores++;
++          return 0;
++        }
++        const bytes = profileCache.lookup(profile);
++        if (!bytes) {
++          stats.profileMisses++;
++          return 0;
++        }
++        install(new WebAssembly.Module(bytes), slot, flags);
++        moduleBytes.set(slot, bytes.slice());
++        stats.profileHits++;
++        return bytes.length;
++      } catch (e) {
++        stats.failures++;
++        if (stats.errors.length < 20) stats.errors.push(`profile failed (slot ${slot}, ${Number(len)} bytes): ${e.message}`);
++        return -1;
++      }
++    },
+     kw_host_jit_free(slot) {
+       if (!saved.has(slot)) {
+         stats.errors.push(`free of slot ${slot} that is not installed`);
+@@ -74,6 +101,7 @@
+       }
+       table.set(idx(slot), saved.get(slot));
+       saved.delete(slot);
++      moduleBytes.delete(slot);
+       stats.frees++;
+     },
+   };
+@@ -90,6 +118,27 @@
+   };
+ }
+ 
++export function createProfileCache(capacity = 256) {
++  const entries = new Map();
++  const key = (profile) => Buffer.from(profile.buffer, profile.byteOffset, profile.byteLength).toString("latin1");
++  return {
++    lookup(profile) {
++      const k = key(profile), bytes = entries.get(k);
++      if (!bytes) return undefined;
++      entries.delete(k);
++      entries.set(k, bytes);
++      return bytes.slice();
++    },
++    store(profile, wasm) {
++      const k = key(profile);
++      entries.delete(k);
++      if (entries.size === capacity) entries.delete(entries.keys().next().value);
++      entries.set(k, wasm.slice());
++    },
++    get size() { return entries.size; },
++  };
++}
++
+ // A function that uses both wide multiplies and drops both results of each.
+ const WIDE_MUL_PROBE = new Uint8Array([
+   0, 97, 115, 109, 1, 0, 0, 0,
+
