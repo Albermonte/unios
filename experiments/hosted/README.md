@@ -38,13 +38,14 @@ pnpm check:hosted
 
 The static output is `.build/site/`. The Worker configuration uses the custom domain `unios.run` with public preview URLs disabled. To publish, the owner must activate the domain's Cloudflare zone, authenticate Wrangler for that account, and run `pnpm deploy:hosted`. `_headers` sets COOP and COEP for the page and worker scripts. Use the same HTTPS origin on subsequent visits. [Cloudflare custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) · [Static asset headers](https://developers.cloudflare.com/workers/static-assets/headers/)
 
-For a private latency trial, pass the path to the uncompressed HID-patched `ikernel` as `UNIOS_IKERNEL`.
+For a private latency trial, set `UNIOS_IKERNEL` to a candidate `ikernel` and `UNIOS_KERNEL` to a candidate `kernel.wasm`. Either can be raw or gzip, and either can be left unset to keep the release file. [build-ikernel.sh](../latency/kernel-build/build-ikernel.sh) and [build-jitbias.sh](../latency/kernel-build/build-jitbias.sh) produce them.
 
 ```sh
-UNIOS_IKERNEL="$IKERNEL_R2" pnpm build:hosted "$UNIOS_RUNTIME" --hid-wake
+UNIOS_KERNEL="$CACHE/out/kernel-jitbias.wasm" UNIOS_IKERNEL="$CACHE/out/ikernel-r3" \
+  pnpm build:hosted "$UNIOS_RUNTIME"
 ```
 
-Serve `.build/latency-site/` on loopback with the headers in `_headers`. The candidate manifest advertises `hidWake: true`. The stock build emits `hidWake: false` because its ikernel disconnects on an `IDWK` packet. The candidate uses the release Linux kernel by default, which ignores the per-task JIT request. The JIT latency trial requires the matching patched Linux/kwemu runtime.
+The candidate goes to `.build/latency-site/`, without the source package or `hosted-assets.json`, so `pnpm check:hosted` and `deploy:hosted` never see it. Serve it on loopback with the headers in `_headers`. Both files are hashed into `buildId`, so a saved session from another runtime is not resumed. `runtime.json` sets `hidWake: true` when `UNIOS_IKERNEL` is set, because the stock ikernel disconnects on an `IDWK` packet. `UNIOS_HID_WAKE=0` turns it off for an ikernel built without hid-wake.patch. The stock build emits `hidWake: false`. [M2 Pro acceptance runbook](../latency/ACCEPTANCE.md)
 
 ## Deploy the tested build
 
