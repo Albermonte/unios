@@ -1,5 +1,6 @@
 import { createKernel, encodeSnapshot, decodeSnapshot } from '/sdk/web.mjs';
 import { readPanel, touch, home, wake, installWheelInput } from './panel.mjs';
+import { disableAsyncCa, warmSettings } from './warm-setup.mjs';
 
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -216,7 +217,6 @@ let initializingVM, saveSession;
 export async function prepareWarmSession(scale) {
   const checkpoint = saveSession;
   if (!checkpoint) throw new Error('Warm setup requires a suspendable guest session');
-  const { warmSettings } = await import('./warm-setup.mjs');
   const tap = async (x, y) => {
     const link = writer;
     if (!link || activePointer !== undefined) throw new Error('Warm setup requires an idle connected panel');
@@ -371,15 +371,29 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
   const refresh = options.has('refresh') ? Number(options.get('refresh')) : undefined;
   const scale = options.get('panelScale');
   const panelSrgb = options.get('panelSrgb') === '1';
-  const delay = Number(options.get('hidWatchdogMs') ?? 1500);
-  if (options.get('hidWatchdog') !== '0' && (!Number.isInteger(delay) || delay < 1 || delay > 2_147_483_647)) {
-    throw new Error('hidWatchdogMs must be a positive whole number of milliseconds');
-  }
   if (scale !== null && !/^[123]$/.test(scale)) throw new Error('panelScale must be 1, 2 or 3');
   if (refresh !== undefined && (!Number.isInteger(refresh) || refresh < 10 || refresh > 240)) {
     throw new Error('refresh must be an integer from 10 to 240 Hz');
   }
   const config = hostedConfig ?? await (await fetch('/config')).json();
+  const watchdog = options.get('hidWatchdog');
+  const watchHid = watchdog !== '0' && (watchdog === '1' || config.hidWake === true);
+  const delay = Number(options.get('hidWatchdogMs') ?? 1500);
+  if (watchHid && (!Number.isInteger(delay) || delay < 1 || delay > 2_147_483_647)) {
+    throw new Error('hidWatchdogMs must be a positive whole number of milliseconds');
+  }
+  const guestOptions = [];
+  if (disableAsyncCa(options)) {
+    guestOptions.push('--guest-env', 'CA_DISABLE_ASYNCHRONOUS=1');
+  }
+  const jitBias = options.get('jitBias');
+  if (jitBias === '1') guestOptions.push('--jit-bias');
+  else if (jitBias !== null && jitBias !== '0') {
+    if (!/^\d+:\d+$/.test(jitBias) || jitBias.split(':').some(value => Number(value) > 0xffffffff)) {
+      throw new Error('jitBias must be 0, 1 or a pair of unsigned 32-bit thresholds (fg:bg)');
+    }
+    guestOptions.push('--jit-bias=' + jitBias);
+  }
   if (options.has('setup') && !config.initializing) throw new Error('Setup requires its own asset server');
   const response = await fetch('/ikernel');
   if (!response.ok) throw new Error('Cannot load ikernel: ' + response.status);
@@ -394,7 +408,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
       if (!config.buildId) throw new Error('Restart the asset server to enable suspend');
       const pin = JSON.stringify([config.buildId, config.memoryMiB, cpus, refresh, scale,
         options.has('sharedPanel'), options.has('sampleCpu'), options.get('diagnostics'),
-        ...(panelSrgb ? [panelSrgb] : [])]);
+        ...(panelSrgb ? [panelSrgb] : []), ...(guestOptions.length ? [guestOptions] : [])]);
       try { store = await openSuspendStore({ diskName, pin, encodeSnapshot, decodeSnapshot }); }
       catch (error) { if (options.has('suspend')) throw error; }
       const state = store ? await store.inspect() : 'empty';
@@ -424,7 +438,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
       throw error;
     }
     const connection = new AbortController();
-    watchdogMs = options.get('hidWatchdog') === '0' ? undefined : delay;
+    watchdogMs = watchHid ? delay : undefined;
     connection.signal.addEventListener('abort', cancelWakes, { once: true });
     activeVM = vm;
     const warmApps = saved?.state.warmApps === true;
@@ -455,6 +469,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
       if (diagnostics && options.get('diagnostics') !== 'quiet') {
         args.push('--log', options.get('diagnostics') === 'verbose' ? 'load,missing' : 'load');
       }
+      args.push(...guestOptions);
       const child = saved ? await vm.attach(saved.state.sessionId) :
         await vm.spawn('/tmp/ikernel', [...args, '/sbin/launchd'], store ? { detachable: true } : { pty: false });
       if (saved) {

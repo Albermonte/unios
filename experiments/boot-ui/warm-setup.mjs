@@ -3,6 +3,10 @@ import { sampleFrame } from './home-frame.mjs';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const timeoutMs = 120_000;
 
+export function disableAsyncCa(options) {
+  return (options.get('disableAsyncCa') ?? options.get('warmSetup')) === '1';
+}
+
 function difference(left, right) {
   let changed = 0;
   for (let i = 0; i < left.length; i++) changed += left[i] !== right[i];

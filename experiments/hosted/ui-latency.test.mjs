@@ -125,7 +125,7 @@ const files = {
   '/site.css': './site.css',
 };
 
-async function open(hosted, query) {
+async function open(hosted, query, runtime = {}) {
   const page = await browser.newPage({ viewport: { width: 440, height: 800 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -140,7 +140,7 @@ async function open(hosted, query) {
     if (pathname === '/sdk/web.mjs') return reply(sdk);
     if (pathname === '/ikernel') return reply(Buffer.from([0]), 'application/octet-stream');
     if (pathname === '/root.ext4') return reply(Buffer.alloc(512), 'application/octet-stream', 206);
-    if (pathname === '/config' || pathname === '/runtime.json') return reply(JSON.stringify({ diskId: 'fixture', memoryMiB: 384, buildId: 'fixture' }), 'application/json');
+    if (pathname === '/config' || pathname === '/runtime.json') return reply(JSON.stringify({ diskId: 'fixture', memoryMiB: 384, buildId: 'fixture', ...runtime }), 'application/json');
     if (pathname === '/disk.mjs') return reply(`
       export async function registerDiskWorker() {}
       export async function restoreDisk() { return { id: 'fixture', url: '/root.ext4' }; }
@@ -172,10 +172,23 @@ const packets = page => page.evaluate(() => window.panelFixture.packets);
 const touchTag = 0x43544449, wakeTag = 0x4b574449;
 
 try {
+  for (const [query, runtime] of [
+    [{}, {}],
+    [{}, { hidWake: false }],
+    [{ hidWatchdog: '0' }, { hidWake: true }],
+  ]) {
+    const { page, errors, x, y } = await open(true, { hidWatchdogMs: '30', ...query }, runtime);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(120);
+    assert.deepEqual((await packets(page)).map(([tag, , phase]) => [tag, phase]), [[touchTag, 0], [touchTag, 2]]);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
   for (const hosted of [false, true]) {
     const { page, errors, x, y } = await open(hosted, {
+      ...(!hosted && { hidWatchdog: '1' }),
       hidWatchdogMs: '180', panelSrgb: '1',
-    });
+    }, hosted ? { hidWake: true } : {});
     await pixels(page, true);
     await page.evaluate(() => {
       const canvas = document.querySelector('canvas');
@@ -230,25 +243,36 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
-  const { page, x, y } = await open(false, { hidWatchdog: '0', hidWatchdogMs: '30' });
-  await page.mouse.click(x, y);
-  await page.waitForTimeout(120);
-  assert.deepEqual((await packets(page)).map(([tag, , phase]) => [tag, phase]), [[touchTag, 0], [touchTag, 2]]);
-  console.log('Touch ripple ≤50 ms with unchanged canvas bytes. HID watchdog emitted one wake, zero duplicate touches, and zero wakes after a new frame, disconnect, or opt-out.');
+  console.log('Touch ripple ≤50 ms. Stock IDWK: 0. Patched and explicit opt-in IDWK: 1 each. After new frame, disconnect, or opt-out: 0.');
 
-  const { page: warm, errors } = await open(true, { warmSetup: '1', panelScale: '1', panelSrgb: '1' });
+  for (const [jitBias, flag] of [['1', '--jit-bias'], ['4096:4294967295', '--jit-bias=4096:4294967295']]) {
+    const { page, errors } = await open(true, { disableAsyncCa: '1', jitBias, panelSrgb: '1' });
+    assert.deepEqual(await page.evaluate(() => window.panelFixture.args.slice(-5)),
+      ['--panel-srgb', '--guest-env', 'CA_DISABLE_ASYNCHRONOUS=1', flag, '/sbin/launchd']);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+
+  const { page: warm, errors } = await open(true, { warmSetup: '1', panelScale: '1', panelSrgb: '1', jitBias: '1' });
+  assert.deepEqual(await warm.evaluate(() => window.panelFixture.args.slice(-5)),
+    ['--panel-srgb', '--guest-env', 'CA_DISABLE_ASYNCHRONOUS=1', '--jit-bias', '/sbin/launchd']);
   await warm.getByRole('button', { name: 'Resume', exact: true }).waitFor({ timeout: 15_000 });
   assert.deepEqual(await warm.evaluate(() => window.panelFixture.rates), [.125, 1]);
   assert.deepEqual(await warm.evaluate(() => window.panelFixture.checkpoint), { rate: 1, screen: 'home', synced: true });
-  const url = warm.url();
-  await warm.goto(url.replace('&panelSrgb=1', ''));
-  await warm.getByRole('button', { name: 'Discard saved session and boot' }).waitFor({ timeout: 5000 });
-  await warm.goto(url);
+  const url = new URL(warm.url());
+  url.searchParams.set('disableAsyncCa', '1');
+  for (const option of ['panelSrgb', 'jitBias', 'disableAsyncCa']) {
+    const changed = new URL(url);
+    changed.searchParams.set(option, '0');
+    await warm.goto(changed.href);
+    await warm.getByRole('button', { name: 'Discard saved session and boot' }).waitFor({ timeout: 5000 });
+  }
+  await warm.goto(url.href);
   await warm.waitForFunction(() => document.querySelector('#speed').value === '1', null, { timeout: 10000 });
   await warm.locator('canvas').click();
   assert.deepEqual(await warm.evaluate(() => window.panelFixture.rates), []);
   assert.deepEqual(errors, []);
-  console.log('Warm setup navigated Settings → General → Back → Home, flushed, pinned sRGB, and resumed at 1×.');
+  console.log('Warm setup navigated Settings → General → Back → Home, flushed, pinned sRGB, async CA and JIT bias, and resumed at 1×.');
 } finally {
   await browser.close();
 }

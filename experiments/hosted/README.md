@@ -10,7 +10,7 @@ Use desktop Chromium with WebAssembly threads, service workers and cross-origin 
 2. Leave the tab open through the first boot. The page checks the SpringBoard startup notification and the live Home icon grid before it flushes the guest disk and records readiness. Guest writes go to a private overlay in this browser profile.
 3. **Save disk** flushes guest writes. **Suspend** also saves guest RAM so the next opening can resume the same session. **Erase** deletes the overlay and saved session. Changing CPUs, memory or resolution saves the disk and restarts iOS.
 
-On the default iPhone14,7 / 24B156 Home and light-mode Settings layout, open the page with `?warmSetup=1` to prepare a warm checkpoint. After Home is ready, UniOS opens Settings, visits General, goes back and returns to Home. Wait for **Resume** before leaving. The saved session retains Settings and reopens at full guest speed from the same origin and browser profile.
+On the default iPhone14,7 / 24B156 Home and light-mode Settings layout, open the page with `?warmSetup=1` to prepare a warm checkpoint. This disables asynchronous Core Animation layers by default to avoid the QuartzCore assertion on return to Home. After Home is ready, UniOS opens Settings, visits General, goes back and returns to Home. Wait for **Resume** before leaving. The saved session retains Settings and reopens at full guest speed from the same origin and browser profile. Reopen with the same boot options.
 
 **Use your own** opens the earlier picker for a prepared chunk directory or an ext4 disk. Direct folder mounting avoids a second multi-gigabyte copy. Chrome can ask for the folder again after a restart. Use a real-file directory. On macOS, if a local prepared directory refers to base chunks with symlinks, make a private materialized copy before selecting it.
 
@@ -37,6 +37,14 @@ pnpm check:hosted
 ```
 
 The static output is `.build/site/`. The Worker configuration uses the custom domain `unios.run` with public preview URLs disabled. To publish, the owner must activate the domain's Cloudflare zone, authenticate Wrangler for that account, and run `pnpm deploy:hosted`. `_headers` sets COOP and COEP for the page and worker scripts. Use the same HTTPS origin on subsequent visits. [Cloudflare custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) · [Static asset headers](https://developers.cloudflare.com/workers/static-assets/headers/)
+
+For a private latency trial, pass the path to the uncompressed HID-patched `ikernel` as `UNIOS_IKERNEL`.
+
+```sh
+UNIOS_IKERNEL="$IKERNEL_R2" pnpm build:hosted "$UNIOS_RUNTIME" --hid-wake
+```
+
+Serve `.build/latency-site/` on loopback with the headers in `_headers`. The candidate manifest advertises `hidWake: true`. The stock build emits `hidWake: false` because its ikernel disconnects on an `IDWK` packet. The candidate uses the release Linux kernel by default, which ignores the per-task JIT request. The JIT latency trial requires the matching patched Linux/kwemu runtime.
 
 ## Deploy the tested build
 
@@ -71,7 +79,7 @@ Add `--gate-ms 3000` or set `GATE_MS=3000` to fail this cold-boot check when a t
 
 ### M2 Pro navigation gate
 
-On the M2 Pro, serve the candidate runtime on a private loopback origin. With the prepared 24B156 disk, open Settings → General, click **Suspend**, wait for **Resume** and close the dedicated Chrome profile. Use the same URL, runtime and panel options for the benchmark. The reference directory must contain private native framebuffer exports named `settings.png` and `general.png`.
+On the M2 Pro, serve the candidate runtime on a private loopback origin. Use `?warmSetup=1&disableAsyncCa=1&jitBias=1&panelSrgb=1` with the patched iDroid and Linux/kwemu runtime. With the prepared 24B156 disk, wait for the warm checkpoint and resume it. Open Settings → General, click **Suspend**, wait for **Resume** and close the dedicated Chrome profile. Use the same URL, runtime and panel options for the benchmark. The reference directory must contain private native framebuffer exports named `settings.png` and `general.png`.
 
 ```sh
 TEST_CERT_SPKI="$CERT_PIN" CHROMIUM="$CHROME" \
