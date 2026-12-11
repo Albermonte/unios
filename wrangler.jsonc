@@ -4,6 +4,16 @@
   "compatibility_date": "2026-11-29",
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "unios.run", "custom_domain": true }],
-  "assets": { "directory": "./.build/site", "not_found_handling": "none" }
+  "routes": [
+    { "pattern": "unios.run", "custom_domain": true },
+    { "pattern": "www.unios.run", "custom_domain": true }
+  ],
+  "main": "./experiments/hosted/worker.mjs",
+  "assets": {
+    "directory": "./.build/site",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "run_worker_first": ["/disk/*"]
+  },
+  "r2_buckets": [{ "binding": "DISK", "bucket_name": "unios-disk" }]
 }

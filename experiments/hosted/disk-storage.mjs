@@ -111,11 +111,9 @@ async function chunkInfo(handle) {
   return [handle.name, file.size, file.lastModified];
 }
 
-async function loadChunk(directory, [name, size, modified]) {
-  const file = await (await directory.getFileHandle(name)).getFile();
-  if (file.size !== size || file.lastModified !== modified) throw new Error('Prepared disk chunk changed: ' + name);
+async function inflate(stream, name) {
   const bytes = new Uint8Array(chunkBytes);
-  const reader = file.stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+  const reader = stream.pipeThrough(new DecompressionStream('gzip')).getReader();
   let offset = 0;
   try {
     for (let result = await reader.read(); !result.done; result = await reader.read()) {
@@ -130,24 +128,77 @@ async function loadChunk(directory, [name, size, modified]) {
   return bytes;
 }
 
+async function loadChunk(directory, [name, size, modified]) {
+  const file = await (await directory.getFileHandle(name)).getFile();
+  if (file.size !== size || file.lastModified !== modified) throw new Error('Prepared disk chunk changed: ' + name);
+  return inflate(file.stream(), name);
+}
+
+export const hostedCachePrefix = 'unios-disk-';
+
+async function cachedBytes(cache, key, download) {
+  const hit = await cache.match(key);
+  if (hit) return new Uint8Array(await hit.arrayBuffer());
+  const bytes = await download();
+  await cache.put(key, new Response(bytes)).catch(error => console.warn('Disk cache write failed', error));
+  return bytes;
+}
+
+async function downloadRange(url, offset, length) {
+  const response = await fetch(url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
+  if (response.status !== 206) throw new Error(`Disk download failed: HTTP ${response.status}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length !== length) throw new Error('Disk download was incomplete.');
+  return bytes;
+}
+
+async function remoteChunks(mount) {
+  const root = new URL(mount.url, base);
+  const cache = await caches.open(hostedCachePrefix + mount.id);
+  const index = JSON.parse(new TextDecoder().decode(await cachedBytes(cache, new URL('index.json', root), async () => {
+    const response = await fetch(new URL('index.json', root));
+    if (!response.ok) throw new Error(`Disk index unavailable: HTTP ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+  })));
+  if (index.version !== 1 || index.size !== mount.size || index.chunkBytes !== chunkBytes) {
+    throw new Error('Hosted disk geometry changed.');
+  }
+  const chunks = new Map();
+  for (let i = 0; i < index.chunks.length; i += 4) chunks.set(index.chunks[i], index.chunks.slice(i + 1, i + 4));
+  return {
+    has: number => chunks.has(number),
+    async load(number) {
+      const [pack, offset, length] = chunks.get(number);
+      const name = number.toString(16).padStart(8, '0') + '.gz';
+      const packURL = new URL('p' + String(pack).padStart(5, '0') + '.bin', root);
+      const bytes = await cachedBytes(cache, new URL('chunk/' + name, root), () => downloadRange(packURL, offset, length));
+      return inflate(new Blob([bytes]).stream(), name);
+    },
+  };
+}
+
 export async function openDisk(mount) {
   if (mount.kind === 'raw') {
     const file = await (await (await rawDirectory()).getFileHandle(mount.id)).getFile();
     if (file.size !== mount.size) throw new Error('Imported disk size changed.');
     return (start, end) => file.slice(start, end);
   }
-  if ((await readGeometry(mount.directory)).size !== mount.size) throw new Error('Prepared disk geometry changed.');
-  const files = new Map(mount.files.map(file => [file[0], file]));
+  let chunks;
+  if (mount.kind === 'remote') {
+    chunks = await remoteChunks(mount);
+  } else {
+    if ((await readGeometry(mount.directory)).size !== mount.size) throw new Error('Prepared disk geometry changed.');
+    const files = new Map(mount.files.map(file => [Number.parseInt(file[0], 16), file]));
+    chunks = { has: number => files.has(number), load: number => loadChunk(mount.directory, files.get(number)) };
+  }
   const pages = new Map();
   const hole = new Uint8Array(chunkBytes);
   async function part(position, end) {
     const index = Math.floor(position / chunkBytes);
-    const name = index.toString(16).padStart(8, '0') + '.gz';
-    const metadata = files.get(name);
     const offset = position % chunkBytes;
     const length = Math.min(end - position, chunkBytes - offset);
-    if (!metadata) return hole.subarray(offset, offset + length);
-    const pending = pages.get(index) ?? loadChunk(mount.directory, metadata);
+    if (!chunks.has(index)) return hole.subarray(offset, offset + length);
+    const pending = pages.get(index) ?? chunks.load(index);
     pages.delete(index);
     pages.set(index, pending);
     if (pages.size > 32) pages.delete(pages.keys().next().value);

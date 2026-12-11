@@ -15,18 +15,23 @@ for (const name of ['index.html', 'hosted.mjs', 'site.css', '_headers', 'sources
   'disk.mjs', 'disk-range.mjs', 'disk-storage.mjs', 'import-folder.mjs']) {
   files.set(name, join(here, name));
 }
+for (const name of ['fonts/onest-latin.woff2', 'fonts/jetbrains-mono-latin.woff2', 'fonts/OFL-Onest.txt', 'fonts/OFL-JetBrainsMono.txt']) {
+  files.set(name, join(here, name));
+}
 for (const name of ['boot.mjs', 'panel.mjs', 'suspend.mjs', 'home-frame.mjs']) {
   files.set(name, join(here, '../boot-ui', name));
 }
 files.set('scanout.mjs', join(here, '../launchd/kwemu-scanout/scanout.mjs'));
 files.set('GPL-2.0.txt', join(root, 'artifacts/GPL-2.0.txt'));
+files.set('icon.svg', join(root, 'assets/icon.svg'));
 files.set('base.cpio', join(runtime, 'base.cpio'));
 for (const name of ['web.mjs', '_chunks/core.mjs', '_chunks/rolldown-runtime.mjs', '_chunks/vk-host.mjs', '_chunks/vk-shader.mjs']) {
   files.set('sdk/' + name, join(runtime, 'sdk-first-touch-e33fa0c', name));
 }
 await mkdir(join(out, 'sdk/_chunks'), { recursive: true });
+await mkdir(join(out, 'fonts'), { recursive: true });
 // Wrangler publishes everything under out, including files left by previous builds.
-const expected = new Set([...files.keys(), ...sourceAssetNames, 'ikernel', 'kernel.wasm', 'runtime.json', 'sdk', 'sdk/_chunks']);
+const expected = new Set([...files.keys(), ...sourceAssetNames, 'ikernel', 'kernel.wasm', 'runtime.json', 'sdk', 'sdk/_chunks', 'fonts']);
 for (const name of await readdir(out, { recursive: true })) {
   if (!expected.has(name) || (await lstat(join(out, name))).isSymbolicLink()) throw new Error('Unexpected public asset: ' + name);
 }
@@ -42,6 +47,11 @@ for (const [asset, archive] of [['ikernel', 'hosted-ikernel.gz'], ['kernel.wasm'
   await writeFile(join(out, asset), bytes);
 }
 const config = { memoryMiB: 2560, buildId: runtimeHash.digest('hex') };
+const hostedDisk = await readFile(join(root, '.build/disk/latest.json'), 'utf8').then(JSON.parse, error => {
+  if (error.code === 'ENOENT') return undefined;
+  throw error;
+});
+if (hostedDisk) config.disk = { id: hostedDisk.id, size: hostedDisk.size };
 await writeFile(join(out, 'runtime.json'), JSON.stringify(config) + '\n');
 await packageSources({ runtime, out });
 

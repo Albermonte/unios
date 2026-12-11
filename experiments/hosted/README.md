@@ -1,16 +1,28 @@
 # Running UniOS on a website
 
-Cloudflare Workers Static Assets serves the UniOS page, JavaScript SDK, Linux kernel, base initramfs and ikernel. The browser runs Linux and the iOS userspace. A service worker answers disk Range requests from browser storage or a visitor-selected directory. Each installation gets a private writable overlay. The public asset directory has no firmware or saved device state.
+Cloudflare Workers Static Assets serves the UniOS page, JavaScript SDK, Linux kernel, base initramfs and ikernel. The browser runs Linux and the iOS userspace. A service worker answers disk Range requests from browser storage or a visitor-selected directory. Each installation gets a private writable overlay. The public asset directory has no firmware or saved device state. A Worker serves the prepared disk from R2.
 
 ## Open an installation
 
 Use desktop Chromium with WebAssembly threads, service workers and cross-origin isolation. Tests used Chrome 158 on an M2 Pro with six guest vCPUs and 2.5 GiB of guest RAM.
 
-1. Choose or drop a private, prepared chunk directory, or import an ext4 disk. A chunk directory contains `disk.json` and the gzip chunks. The ext4 root must contain `/sbin/launchd` or `/root/sbin/launchd`. An untouched IPSW still needs firmware preparation. [Preparation instructions](../launchd/README.md)
-2. Leave the tab open through the first boot. The page checks the SpringBoard startup notification and the live Home icon grid before it flushes the guest disk and records readiness. On return, use the same origin and browser profile to recover the writable overlay.
-3. **Save disk** flushes guest writes. **Suspend** also saves guest RAM so the next opening can resume the same session. Browser storage eviction or clearing site data can remove both. Keep your original private disk.
+1. Open the site. It mounts the prepared UniOS disk from `/disk/` and boots without any selection. The service worker downloads the disk chunks it needs and keeps them in the Cache API, so later visits read them locally.
+2. Leave the tab open through the first boot. The page checks the SpringBoard startup notification and the live Home icon grid before it flushes the guest disk and records readiness. Guest writes go to a private overlay in this browser profile.
+3. **Save disk** flushes guest writes. **Suspend** also saves guest RAM so the next opening can resume the same session. **Erase** deletes the overlay and saved session. Changing CPUs, memory or resolution saves the disk and restarts iOS.
 
-Direct folder mounting avoids a second multi-gigabyte copy. Chrome can ask for the folder again after a restart. Reselect the same directory to retain the overlay. Use a real-file directory. On macOS, if a local prepared directory refers to base chunks with symlinks, make a private materialized copy before selecting it. Compressed import is optional and requires enough origin quota for the complete folder. Raw import needs space for the full logical ext4 image.
+**Use your own** opens the earlier picker for a prepared chunk directory or an ext4 disk. Direct folder mounting avoids a second multi-gigabyte copy. Chrome can ask for the folder again after a restart. Use a real-file directory. On macOS, if a local prepared directory refers to base chunks with symlinks, make a private materialized copy before selecting it.
+
+## Publish the disk
+
+The Worker in `worker.mjs` serves `/disk/<id>/` from the R2 bucket `unios-disk`. Everything else comes from static assets. Pack a prepared chunk directory into 64 MiB objects, then upload them. Packing writes `.build/disk/<id>/` and `.build/disk/latest.json`. The next hosted build puts that disk in `runtime.json`.
+
+```sh
+pnpm exec wrangler r2 bucket create unios-disk
+pnpm pack:disk "$PREPARED_DIRECTORY"
+pnpm upload:disk
+```
+
+Use `pnpm upload:disk --local` with `wrangler dev` to test against local R2 storage.
 
 ## Build for unios.run
 

@@ -1,17 +1,87 @@
 import { importFolder } from './import-folder.mjs';
-import { registerDiskWorker, restoreDisk, importRawDisk, mountChunkDirectory } from './disk.mjs';
+import { registerDiskWorker, restoreDisk, importRawDisk, mountChunkDirectory, mountHostedDisk } from './disk.mjs';
 import { sampleFrame } from './home-frame.mjs';
 
 const el = id => document.getElementById(id);
+const canvas = document.querySelector('canvas');
+const settingsKey = 'unios-settings';
+const nextBootKey = 'unios-next-boot';
+const settingChoices = { cpus: ['2', '4', '6'], memory: ['1536', '2560'], panelScale: ['1', '2', '3'] };
+const settingDefaults = { cpus: '6', memory: '2560', panelScale: '2' };
+const expectedBootSeconds = 150;
+let opening = false, running = false, runtime, bootStarted;
+
 const message = text => { el('notice').textContent = text; };
-let opening = false;
+const progress = text => { el('progress').textContent = text; };
+
+function storageValue(storage, key) {
+  try { return storage.getItem(key); } catch { return null; }
+}
+function setStorageValue(storage, key, value) {
+  try { value === null ? storage.removeItem(key) : storage.setItem(key, value); } catch {}
+}
+
+function loadSettings() {
+  let saved = {};
+  try { saved = JSON.parse(storageValue(localStorage, settingsKey)) ?? {}; } catch {}
+  const settings = {};
+  for (const [name, choices] of Object.entries(settingChoices)) {
+    settings[name] = choices.includes(saved[name]) ? saved[name] : settingDefaults[name];
+  }
+  return settings;
+}
+
+function clock(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+}
+
+function showCover(title, note) {
+  el('cover').hidden = false;
+  el('cover').classList.remove('fading');
+  el('cover-title').textContent = title;
+  el('cover-note').textContent = note;
+}
+function hideCover() {
+  const cover = el('cover');
+  if (cover.hidden || cover.classList.contains('fading')) return;
+  cover.classList.add('fading');
+  setTimeout(() => { cover.hidden = true; }, 600);
+}
+function fail(text) {
+  el('cover').hidden = true;
+  el('failure').hidden = false;
+  el('failure-text').textContent = text;
+}
+
+let clockTimer;
+function startBootClock() {
+  bootStarted = performance.now();
+  el('expect-boot').classList.add('running');
+  const tick = () => {
+    const seconds = (performance.now() - bootStarted) / 1000;
+    el('cover-clock').textContent = clock(seconds);
+    el('expect-clock').textContent = clock(seconds) + ' elapsed';
+    el('expect-boot').style.setProperty('--fill', String(Math.min(seconds / expectedBootSeconds, 1)));
+  };
+  tick();
+  clockTimer = setInterval(tick, 1000);
+}
+function stopBootClock(text) {
+  clearInterval(clockTimer);
+  el('stage').classList.add('lit');
+  el('expect-boot').classList.remove('running');
+  el('expect-boot').classList.add('done');
+  el('expect-boot').style.setProperty('--fill', '1');
+  el('expect-clock').textContent = text;
+}
+
 async function folderDisk(handle) {
   if (!el('copy').checked) return mountChunkDirectory(handle);
   message('Checking folder for import…');
   let last = -1;
-  return importFolder(handle,(bytes,total) => {
-    const pct = Math.floor(100*bytes/total);
-    if (pct !== last) message('Copying compressed disk to this browser · '+pct+'%');
+  return importFolder(handle, (bytes, total) => {
+    const pct = Math.floor(100 * bytes / total);
+    if (pct !== last) message('Copying compressed disk to this browser · ' + pct + '%');
     last = pct;
   });
 }
@@ -19,64 +89,122 @@ function busy(value) {
   for (const id of ['folder', 'file', 'allow']) el(id).disabled = value;
 }
 async function openDisk(operation) {
-  if (opening) return;
+  if (opening || running) return;
   opening = true;
   busy(true);
   try {
     await navigator.locks.request('unios-hosted-installation', { ifAvailable: true }, async lock => {
-      if (!lock) throw new Error('This installation is open in another tab.');
+      if (!lock) throw new Error('UniOS is already open in another tab. Close it, then reload this page.');
       await runDisk(operation);
     });
   } catch (error) {
     if (error.name !== 'AbortError') {
       message(error.message);
-      if (!el('device').hidden) el('status').textContent = 'Boot failed: ' + error.message;
+      if (!el('own-disk').open) fail(error.message);
     }
   } finally { opening = false; busy(false); }
 }
 
+function suspendFileName(diskId) {
+  return 'unios-suspend-idroid-' + diskId + '.bin';
+}
+async function forgetDisk(diskId, { overlay = true } = {}) {
+  const root = await navigator.storage.getDirectory();
+  await root.removeEntry(suspendFileName(diskId)).catch(error => {
+    if (error.name !== 'NotFoundError') throw error;
+  });
+  if (!overlay) return;
+  const { resetHttpDisk } = await import('./sdk/web.mjs');
+  await resetHttpDisk('idroid-' + diskId);
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith('unios-initialized:') && key.endsWith(':' + diskId)) setStorageValue(localStorage, key, null);
+  }
+}
+
+function showDisk(disk) {
+  const hosted = disk.kind === 'remote';
+  el('disk-name').textContent = hosted ? 'UniOS disk' : disk.name || 'Your disk';
+  el('disk-hosted').hidden = hosted || !runtime.disk;
+  el('disk-own').hidden = !hosted;
+}
+
 async function runDisk(operation) {
   const disk = await operation();
-  if (!disk) { message('Choose a disk to begin.'); return; }
+  if (!disk) {
+    message('Choose a disk to begin.');
+    el('cover').hidden = true;
+    el('own-disk').showModal();
+    return;
+  }
   if (disk.permission && disk.permission !== 'granted') {
     el('allow').hidden = false;
     message('Allow this site to read your saved disk folder.');
+    el('cover').hidden = true;
+    if (!el('own-disk').open) el('own-disk').showModal();
     return;
   }
-  const response = await fetch('./runtime.json');
-  if (!response.ok) throw new Error('Cannot load runtime manifest');
-  const config = await response.json();
+  if (el('own-disk').open) el('own-disk').close();
+  el('cover').hidden = false;
+  if (disk.previous?.kind === 'remote') await forgetDisk(disk.previous.id);
+  const pending = storageValue(sessionStorage, nextBootKey);
+  setStorageValue(sessionStorage, nextBootKey, null);
+  if (pending === 'erase') await forgetDisk(disk.id);
+  else if (pending === 'restart' || pending === 'reboot') await forgetDisk(disk.id, { overlay: false });
+  showDisk(disk);
+
+  showCover('Starting iOS', 'Checking the disk…');
   const probe = await fetch(disk.url, { headers: { Range: 'bytes=0-511' } });
   if (probe.status !== 206 || (await probe.arrayBuffer()).byteLength !== 512)
-    throw new Error('The local disk reader did not return the first sector.');
+    throw new Error('The disk reader did not return the first sector. Reload to retry.');
   const { boot, inspectBoot, syncDisk, setGuestSpeed } = await import('./boot.mjs');
+  const settings = loadSettings();
   const options = new URLSearchParams(location.search);
-  for (const [k,v] of Object.entries({cpus:'6',panelScale:'2',suspend:'1',sharedPanel:'1',adaptiveClock:'1',diagnostics:'quiet'}))
-    if (!options.has(k)) options.set(k,v);
-  el('picker').hidden = true;
-  el('device').hidden = false;
-  el('speed').onchange = async () => {
-    const field = el('speed');
-    field.disabled = true;
-    try { await setGuestSpeed(field.value === '1' ? 1 : 0.125); }
-    catch (error) { el('progress').textContent = error.message; }
-    finally { field.disabled = false; }
-  };
-  const receipt = 'unios-initialized:' + config.buildId + ':' + disk.id;
-  el('progress').textContent = localStorage.getItem(receipt) ? 'Opening your saved disk…' :
-    'Preparing this disk. Keep the tab open until Home appears.';
+  for (const [k, v] of Object.entries({ ...settings, suspend: '1', sharedPanel: '1', adaptiveClock: '1', diagnostics: 'quiet' }))
+    if (!options.has(k)) options.set(k, v);
+  const memoryMiB = Number(options.get('memory'));
+  if (!settingChoices.memory.includes(options.get('memory'))) throw new Error('memory must be 1536 or 2560');
+  showSettings(options);
+
+  running = true;
+  window.unios = { syncDisk };
+  const speed = el('speed');
+  for (const button of speed.querySelectorAll('button')) {
+    button.onclick = async () => {
+      if (button.getAttribute('aria-pressed') === 'true' || button.value === 'auto') return;
+      for (const b of speed.querySelectorAll('button')) b.disabled = true;
+      try {
+        await setGuestSpeed(Number(button.value));
+        for (const b of speed.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button));
+      } catch (error) { progress(error.message); }
+      finally { for (const b of speed.querySelectorAll('button')) b.disabled = b.value === 'auto'; }
+    };
+  }
+
+  const receipt = 'unios-initialized:' + runtime.buildId + ':' + disk.id;
+  const known = storageValue(localStorage, receipt);
+  showCover(known ? 'Opening iOS' : 'Starting iOS',
+    known ? 'Opening your saved disk.' : 'First boot: about 1.5\u00a0GB to download.');
+  progress(known ? 'Opening your saved disk…' : 'Booting iOS…');
+  startBootClock();
+  canvas.addEventListener('firstframe', () => {
+    hideCover();
+    for (const b of speed.querySelectorAll('button')) b.disabled = b.value === 'auto';
+  }, { once: true });
+
   let ended = false;
   async function checkReady() {
     if (ended) return;
-    if (document.querySelector('canvas').dataset.resumedSession && localStorage.getItem(receipt)) {
-      el('progress').textContent = 'Resumed your saved session.';
+    if (canvas.dataset.resumedSession && storageValue(localStorage, receipt)) {
+      stopBootClock('Resumed in ' + clock((performance.now() - bootStarted) / 1000));
+      progress('Resumed your saved session.');
       return;
     }
     try {
-      if (sampleFrame(Number(options.get('panelScale') ?? 3)).home && /^private\/var\/idroid\/home-ready\r?\n1\r?$/m.test((await inspectBoot()).stdout)) {
+      if (sampleFrame(Number(options.get('panelScale'))).home && /^private\/var\/idroid\/home-ready\r?\n1\r?$/m.test((await inspectBoot()).stdout)) {
+        stopBootClock('Home in ' + clock((performance.now() - bootStarted) / 1000));
         if (await syncDisk()) {
-          localStorage.setItem(receipt, '1');
-          el('progress').textContent = 'Home ready. Disk saved on this device.';
+          setStorageValue(localStorage, receipt, '1');
+          progress('Ready. Tap an icon and give it a few seconds.');
           return;
         }
       }
@@ -84,22 +212,94 @@ async function runDisk(operation) {
     if (!ended) setTimeout(checkReady, 4000);
   }
   setTimeout(checkReady, 4000);
-  try { await boot({...config, diskId:disk.id, diskURL:disk.url}, options); }
-  finally { ended = true; el('progress').textContent = ''; }
+  try { await boot({ ...runtime, memoryMiB, diskId: disk.id, diskURL: disk.url }, options); }
+  finally {
+    ended = true;
+    running = false;
+    clearInterval(clockTimer);
+    for (const b of speed.querySelectorAll('button')) b.disabled = true;
+    progress(el('status').textContent.startsWith('Suspended') ? 'Suspended. Reload or press Resume to continue.' : 'iOS stopped. Reboot to start again.');
+  }
 }
+
+function showSettings(options) {
+  for (const group of document.querySelectorAll('[data-setting]')) {
+    for (const button of group.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.value === options.get(group.dataset.setting)));
+    }
+  }
+  for (const b of el('speed').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.value === 'auto'));
+    b.disabled = true;
+  }
+}
+
+function confirmAction(text, action) {
+  return new Promise(resolve => {
+    const dialog = el('confirm');
+    el('confirm-text').textContent = text;
+    el('confirm-ok').textContent = action;
+    dialog.returnValue = '';
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+    dialog.showModal();
+  });
+}
+
+async function restart(kind, note) {
+  setStorageValue(sessionStorage, nextBootKey, kind);
+  if (running && window.unios) {
+    progress(note);
+    await window.unios.syncDisk().catch(() => {});
+  }
+  location.reload();
+}
+
+for (const group of document.querySelectorAll('[data-setting]')) {
+  for (const button of group.querySelectorAll('button')) {
+    button.addEventListener('click', async () => {
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      const settings = loadSettings();
+      settings[group.dataset.setting] = button.value;
+      setStorageValue(localStorage, settingsKey, JSON.stringify(settings));
+      const url = new URL(location.href);
+      url.searchParams.delete(group.dataset.setting);
+      history.replaceState(null, '', url);
+      for (const b of group.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button));
+      await restart('restart', 'Saving the disk before restarting…');
+    });
+  }
+}
+el('reboot').onclick = () => restart('reboot', 'Saving the disk before rebooting…');
+el('erase').onclick = async () => {
+  if (await confirmAction('Erase deletes your iOS changes and saved session in this browser. The next boot starts from the original disk.', 'Erase'))
+    await restart('erase', 'Erasing…');
+};
+el('failure-reload').onclick = () => location.reload();
+el('disk-own').onclick = async () => {
+  if (running && !await confirmAction('Choosing your own disk stops iOS. Your changes to the UniOS disk stay in this browser.', 'Stop iOS')) return;
+  setStorageValue(sessionStorage, nextBootKey, 'own-disk');
+  if (running) await window.unios.syncDisk().catch(() => {});
+  location.reload();
+};
+el('disk-hosted').onclick = async () => {
+  if (running && !await confirmAction('Switching to the UniOS disk stops iOS. Your own disk files are not changed.', 'Switch')) return;
+  setStorageValue(sessionStorage, nextBootKey, 'hosted-disk');
+  if (running) await window.unios.syncDisk().catch(() => {});
+  location.reload();
+};
 
 el('file').onclick = () => el('raw').click();
 el('raw').onchange = () => {
   const file = el('raw').files[0];
-  if (file) openDisk(() => importRawDisk(file, {onProgress: ({written,total}) =>
-    message('Importing disk · ' + Math.floor(100 * written / total) + '%')}));
+  if (file) openDisk(() => importRawDisk(file, { onProgress: ({ written, total }) =>
+    message('Importing disk · ' + Math.floor(100 * written / total) + '%') }));
 };
 el('folder').hidden = !window.showDirectoryPicker;
 el('folder').onclick = () => {
-  const selection = showDirectoryPicker({mode:'read'});
+  const selection = showDirectoryPicker({ mode: 'read' });
   openDisk(async () => folderDisk(await selection));
 };
-el('allow').onclick = () => openDisk(() => restoreDisk({requestPermission:true}));
+el('allow').onclick = () => openDisk(() => restoreDisk({ requestPermission: true }));
 el('picker').ondragover = event => event.preventDefault();
 el('picker').ondrop = event => {
   event.preventDefault();
@@ -110,9 +310,38 @@ el('picker').ondrop = event => {
     return folderDisk(item);
   });
 };
+
+async function showStorage() {
+  try {
+    const { usage } = await navigator.storage.estimate();
+    el('storage').textContent = (usage / 1e9).toFixed(usage < 1e10 ? 2 : 1) + ' GB in this browser';
+  } catch { el('storage').textContent = 'Unknown'; }
+}
+
+async function chooseDisk() {
+  const pending = storageValue(sessionStorage, nextBootKey);
+  if (pending === 'own-disk') {
+    setStorageValue(sessionStorage, nextBootKey, null);
+    return null;
+  }
+  const saved = await restoreDisk();
+  const hostedId = runtime.disk && 'hosted-' + runtime.disk.id;
+  if (pending === 'hosted-disk') setStorageValue(sessionStorage, nextBootKey, null);
+  else if (saved && (saved.kind !== 'remote' || saved.id === hostedId)) return saved;
+  if (!runtime.disk) return saved?.kind === 'remote' ? null : saved;
+  return mountHostedDisk(runtime.disk);
+}
+
 busy(true);
+showSettings(new URLSearchParams(Object.entries(loadSettings())));
+showStorage();
+setInterval(showStorage, 30000);
 try {
+  if (!window.crossOriginIsolated && !navigator.serviceWorker) throw new Error('Open UniOS over HTTPS in desktop Chrome or Edge.');
   await registerDiskWorker();
   if (!crossOriginIsolated) throw new Error('This page requires HTTPS with cross-origin isolation enabled.');
-  await openDisk(() => restoreDisk());
-} catch (error) { message(error.message); busy(true); }
+  const response = await fetch('./runtime.json');
+  if (!response.ok) throw new Error('Cannot load the runtime manifest. Reload to retry.');
+  runtime = await response.json();
+  await openDisk(chooseDisk);
+} catch (error) { fail(error.message); busy(true); }

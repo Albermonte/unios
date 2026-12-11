@@ -4,6 +4,8 @@
   "scripts": {
     "setup:ios": "experiments/boot-ui/setup-ios.command",
     "build:hosted": "node experiments/hosted/build.mjs",
+    "pack:disk": "node experiments/hosted/disk-pack.mjs",
+    "upload:disk": "node experiments/hosted/disk-upload.mjs",
     "test:disk": "node experiments/hosted/disk-test.mjs",
     "deploy:hosted": "node experiments/hosted/deploy-check.mjs && wrangler deploy",
     "check:hosted": "node experiments/hosted/deploy-check.mjs && wrangler deploy --dry-run",

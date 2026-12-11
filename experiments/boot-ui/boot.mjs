@@ -34,6 +34,7 @@ function showFrame(image, sequence) {
     canvas.height = image.height;
   }
   ctx.putImageData(image, 0, 0);
+  if (frame === undefined) canvas.dispatchEvent(new Event('firstframe'));
   frame = sequence;
   saveButton.disabled = false;
   updatePanelStatus();

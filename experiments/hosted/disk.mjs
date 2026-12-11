@@ -6,7 +6,7 @@
  * Every mount returns { id, url, kind, size, name, permission }. Replacing a
  * mount retires its previous URL. Pause the VM before replacing its source.
  */
-import { base, checkExt4, directoryRequest, diskPath, fingerprint, inspectDirectory, rawDirectory, savedMount, saveMount, storageName } from './disk-storage.mjs';
+import { base, checkExt4, directoryRequest, diskPath, fingerprint, hostedCachePrefix, inspectDirectory, rawDirectory, savedMount, saveMount, storageName } from './disk-storage.mjs';
 
 const workerUrl = new URL('sw.mjs', base).href;
 let liveDirectory;
@@ -122,6 +122,24 @@ export async function mountChunkDirectory(directory) {
     liveDirectory = { id: mount.id, handle: directory };
     await removePreviousRaw(previous);
     return descriptor(mount);
+  });
+}
+
+/** Mount the disk published beside the site, as described by runtime.json's disk entry. */
+export async function mountHostedDisk({ id, size }) {
+  if (!/^[0-9a-f]{16}$/.test(id ?? '') || !Number.isSafeInteger(size)) throw new TypeError('Invalid hosted disk.');
+  return navigator.locks.request(storageName, async () => {
+    const previous = await savedMount();
+    const mount = { id: 'hosted-' + id, kind: 'remote', name: 'UniOS disk', size, url: new URL('disk/' + id + '/', base).pathname };
+    if (previous?.id !== mount.id) {
+      await saveMount(mount);
+      await removePreviousRaw(previous);
+    }
+    liveDirectory = undefined;
+    for (const name of await caches.keys()) {
+      if (name.startsWith(hostedCachePrefix) && name !== hostedCachePrefix + mount.id) await caches.delete(name);
+    }
+    return { ...descriptor(mount), previous: previous?.id === mount.id ? undefined : previous };
   });
 }
 
