@@ -96,6 +96,21 @@ Add `suspend=1` to the panel URL. **Suspend** saves guest memory and the detacha
 
 The 384 MiB controlled guest restored the same PID and changed pixel at 1170 × 2532, then accepted another Home press over shared memory. The storage test also covered a failed write, an interrupted save, an incompatible configuration and disk persistence. [Panel result](../../evidence/launchd/kwemu-fp16/panel-suspend.log) · [Storage result](../../evidence/launchd/kwemu-fp16/suspend-browser.json)
 
+### Checkpoint format
+
+Suspend writes format version 2. Guest RAM is split into 1 MiB blocks, each compressed as a separate gzip member by a pool of browser workers (one per logical CPU, up to 16). All-zero blocks are omitted. A SHA-256 digest and a table of compressed block lengths end the file. The digest detects a displaced zero block even when the file size and all gzip checks still match. On resume, workers read 8 MiB spans of the file and decompress them in parallel straight into a `SharedArrayBuffer` when the page is cross-origin isolated. Each block keeps its gzip CRC and exact length check, and the table must account for every byte. Version 1 files, a single gzip stream, still restore. Code from before this change cannot read version 2 and offers to discard the session.
+
+On the M2 Pro the 1536 MiB `render-general` checkpoint saved in 3.8 s instead of 24.0 s and loaded in 0.70 s instead of 2.25 s, with byte-identical RAM and a 0.05% larger file. A full-system benchmark was running at the same time. With the real 384 MiB guest, saving dropped from about 1.0 s to 0.2 s, and the time from load to the first reply from the reattached shell went from 0.32–0.42 s to 0.20 s. [Checkpoint timings](../../evidence/launchd/suspend-blocks/render-general-bench.json) · [Guest A/B](../../evidence/launchd/suspend-blocks/vm-ab.ndjson) · [Format checks](../../evidence/launchd/suspend-blocks/codec.json)
+
+The format test needs no guest. It covers shared and ordinary memory, a page without cross-origin isolation, corrupted and truncated files, a tampered table, failed and aborted writes, and version 1 files written by commit `fb43226`. Pass a checkpoint and SDK to also time a real session. The checkpoint is only read.
+
+```sh
+node experiments/boot-ui/test/suspend-codec.mjs
+WORKERS=1,4,8,12 node experiments/boot-ui/test/suspend-codec.mjs "$PROFILE/Default/File System/000/t/00/00000001" "$SDK_DIST"
+```
+
+The figures below were recorded with version 1 checkpoints.
+
 With 1536 MiB and the quarter-speed SDK, cold boot took 405 wall seconds to confirm the full-size Home screen. Saving took 23.8 s. The compressed checkpoint was 371,637,393 bytes. Two independent profile copies reopened Home in 8.18 s and 5.69 s with the same SpringBoard and backboardd PIDs. The first Settings tap showed no app during the four-minute observation. In the second copy, a Home press followed by a Settings tap reached device dyld, then RunningBoard terminated Preferences during scene creation. Those checkpoints used the SDK default of dropping clean file-cache pages. The panel now retains them on suspend. [Cold boot and save](../../evidence/launchd/kwemu-fp16/quarter-save.ndjson) · [First restore](../../evidence/launchd/kwemu-fp16/quarter-live.ndjson) · [Second restore](../../evidence/launchd/kwemu-fp16/quarter-wake.ndjson) · [Cache-retaining storage test](../../evidence/launchd/kwemu-fp16/suspend-browser-cache.json)
 
 ### Resuming an open iOS app

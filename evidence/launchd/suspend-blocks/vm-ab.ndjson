@@ -1,0 +1,5 @@
+{"date":"2026-12-11","test":"experiments/boot-ui/test/suspend-browser.mjs","guest":"384 MiB, 2 vCPUs, sdk-first-touch-e33fa0c, artifacts/fp16-kernel.wasm.gz, control.ext4","note":"Alternating runs; host load average 14.6-24.6 from a concurrent full-system benchmark"}
+{"run":1,"module":"fb43226 (gzip stream)","saveMs":1029,"resumeMs":424,"count":4,"marker":"retained"}
+{"run":1,"module":"block codec","saveMs":241,"resumeMs":196,"count":4,"marker":"retained"}
+{"run":2,"module":"fb43226 (gzip stream)","saveMs":984,"resumeMs":319,"count":4,"marker":"retained"}
+{"run":2,"module":"block codec","saveMs":170,"resumeMs":209,"count":4,"marker":"retained"}
