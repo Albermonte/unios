@@ -4,7 +4,9 @@
 #   run-matrix.sh CACHE SITE OUT [TRIALS] -- LABEL=KERNEL:WORKLOAD:CPUS:FG:BG ...
 # e.g. tip=out/kernel-tip.wasm:contention:2:none:none
 set -euo pipefail
-cache=$(realpath "$1") site=$(realpath "$2") out=$(realpath -m "$3") trials=${4:-3}
+cache=$(realpath "$1") site=$(realpath "$2") trials=${4:-3}
+mkdir -p "$(dirname "$3")"
+out="$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"
 shift 4
 [[ ${1:-} == -- ]] && shift
 here=$(cd "$(dirname "$0")" && pwd)

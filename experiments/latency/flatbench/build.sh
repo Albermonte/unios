@@ -7,8 +7,8 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 experiments=$(cd "$here/../.." && pwd)
-out=$(realpath -m "${1:?usage: build.sh OUT_DIR}")
-mkdir -p "$out"
+mkdir -p "${1:?usage: build.sh OUT_DIR}"
+out=$(cd "$1" && pwd)
 # Rootless Docker maps container root to the calling user.
 docker run --rm -e HOME=/tmp -e ZIG_GLOBAL_CACHE_DIR=/out/.zig-cache \
     -v "$experiments:/experiments:ro" -v "$out:/out" unios-kernel-build:local bash -euo pipefail -c '

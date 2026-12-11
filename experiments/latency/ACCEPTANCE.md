@@ -19,8 +19,9 @@ experiments/latency/kernel-build/build-ikernel.sh "$IDROID" "$NDK" "$CACHE/out/i
 `build-ikernel.sh` applies the seven hosted patches, then `hid-wake.patch`, `display-srgb.patch` and `ikernel-jit-bias.patch`. On Slimbook it produced 1,303,312 bytes with SHA-256 `4574641b…20cfa4`. A macOS build can differ in bytes because of build paths. Check that it boots before using it on firmware. `UNKERNEL_NODE` is `dist/node.mjs` from `$CACHE/tarballs/unkernel-0.3.0-261208-e33fa0c.tgz`, and `FIXTURE` is the freestanding fixture root from [hid/README.md](hid/README.md#build-and-boot-on-slimbook).
 
 ```sh
-node --experimental-wasm-jspi experiments/latency/hid/boot-smoke.mjs "$UNKERNEL_NODE" \
-  "$CACHE/out/kernel-jitbias.wasm" "$RUNTIME/base.cpio" "$CACHE/out/ikernel-r3" "$FIXTURE"   # ends with BOOT OK
+node experiments/latency/hid/boot-smoke.mjs "$UNKERNEL_NODE" \
+  "$CACHE/out/kernel-jitbias.wasm" "$RUNTIME/base.cpio" "$CACHE/out/ikernel-r3" "$FIXTURE" \
+  --jit-bias --panel-srgb --guest-env CA_DISABLE_ASYNCHRONOUS=1   # ends with BOOT OK
 ```
 
 Each arm gets its own site directory. A candidate build always writes `.build/latency-site/` and never touches the deployable `.build/site/`, so copy it after each build:
@@ -65,6 +66,7 @@ Before measuring D, check C's screens against the native PNGs. If text or layout
 Run the arms one after another on an idle machine, alternating the order between two passes (A B C D, then D C B A). Use the same reference PNGs throughout.
 
 ```sh
+# On macOS without Playwright's bundled headless shell, set CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome".
 TEST_CERT_SPKI="$CERT_PIN" CHROMIUM="$CHROME" \
   node experiments/latency/tapbench.mjs "https://localhost:$PORT/$QUERY" "$CLOSED_GENERAL_PROFILE" "$REFERENCE_DIRECTORY" \
   --max-ms 3000 | tee "$RESULTS/$ARM-pass$N.ndjson"

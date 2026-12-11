@@ -71,7 +71,7 @@ Only build paths differ between the hosted file and the rebuild. The patched bin
 [boot-smoke.mjs](boot-smoke.mjs) boots the hosted `kernel.wasm` and `base.cpio` with Unkernel's Node SDK (`unkernel@0.3.0-261211-8c60aa6` `dist/node.mjs`, Node 24.21). It runs ikernel on the repository's freestanding fixture (`experiments/guest.S`, `dyld.S`, `fixture.py`):
 
 ```
-$ node --experimental-wasm-jspi experiments/latency/hid/boot-smoke.mjs $UNKERNEL/dist/node.mjs kernel.wasm base.cpio ikernel-patched $FIXTURE/root
+$ node experiments/latency/hid/boot-smoke.mjs $UNKERNEL/dist/node.mjs kernel.wasm base.cpio ikernel-patched $FIXTURE/root
 linux up in 795 ms: Linux aarch64
 ikernel usage: exit 2; panel options [--panel-port N] [--panel-scale 1|2|3] [--panel-srgb]
 smoke guest: "done\nexit 0"

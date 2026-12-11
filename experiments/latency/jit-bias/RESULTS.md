@@ -129,7 +129,7 @@ zig cc -target aarch64-linux-musl -static -O2 -Wall -Wextra -Werror \
   experiments/latency/jit-bias/jit-ctl.c -o $C/jitbias-bin/jit-ctl
 node experiments/latency/jit-bias/test-jit-ctl.mjs $SDK $C/out/kernel-tip.wasm $S/base.cpio $C/jitbias-bin/jit-ctl stock    # expect 2/2 (EINVAL)
 node experiments/latency/jit-bias/test-jit-ctl.mjs $SDK $K $S/base.cpio $C/jitbias-bin/jit-ctl patched                     # expect 5/5
-node --experimental-wasm-jspi experiments/clock/run-probe.mjs $SDK $K $S/base.cpio $C/flatbench-bin/check-clock --snapshot
+node experiments/clock/run-probe.mjs $SDK $K $S/base.cpio $C/flatbench-bin/check-clock --snapshot
 node experiments/latency/kernel-build/check-fp16.mjs $SDK $K $S/base.cpio $C/flatbench-bin/fp16-test evidence/launchd/fp16-conversion-native.log
 experiments/latency/jit-bias/run-matrix.sh $C $S /tmp/jitbias.ndjson 3 -- \
   tip=out/kernel-tip.wasm:flat:2:none:none bias=out/kernel-jitbias.wasm:flat:2:none:none \

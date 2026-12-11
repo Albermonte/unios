@@ -29,7 +29,7 @@ Compare `SHA256SUMS` with the frozen digests in [RESULTS.md](RESULTS.md). Two Sl
 Kernel checks for a new `kernel.wasm`:
 
 ```sh
-node --experimental-wasm-jspi experiments/clock/run-probe.mjs "$CACHE/sdk/package/dist/node.mjs" "$KERNEL" "$SITE/base.cpio" \
+node experiments/clock/run-probe.mjs "$CACHE/sdk/package/dist/node.mjs" "$KERNEL" "$SITE/base.cpio" \
   "$CACHE/flatbench-bin/check-clock" --snapshot
 node experiments/latency/kernel-build/check-fp16.mjs "$CACHE/sdk/package/dist/node.mjs" "$KERNEL" "$SITE/base.cpio" \
   "$CACHE/flatbench-bin/fp16-test" evidence/launchd/fp16-conversion-native.log

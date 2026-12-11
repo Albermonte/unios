@@ -3,14 +3,14 @@
 // guest prints a word and exits 0 through the BSD traps. Also checks that the ikernel
 // rejects an unknown option with its usage, so the --panel-* options it lists are visible.
 //
-// Usage: node boot-smoke.mjs UNKERNEL_NODE_MJS KERNEL_WASM BASE_CPIO IKERNEL FIXTURE_ROOT
+// Usage: node boot-smoke.mjs UNKERNEL_NODE_MJS KERNEL_WASM BASE_CPIO IKERNEL FIXTURE_ROOT [IKERNEL_ARGS...]
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const [sdk, kernel, initrd, ikernel, root] = process.argv.slice(2)
-if (!root) throw new Error('usage: boot-smoke.mjs UNKERNEL_NODE_MJS KERNEL_WASM BASE_CPIO IKERNEL FIXTURE_ROOT')
+const [sdk, kernel, initrd, ikernel, root, ...extraArgs] = process.argv.slice(2)
+if (!root) throw new Error('usage: boot-smoke.mjs UNKERNEL_NODE_MJS KERNEL_WASM BASE_CPIO IKERNEL FIXTURE_ROOT [IKERNEL_ARGS...]')
 const { createKernel } = await import(pathToFileURL(resolve(sdk)).href)
 const files = {
   ikernel: await readFile(ikernel),
@@ -45,9 +45,10 @@ try {
   const options = usage.out.match(/\[--panel-[^\]]*\]/g) || []
   console.log(`ikernel usage: ${usage.out.trim().split('\n').at(-1)}; panel options ${options.join(' ')}`)
   assert.match(usage.out, /exit 2$/m)
-  const run = await sh('/tmp/ikernel --root /tmp/root --scratch /tmp/s --panel-port 0 /probe; echo "exit $?"')
-  console.log(`smoke guest: ${JSON.stringify(run.out.trim())}`)
-  assert.match(run.out, /exit 0$/m, 'the smoke guest did not exit 0')
+  const run = await vm.exec('/tmp/ikernel', ['--root', '/tmp/root', '--scratch', '/tmp/s', '--panel-port', '0', ...extraArgs, '/probe'], { timeout: 120000 })
+  const runOut = `${run.stdout}${run.stderr}`.trim()
+  console.log(`smoke guest: ${JSON.stringify(runOut)} (exit ${run.exitCode})`)
+  assert.equal(run.exitCode, 0, `the smoke guest exited ${run.exitCode}: ${runOut}`)
   console.log('BOOT OK')
 } finally {
   await vm.stop()
