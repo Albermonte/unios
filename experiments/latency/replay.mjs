@@ -137,6 +137,10 @@ try {
       await page.waitForFunction(() => document.querySelector('#suspend').textContent === 'Resume', null, { timeout: 180_000 });
       log('saved', { profile });
     }
+    if (process.env.DISCARD_FIRMWARE_DOWNLOADS === '1') {
+      const { discardReplayDownloads } = await import('./discard-downloads.mjs');
+      log('firmware-cache', await discardReplayDownloads(page).catch(error => ({ deleted: false, error: error.message })));
+    }
   } finally {
     await browser.close();
   }
