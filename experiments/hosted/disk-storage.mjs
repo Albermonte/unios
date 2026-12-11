@@ -1,3 +1,5 @@
+import { ZSTDDecoder } from './disk-zstd.mjs';
+
 export const base = new URL('./', import.meta.url);
 export const diskPath = new URL('root.ext4', base);
 export const storageName = 'unios-hosted-disk:' + base.pathname;
@@ -44,6 +46,7 @@ export async function saveMount(mount) {
     const store = transaction.objectStore('disk');
     store.put(mount, 'mount');
     store.put(mount.id, 'id');
+    store.put(mount.url ?? null, 'location');
   });
 }
 
@@ -144,35 +147,183 @@ async function cachedBytes(cache, key, download) {
   return bytes;
 }
 
-async function downloadRange(url, offset, length) {
-  const response = await fetch(url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
-  if (response.status !== 206) throw new Error(`Disk download failed: HTTP ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.length !== length) throw new Error('Disk download was incomplete.');
-  return bytes;
+const readaheadBytes = 16 * 1024 * 1024;
+const chunkLabel = number => number.toString(16).padStart(8, '0');
+
+const zstd = new ZSTDDecoder();
+
+function unpack(bytes, number) {
+  const chunk = zstd.decode(bytes, chunkBytes);
+  if (chunk.length !== chunkBytes) throw new Error('Invalid chunk length: ' + chunkLabel(number));
+  return chunk;
 }
 
-async function remoteChunks(mount) {
-  const root = new URL(mount.url, base);
-  const cache = await caches.open(hostedCachePrefix + mount.id);
+class MissingLayout extends Error {}
+
+async function fetchIndex(cache, root, mount) {
   const index = JSON.parse(new TextDecoder().decode(await cachedBytes(cache, new URL('index.json', root), async () => {
     const response = await fetch(new URL('index.json', root));
+    if (response.status === 404) throw new MissingLayout(`Disk layout ${root.pathname} is no longer published.`);
     if (!response.ok) throw new Error(`Disk index unavailable: HTTP ${response.status}`);
     return new Uint8Array(await response.arrayBuffer());
   })));
-  if (index.version !== 1 || index.size !== mount.size || index.chunkBytes !== chunkBytes) {
+  if (index.version !== 2 || index.codec !== 'zstd' || index.size !== mount.size || index.chunkBytes !== chunkBytes) {
     throw new Error('Hosted disk geometry changed.');
   }
-  const chunks = new Map();
-  for (let i = 0; i < index.chunks.length; i += 4) chunks.set(index.chunks[i], index.chunks.slice(i + 1, i + 4));
+  return index;
+}
+
+async function publishedRoot(root) {
+  const response = await fetch(new URL('runtime.json', base), { cache: 'no-store' });
+  if (!response.ok) return;
+  const { disk } = await response.json();
+  if (!disk) return;
+  const published = new URL(`disk/${disk.id}/${disk.layout}/`, base);
+  const sameDisk = new URL('../', published).href === new URL('../', root).href;
+  if (sameDisk && published.href !== root.href) return published;
+}
+
+async function openLayout(cache, root, mount) {
+  try {
+    return { root, index: await fetchIndex(cache, root, mount) };
+  } catch (error) {
+    const published = error instanceof MissingLayout && await publishedRoot(root);
+    if (!published) throw error;
+    return { root: published, index: await fetchIndex(cache, published, mount) };
+  }
+}
+
+function layoutReader(index, root, cache, stored) {
+  const count = index.chunks.length / 4;
+  const numbers = new Array(count), packs = new Array(count), offsets = new Array(count), lengths = new Array(count);
+  const positions = new Map();
+  for (let k = 0; k < count; k++) {
+    [numbers[k], packs[k], offsets[k], lengths[k]] = index.chunks.slice(4 * k, 4 * k + 4);
+    positions.set(numbers[k], k);
+  }
+  const chunkKey = number => new URL('../zstd/' + chunkLabel(number), root);
+  const pending = new Map();
+
+  function spanEnd(start) {
+    let end = start + 1, bytes = lengths[start];
+    while (end < index.boot && packs[end] === packs[start] && !pending.has(end) && !stored.has(numbers[end]) && bytes + lengths[end] <= readaheadBytes) {
+      bytes += lengths[end++];
+    }
+    return end;
+  }
+
+  async function fill(start, end, settlers) {
+    const first = offsets[start];
+    const total = offsets[end - 1] + lengths[end - 1] - first;
+    let next = start;
+    try {
+      const pack = new URL('p' + String(packs[start]).padStart(5, '0') + '.bin', root);
+      const response = await fetch(pack, { cache: 'no-store', headers: { Range: `bytes=${first}-${first + total - 1}` } });
+      if (response.status === 404) throw new MissingLayout(`Disk layout ${index.layout} is no longer published.`);
+      if (response.status !== 206) throw new Error(`Disk download failed: HTTP ${response.status}`);
+      const buffer = new Uint8Array(total);
+      const reader = response.body.getReader();
+      let filled = 0;
+      for (let result = await reader.read(); !result.done; result = await reader.read()) {
+        if (filled + result.value.length > total) throw new Error('Disk download was too long.');
+        buffer.set(result.value, filled);
+        filled += result.value.length;
+        for (; next < end && offsets[next] + lengths[next] - first <= filled; next++) {
+          const k = next;
+          const bytes = buffer.slice(offsets[k] - first, offsets[k] - first + lengths[k]);
+          settlers[k - start].resolve(bytes);
+          cache.put(chunkKey(numbers[k]), new Response(bytes))
+            .then(() => stored.add(numbers[k]), error => console.warn('Disk cache write failed', error))
+            .finally(() => pending.delete(k));
+        }
+      }
+      if (next < end) throw new Error('Disk download was incomplete.');
+    } catch (error) {
+      for (; next < end; next++) {
+        settlers[next - start].reject(error);
+        pending.delete(next);
+      }
+    }
+  }
+
+  function download(start) {
+    const end = spanEnd(start);
+    const settlers = [];
+    for (let k = start; k < end; k++) {
+      const bytes = new Promise((resolve, reject) => settlers.push({ resolve, reject }));
+      bytes.catch(() => {});
+      pending.set(k, bytes);
+    }
+    fill(start, end, settlers);
+    return pending.get(start);
+  }
+
+  function readAhead(k) {
+    for (let next = k + 1, bytes = 0; next < index.boot && bytes < 2 * readaheadBytes; bytes += lengths[next++]) {
+      if (!pending.has(next) && !stored.has(numbers[next])) return download(next);
+    }
+  }
+
   return {
-    has: number => chunks.has(number),
+    index,
+    root,
+    has: number => positions.has(number),
+    async read(number) {
+      const k = positions.get(number);
+      if (!pending.has(k) && stored.has(number)) {
+        readAhead(k);
+        const hit = await cache.match(chunkKey(number));
+        if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), number);
+        stored.delete(number);
+      }
+      const bytes = pending.get(k) ?? download(k);
+      readAhead(k);
+      return unpack(await bytes, number);
+    },
+  };
+}
+
+async function remoteChunks(mount) {
+  const cache = await caches.open(hostedCachePrefix + mount.id);
+  await zstd.init();
+  const stored = new Set();
+  const { root, index } = await openLayout(cache, new URL(mount.url, base), mount);
+  let current = layoutReader(index, root, cache, stored);
+  const chunkPrefix = new URL('../zstd/', root).href;
+  const indexKey = new URL('index.json', root).href;
+  for (const request of await cache.keys()) {
+    const label = request.url.startsWith(chunkPrefix) ? request.url.slice(chunkPrefix.length) : '';
+    const number = /^[0-9a-f]{8}$/.test(label) ? Number.parseInt(label, 16) : -1;
+    if (current.has(number)) stored.add(number);
+    else if (request.url !== indexKey) await cache.delete(request);
+  }
+  const reads = new Set();
+  globalThis.hostedDiskReads = reads;
+
+  let moving;
+  function follow(from) {
+    if (current !== from) return Promise.resolve(true);
+    moving ??= (async () => {
+      const next = await publishedRoot(from.root);
+      if (!next) return false;
+      current = layoutReader(await fetchIndex(cache, next, mount), next, cache, stored);
+      cache.delete(new URL('index.json', from.root)).catch(() => {});
+      return true;
+    })().finally(() => { moving = undefined; });
+    return moving;
+  }
+
+  return {
+    has: number => current.has(number),
     async load(number) {
-      const [pack, offset, length] = chunks.get(number);
-      const name = number.toString(16).padStart(8, '0') + '.gz';
-      const packURL = new URL('p' + String(pack).padStart(5, '0') + '.bin', root);
-      const bytes = await cachedBytes(cache, new URL('chunk/' + name, root), () => downloadRange(packURL, offset, length));
-      return inflate(new Blob([bytes]).stream(), name);
+      reads.add(number);
+      const reader = current;
+      try {
+        return await reader.read(number);
+      } catch (error) {
+        if (!(error instanceof MissingLayout) || !await follow(reader)) throw error;
+        return current.read(number);
+      }
     },
   };
 }

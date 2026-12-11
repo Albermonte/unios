@@ -12,7 +12,7 @@ if (!runtime) throw new Error('Supply the local runtime directory or set UNIOS_R
 const out = join(root, '.build/site');
 const files = new Map();
 for (const name of ['index.html', 'hosted.mjs', 'site.css', '_headers', 'sources.html', 'sw.mjs',
-  'disk.mjs', 'disk-range.mjs', 'disk-storage.mjs', 'import-folder.mjs']) {
+  'disk.mjs', 'disk-range.mjs', 'disk-storage.mjs', 'disk-zstd.mjs', 'import-folder.mjs']) {
   files.set(name, join(here, name));
 }
 for (const name of ['fonts/onest-latin.woff2', 'fonts/jetbrains-mono-latin.woff2', 'fonts/OFL-Onest.txt', 'fonts/OFL-JetBrainsMono.txt']) {
@@ -51,7 +51,7 @@ const hostedDisk = await readFile(join(root, '.build/disk/latest.json'), 'utf8')
   if (error.code === 'ENOENT') return undefined;
   throw error;
 });
-if (hostedDisk) config.disk = { id: hostedDisk.id, size: hostedDisk.size };
+if (hostedDisk) config.disk = { id: hostedDisk.id, layout: hostedDisk.layout, size: hostedDisk.size };
 await writeFile(join(out, 'runtime.json'), JSON.stringify(config) + '\n');
 await packageSources({ runtime, out });
 

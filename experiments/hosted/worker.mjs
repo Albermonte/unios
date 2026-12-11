@@ -1,5 +1,5 @@
 const diskPrefix = '/disk/';
-const objectKey = /^[0-9a-f]{16}\/(?:index\.json|p\d{5}\.bin)$/;
+const objectKey = /^[0-9a-f]{16}\/[0-9a-f]{16}\/(?:index\.json|p\d{5}\.bin)$/;
 const isolation = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'require-corp',

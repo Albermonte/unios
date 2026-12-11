@@ -14,15 +14,23 @@ Use desktop Chromium with WebAssembly threads, service workers and cross-origin 
 
 ## Publish the disk
 
-The Worker in `worker.mjs` serves `/disk/<id>/` from the R2 bucket `unios-disk`. Everything else comes from static assets. Pack a prepared chunk directory into 64 MiB objects, then upload them. Packing writes `.build/disk/<id>/` and `.build/disk/latest.json`. The next hosted build puts that disk in `runtime.json`.
+The Worker in `worker.mjs` serves `/disk/<id>/<layout>/` from the R2 bucket `unios-disk`. Everything else comes from static assets. Packing recompresses each 1 MiB chunk with Zstandard level 19, drops chunks that are all zeros, and writes 64 MiB objects to `.build/disk/<id>/<layout>/`. It records the disk in `.build/disk/latest.json`, and the next hosted build puts that disk in `runtime.json`. The disk id covers the chunk contents, so saved changes and cached chunks survive a new layout. The service worker decodes chunks with the vendored zstddec WebAssembly decoder in `disk-zstd.mjs`.
+
+A first boot reads about 4,700 chunks. Packing with a boot order stores those chunks first, in the order iOS reads them. The page fetches them in 16 MiB ranges and keeps one range ahead, so a first visit makes a few hundred disk requests instead of thousands. Every downloaded chunk stays in the browser's Cache Storage, and the page asks for persistent storage, so later visits read the disk without network requests. Record the order from a fresh boot of any packed layout, then pack again with it.
 
 ```sh
 pnpm exec wrangler r2 bucket create unios-disk
 pnpm pack:disk "$PREPARED_DIRECTORY"
+pnpm upload:disk --local
+pnpm build:hosted "$UNIOS_RUNTIME" && pnpm exec wrangler dev --local
+pnpm trace:disk http://127.0.0.1:8787/ .build/disk/boot-order.json
+pnpm pack:disk "$PREPARED_DIRECTORY" .build/disk/boot-order.json
 pnpm upload:disk
 ```
 
-Use `pnpm upload:disk --local` with `wrangler dev` to test against local R2 storage.
+Run `wrangler dev` in a separate terminal. `trace:disk` boots iOS in a new headless Chrome profile and writes the chunk numbers in first-read order. Add `--returning` to boot a second time from the saved disk and include what that boot reads. `pack:disk` accepts several order files and merges them, keeping each new chunk next to the chunk read before it.
+
+The bucket keeps a list of uploaded disks in `disks.json`. `pnpm deploy:hosted` deploys the site, then deletes every listed disk except the one named by `https://unios.run/runtime.json` and the last packed one in `.build/disk/latest.json`, so R2 holds only the live disk. Run `pnpm prune:disk` to do the cleanup alone. With `--local`, the built `.build/site/runtime.json` stands in for the deployed one. A tab that is open during the deploy keeps working when only the layout changed: when a pack or the index returns 404, its service worker reads `runtime.json`, loads the new layout of the same disk and retries. A new disk id still needs a reload.
 
 ## Build for unios.run
 

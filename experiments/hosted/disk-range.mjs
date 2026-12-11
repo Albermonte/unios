@@ -71,8 +71,9 @@ export async function diskResponse(request, id) {
     return new Response(null, { status: 405, headers });
   }
   try {
-    if (!id || id !== await savedMount('id')) return new Response(null, { status: 404, headers });
-    if (cachedDisk?.id !== id) cachedDisk = { id, pending: loadDisk(id) };
+    const [current, location] = await Promise.all([savedMount('id'), savedMount('location')]);
+    if (!id || id !== current) return new Response(null, { status: 404, headers });
+    if (cachedDisk?.id !== id || cachedDisk.location !== location) cachedDisk = { id, location, pending: loadDisk(id) };
     const { pending } = cachedDisk;
     const disk = await pending.catch(error => {
       if (cachedDisk?.pending === pending) cachedDisk = undefined;

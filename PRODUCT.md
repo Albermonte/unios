@@ -20,7 +20,7 @@ Real iOS userspace (iPhone14,7 / 24B156) runs locally in the visitor's browser. 
 
 ## Operating Context
 
-- First boot reaches Home in about 2 to 3 minutes and downloads about 1.5 GB, which the browser keeps.
+- First boot reaches Home in about 2 to 3 minutes and downloads about 1.2 GB, which the browser keeps.
 - A tap takes 3 to 20 seconds to show a response.
 - Changes stay in the visitor's browser profile. Suspend saves the session.
 - Requires desktop Chrome or Edge with cross-origin isolation.

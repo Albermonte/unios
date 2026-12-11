@@ -329,6 +329,7 @@ async function chooseDisk() {
   if (pending === 'hosted-disk') setStorageValue(sessionStorage, nextBootKey, null);
   else if (saved && (saved.kind !== 'remote' || saved.id === hostedId)) return saved;
   if (!runtime.disk) return saved?.kind === 'remote' ? null : saved;
+  navigator.storage.persist().catch(() => false);
   return mountHostedDisk(runtime.disk);
 }
 
