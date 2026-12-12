@@ -1,0 +1,141 @@
+--- a/kernel/tap_trace.h
++++ b/kernel/tap_trace.h
+@@ -7,11 +7,12 @@
+   uint32_t kind, a, b, c, size, serial;
+ };
+ struct Trace {
+-  uint32_t count, armed, backboard, reserved;
++  uint32_t count, armed, backboard, preferences_pid;
+   Record entries[8192];
+ };
+ extern Trace* trace;
+ extern bool preferences;
++extern thread_local unsigned hid_publication;
+ inline bool armed() { return trace && __atomic_load_n(&trace->armed, __ATOMIC_RELAXED); }
+ void open_trace();
+ void marker(unsigned token, unsigned armed);
+--- a/kernel/log.cpp
++++ b/kernel/log.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "log.h"
+ #include "tap_trace.h"
++#include "proc.h"
+ 
+ #include <sys/stat.h>
+ 
+@@ -26,6 +27,8 @@
+ 
+ void log_program(const char* base) {
+   taptrace::preferences = !strcmp(base, "Preferences");
++  if (taptrace::preferences && taptrace::trace)
++    __atomic_store_n(&taptrace::trace->preferences_pid, proc::self_pid(), __ATOMIC_RELAXED);
+   if (!g_log_only[0]) return;
+   if (!g_full) g_full = g_log_mask;
+   constexpr uint32_t kDetail = static_cast<uint32_t>(Log::kTrap) | static_cast<uint32_t>(Log::kEnter) |
+@@ -102,6 +105,7 @@
+ namespace idroid::taptrace {
+ Trace* trace;
+ bool preferences;
++thread_local unsigned hid_publication;
+ void open_trace() {
+   int fd = open("/dev/shm/unios-tap-trace", O_CREAT | O_EXCL | O_RDWR, 0600);
+   if (fd < 0 || ftruncate(fd, sizeof(Trace))) fatal("Cannot create timing trace");
+--- a/kernel/hostlink.cpp
++++ b/kernel/hostlink.cpp
+@@ -29,6 +29,7 @@
+ #include "battery.h"
+ #include "log.h"
+ #include "tap_trace.h"
++#include "iokit.h"
+ 
+ namespace idroid::hostlink {
+ int g_port = kDefaultPort;
+@@ -126,9 +127,13 @@
+     memcpy(w, pkt + 4, 16);
+     Input in{};
+     in.source = fd;
+-    if (magic == 0x434e5953) { taptrace::marker(w[0], w[1]); continue; }
++    if (magic == 0x434e5953) {
++      iokit::trace_digitizer_queue(w[0]);
++      taptrace::marker(w[0], w[1]);
++      continue;
++    }
+     if (magic == kTouchMagic) {
+-      if (taptrace::armed()) taptrace::event(2, w[1]);
++      if (taptrace::armed()) taptrace::event(2, w[1], w[2], w[3], w[0]);
+       in.kind = Input::kTouch;
+       in.a = w[0];
+       in.b = w[1];
+--- a/kernel/iokit.h
++++ b/kernel/iokit.h
+@@ -28,5 +28,6 @@
+ 
+ // In a fork's child: the display's swaps are shown by a thread of the parent's.
+ void reset_after_fork();
++void trace_digitizer_queue(unsigned token);
+ 
+ }  // namespace idroid::iokit
+--- a/kernel/iokit.cpp
++++ b/kernel/iokit.cpp
+@@ -1272,15 +1272,19 @@
+     return;
+   }
+   __atomic_store_n(&d.queue[2], new_tail, __ATOMIC_RELEASE);
++  unsigned publication = 0;
+   if (phase >= 0 && taptrace::armed()) {
+     unsigned pid = proc::self_pid();
+     __atomic_store_n(&taptrace::trace->backboard, pid, __ATOMIC_RELAXED);
+-    taptrace::event(3, phase, pid, new_tail);
++    publication = taptrace::event(3, phase, pid, new_tail, head, tail);
+   }
+   if (tail == __atomic_load_n(&d.queue[1], __ATOMIC_ACQUIRE) && d.notify_port) {
+     // Data available: an empty message to the notification port.
+     uint32_t msg[6] = {20 /*MAKE_SEND*/, 24, d.notify_port, 0, 0, 0};
+-    ipc::kernel_send(d.notify_port, 20, reinterpret_cast<const uint8_t*>(msg), sizeof msg);
++    taptrace::hid_publication = publication;
++    auto status = ipc::kernel_send(d.notify_port, 20, reinterpret_cast<const uint8_t*>(msg), sizeof msg);
++    taptrace::hid_publication = 0;
++    if (publication) taptrace::event(7, phase, d.notify_port, status, 0, publication);
+   }
+ }
+ 
+@@ -1477,6 +1481,14 @@
+ }
+ 
+ }  // namespace
++
++void trace_digitizer_queue(unsigned token) {
++  std::lock_guard<std::mutex> hold(g_hid_lock);
++  auto* d = hid_service_for_page(kUsagePageDigitizer);
++  if (d && d->queue)
++    taptrace::event(6, __atomic_load_n(&d->queue[1], __ATOMIC_ACQUIRE),
++        __atomic_load_n(&d->queue[2], __ATOMIC_ACQUIRE), d->notify_port, token);
++}
+ 
+ bool disk_node(const char* name, bool* raw, uint32_t* rdev) {
+   *raw = name[0] == 'r';
+--- a/kernel/ipc.cpp
++++ b/kernel/ipc.cpp
+@@ -2339,6 +2339,8 @@
+   m->sender_pid = 0;
+   m->sender_uid = m->sender_gid = 0;
+   m->dest_right = right;
++  if (taptrace::hid_publication)
++    m->trace_serial = taptrace::event(8, id, dest_id, g->ports[dest_id].count, 0, taptrace::hid_publication);
+   if (notifier) {
+     m->descs[0].port = notifier;
+     m->starts_io_interest = true;
+@@ -2377,7 +2379,11 @@
+           if (!send_err) {
+             m->dest_right = right == R_RECEIVE ? R_SEND : right;
+             int dst = g->ports[dest_id].recv_task;
+-            if (taptrace::preferences && taptrace::armed() && dst >= 0 &&
++            if (taptrace::armed() && dst >= 0 &&
++                g->tasks[dst].pid == static_cast<int>(__atomic_load_n(&taptrace::trace->preferences_pid, __ATOMIC_RELAXED))) {
++              m->trace_serial = taptrace::event(9, m->id, m->sender_pid, g->tasks[dst].pid,
++                  m->body_len, 0, c.x()[30], c.x()[29]);
++            } else if (taptrace::preferences && taptrace::armed() && dst >= 0 &&
+                 g->tasks[dst].pid == static_cast<int>(__atomic_load_n(&taptrace::trace->backboard, __ATOMIC_RELAXED))) {
+               m->trace_serial = taptrace::event(4, m->id, m->sender_pid, g->tasks[dst].pid,
+                   m->body_len, 0, c.x()[30], c.x()[29]);

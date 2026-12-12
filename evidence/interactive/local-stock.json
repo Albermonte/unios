@@ -1,0 +1,51 @@
+{
+  "label": "local-stock",
+  "actions": [
+    {
+      "source": "home",
+      "destination": "settings",
+      "warm": false,
+      "ok": true,
+      "frames": 8,
+      "completedMs": 13988.240000002086
+    },
+    {
+      "source": "settings",
+      "destination": "general",
+      "warm": false,
+      "ok": true,
+      "frames": 2,
+      "completedMs": 7617.47500000149
+    },
+    {
+      "source": "general",
+      "destination": "settings",
+      "warm": true,
+      "ok": true,
+      "frames": 6,
+      "completedMs": 2972.85000000149
+    },
+    {
+      "source": "settings",
+      "destination": "general",
+      "warm": true,
+      "ok": false,
+      "frames": 0,
+      "completedMs": null
+    }
+  ],
+  "warmPlanned": 4,
+  "warmAttempted": 2,
+  "warmSucceeded": 1,
+  "warmUnattempted": 2,
+  "warmCompletionMs": {
+    "p50": 2973,
+    "p95": null,
+    "p99": null
+  },
+  "warmFirstVisibleMs": {
+    "p50": null,
+    "p95": null,
+    "p99": null
+  }
+}

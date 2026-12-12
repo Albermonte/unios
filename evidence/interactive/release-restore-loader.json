@@ -1,0 +1,9 @@
+{
+  "guestStarted": false,
+  "warmPlanned": 4,
+  "warmAttempted": 0,
+  "failure": {
+    "error": "page.evaluate: TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:18575/boot.mjs"
+  },
+  "cause": "The active local server used a changed boot module before it had a route for the keyboard module. The next fresh run used the frozen release server."
+}

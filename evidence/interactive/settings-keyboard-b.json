@@ -1,0 +1,26 @@
+{
+  "chrome": "158.0.8127.108",
+  "screen": "settings",
+  "guestClockRate": 1,
+  "field": "Search",
+  "trustedInput": [
+    {
+      "type": "pointerdown",
+      "trusted": true,
+      "device": "touch",
+      "at": 8443.255000002682,
+      "x": 0.25641029467953,
+      "y": 0.9333530576889124
+    },
+    {
+      "type": "pointerup",
+      "trusted": true,
+      "device": "touch",
+      "at": 8566.115000002086,
+      "x": 0.25641029467953,
+      "y": 0.9333530576889124
+    }
+  ],
+  "outcome": "settings-keyboard failed framebuffer verification",
+  "keyboardVisible": false
+}

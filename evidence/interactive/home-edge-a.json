@@ -1,0 +1,30 @@
+{
+  "case": "home-edge-a",
+  "initial": "general",
+  "firstFrameMs": 3055.4649999961257,
+  "buildId": "988dc7f3559aadab8f5df2c6f53f2197c8de3901146adcca170ee79c2fe3342b",
+  "chrome": "158.0.8127.108",
+  "actions": [
+    {
+      "label": "springboard-from-edge",
+      "ok": true,
+      "frameMs": 6112.9599999934435,
+      "screen": "home"
+    }
+  ],
+  "survived": true,
+  "pids": {
+    "SpringBoard": [
+      217,
+      217
+    ],
+    "backboardd": [
+      226,
+      226
+    ],
+    "Preferences": [
+      1566,
+      1566
+    ]
+  }
+}

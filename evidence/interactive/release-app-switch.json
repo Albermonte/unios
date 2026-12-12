@@ -1,0 +1,53 @@
+{
+  "label": "switch",
+  "chrome": "158.0.8127.108",
+  "config": {
+    "memoryMiB": 2560,
+    "diskId": "22a305dc9c40724122e38f2e52e08491e2264079a512934f0802ac4ec12cc6e3",
+    "buildId": "f2de2e82a397a5e9f669cd4b77953a8a48fb4d39d86182ce72a214c89856213b",
+    "initializing": false
+  },
+  "restoreToGeneralMs": 3072.185000002384,
+  "actions": [
+    {
+      "label": "springboard-from-general",
+      "ok": true,
+      "screen": "home",
+      "frameMs": 5211.454999998212
+    },
+    {
+      "label": "safari",
+      "ok": true,
+      "screen": "other",
+      "frameMs": 17924.72500000894
+    },
+    {
+      "label": "springboard-from-safari",
+      "ok": true,
+      "screen": "home",
+      "frameMs": 6257.550000011921
+    },
+    {
+      "label": "switch-settings",
+      "ok": true,
+      "screen": "general",
+      "frameMs": 3816.4450000077486
+    }
+  ],
+  "safariTextMatched": [
+    "Start Page"
+  ],
+  "originalProcessIdsSurvived": true,
+  "processIds": {
+    "lsd": 427,
+    "SpringBoard": 217,
+    "backboardd": 226,
+    "Preferences": 1571
+  },
+  "trustedPanelPointers": [
+    "pointerdown",
+    "pointerup",
+    "pointerdown",
+    "pointerup"
+  ]
+}

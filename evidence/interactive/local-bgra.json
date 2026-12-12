@@ -1,0 +1,100 @@
+{
+  "label": "local-bgra",
+  "chrome": "158.0.8127.108",
+  "config": {
+    "memoryMiB": 2560,
+    "diskId": "22a305dc9c40724122e38f2e52e08491e2264079a512934f0802ac4ec12cc6e3",
+    "buildId": "9f6a12519c9bd7dcaa3b8323549f282cb687b329baa39520119523514cb58095",
+    "initializing": false
+  },
+  "initial": "home",
+  "firstFrameMs": 118277.85000000149,
+  "actions": [
+    {
+      "source": "home",
+      "destination": "settings",
+      "warm": false,
+      "ok": true,
+      "frames": 7,
+      "responseMs": 860.8100000023842,
+      "completedMs": 20748.29999999702
+    },
+    {
+      "source": "settings",
+      "destination": "general",
+      "warm": false,
+      "ok": true,
+      "frames": 2,
+      "responseMs": 7914.740000002086,
+      "completedMs": 8136.195000000298
+    },
+    {
+      "source": "general",
+      "destination": "settings",
+      "warm": true,
+      "ok": true,
+      "frames": 3,
+      "responseMs": 2891.0750000029802,
+      "completedMs": 3280.115000002086
+    },
+    {
+      "source": "settings",
+      "destination": "general",
+      "warm": true,
+      "ok": false,
+      "frames": 0,
+      "responseMs": null,
+      "completedMs": null
+    },
+    {
+      "source": "settings",
+      "destination": "general",
+      "warm": true,
+      "ok": false,
+      "frames": 0,
+      "responseMs": null,
+      "completedMs": null
+    },
+    {
+      "source": "settings",
+      "destination": "general",
+      "warm": true,
+      "ok": false,
+      "frames": 0,
+      "responseMs": null,
+      "completedMs": null
+    },
+    {
+      "source": "settings",
+      "destination": "general",
+      "warm": true,
+      "ok": false,
+      "frames": 0,
+      "responseMs": null,
+      "completedMs": null
+    },
+    {
+      "source": "settings",
+      "destination": "general",
+      "warm": true,
+      "ok": false,
+      "frames": 0,
+      "responseMs": null,
+      "completedMs": null
+    }
+  ],
+  "warmPlanned": 6,
+  "warmAttempted": 6,
+  "warmSucceeded": 1,
+  "warmUnattempted": 0,
+  "warmCompletionMs": {
+    "p50": null,
+    "p95": null,
+    "p99": null
+  },
+  "warmFirstVisibleMs": {
+    "p50": null,
+    "p95": null,
+    "p99": null
+  }
+}

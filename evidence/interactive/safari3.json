@@ -1,0 +1,56 @@
+{
+  "name": "safari3",
+  "initial": "restored Home",
+  "firstFrameMs": 6682.994999997318,
+  "actions": [
+    {
+      "label": "safari",
+      "ok": true,
+      "frameMs": 30679.47500000149,
+      "screen": "other"
+    },
+    {
+      "label": "keyboard",
+      "ok": false,
+      "frameMs": null,
+      "screen": "other"
+    }
+  ],
+  "input": [
+    {
+      "type": "pointerdown",
+      "trusted": true,
+      "device": "touch",
+      "at": 7733.594999998808,
+      "x": 0.375,
+      "y": 0.9299999557584767
+    },
+    {
+      "type": "pointerup",
+      "trusted": true,
+      "device": "touch",
+      "at": 7894.304999999702,
+      "x": 0.375,
+      "y": 0.9299999557584767
+    },
+    {
+      "type": "pointerdown",
+      "trusted": true,
+      "device": "touch",
+      "at": 39223.14499999583,
+      "x": 0.2900000159577184,
+      "y": 0.9299999557584767
+    },
+    {
+      "type": "pointerup",
+      "trusted": true,
+      "device": "touch",
+      "at": 39348.125,
+      "x": 0.2900000159577184,
+      "y": 0.9299999557584767
+    }
+  ],
+  "loadedTranslations": 1536,
+  "prewarmedHits": 167,
+  "outcome": "keyboard failed framebuffer verification"
+}

@@ -1,0 +1,34 @@
+{
+  "name": "safari2",
+  "initial": "restored Home",
+  "firstFrameMs": 6802.079999998212,
+  "actions": [
+    {
+      "label": "safari",
+      "ok": true,
+      "frameMs": 22696.454999998212,
+      "screen": "other"
+    }
+  ],
+  "input": [
+    {
+      "type": "pointerdown",
+      "trusted": true,
+      "device": "touch",
+      "at": 8324.244999997318,
+      "x": 0.375,
+      "y": 0.9299999557584767
+    },
+    {
+      "type": "pointerup",
+      "trusted": true,
+      "device": "touch",
+      "at": 8478.945000000298,
+      "x": 0.375,
+      "y": 0.9299999557584767
+    }
+  ],
+  "loadedTranslations": 1536,
+  "prewarmedHits": 112,
+  "outcome": "Safari Start Page verified; address field not located"
+}

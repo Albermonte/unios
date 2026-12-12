@@ -1,0 +1,54 @@
+[
+  {
+    "variant": "control",
+    "jit": "off",
+    "chrome": "158.0.8127.108",
+    "cntfrq": 1000000000,
+    "numer": 125,
+    "denom": 3,
+    "earliestUs": 253600,
+    "latestUs": 253625,
+    "rawUs": 253610,
+    "machUs": 253610,
+    "batchUs": 30925
+  },
+  {
+    "variant": "control",
+    "jit": "on",
+    "chrome": "158.0.8127.108",
+    "cntfrq": 1000000000,
+    "numer": 125,
+    "denom": 3,
+    "earliestUs": 254680,
+    "latestUs": 254710,
+    "rawUs": 254695,
+    "machUs": 254695,
+    "batchUs": 26420
+  },
+  {
+    "variant": "24mhz",
+    "jit": "off",
+    "chrome": "158.0.8127.108",
+    "cntfrq": 24000000,
+    "numer": 125,
+    "denom": 3,
+    "earliestUs": 260375,
+    "latestUs": 260395,
+    "rawUs": 260385,
+    "machUs": 260385,
+    "batchUs": 23845
+  },
+  {
+    "variant": "24mhz",
+    "jit": "on",
+    "chrome": "158.0.8127.108",
+    "cntfrq": 24000000,
+    "numer": 125,
+    "denom": 3,
+    "earliestUs": 259915,
+    "latestUs": 259935,
+    "rawUs": 259925,
+    "machUs": 259925,
+    "batchUs": 16705
+  }
+]

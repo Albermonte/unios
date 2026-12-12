@@ -1,0 +1,29 @@
+{
+  "label": "local-a15-v2-restore",
+  "chrome": "158.0.8127.108",
+  "config": {
+    "memoryMiB": 2560,
+    "diskId": "22a305dc9c40724122e38f2e52e08491e2264079a512934f0802ac4ec12cc6e3",
+    "buildId": "c94df4dde138566a11bd90de6f32dc5c2e38e76610cf9dd0516c5f991812286b",
+    "initializing": false
+  },
+  "initial": "settings",
+  "firstFrameMs": 4220.579999998212,
+  "actions": [
+    {
+      "source": "settings",
+      "destination": "general",
+      "warm": false,
+      "ok": false,
+      "frames": 0,
+      "responseMs": null,
+      "completedMs": null
+    }
+  ],
+  "warmPlanned": 4,
+  "warmAttempted": 0,
+  "warmSucceeded": 0,
+  "warmUnattempted": 4,
+  "warmCompletionMs": null,
+  "warmFirstVisibleMs": null
+}

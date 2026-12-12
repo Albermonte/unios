@@ -1,0 +1,44 @@
+{
+  "label": "packed-disk-cache-training",
+  "chrome": "158.0.8127.108",
+  "config": {
+    "memoryMiB": 2560,
+    "buildId": "17fc195f46e7f6bf61509ff4f5d0c0d992ea539daa2689d102c18b852dca2dd6",
+    "translationBuildId": "37d5e17cccd04cdf952551730d6eee49148ddec939adc398dffa5ac3a6dd0893",
+    "disk": {
+      "id": "da12a9e0b8633560",
+      "layout": "d3ed96b92e6818e5",
+      "size": 36507222016
+    }
+  },
+  "initial": "home",
+  "firstFrameMs": 164114.6649999991,
+  "actions": [
+    {
+      "source": "home",
+      "destination": "settings",
+      "warm": false,
+      "ok": false,
+      "frames": 183,
+      "responseMs": 7134.769999995828,
+      "completedMs": null
+    }
+  ],
+  "warmPlanned": 4,
+  "warmAttempted": 0,
+  "warmSucceeded": 0,
+  "warmUnattempted": 4,
+  "warmCompletionMs": null,
+  "warmFirstVisibleMs": null,
+  "translations": {
+    "emitted": 18113,
+    "compiled": 17276,
+    "instantiated": 18113,
+    "loaded": 0,
+    "hits": 837,
+    "prewarmedHits": 0,
+    "compileMs": 3790.87,
+    "lookupMs": 1050.3950000000002,
+    "prewarmMs": 0
+  }
+}

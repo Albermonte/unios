@@ -1,0 +1,112 @@
+--- a/build.zig
++++ b/build.zig
+@@ -58,8 +58,10 @@
+     // in `zig build test`, and the first seed.
+     const a64_fuzz = b.option(u32, "kwemu-a64-fuzz", "kwemu: programs in the A64 tier-vs-reference block fuzz of zig build test (default: 0 = 300)") orelse 0;
+     const a64_fuzz_seed = b.option(u64, "kwemu-a64-fuzz-seed", "kwemu: first seed of the A64 block fuzz (default: 1)") orelse 1;
+-    const kw_opts_mod = kwOptions(b, stats, jit, jit_threshold, jit_grow, jit_chain_grow_shift, a64_ref, a64_fuzz, a64_fuzz_seed);
+-    const kw_opts_jit_mod = if (jit) kw_opts_mod else kwOptions(b, stats, true, jit_threshold, jit_grow, jit_chain_grow_shift, a64_ref, a64_fuzz, a64_fuzz_seed);
++    const counter_hz = b.option(u32, "kwemu-counter-hz", "ARM generic timer frequency, in Hz (default: 1 GHz)") orelse 1_000_000_000;
++    if (counter_hz == 0 or counter_hz > 1_000_000_000) @panic("counter frequency must be within 1 Hz to 1 GHz");
++    const kw_opts_mod = kwOptions(b, stats, jit, jit_threshold, jit_grow, jit_chain_grow_shift, a64_ref, a64_fuzz, a64_fuzz_seed, counter_hz);
++    const kw_opts_jit_mod = if (jit) kw_opts_mod else kwOptions(b, stats, true, jit_threshold, jit_grow, jit_chain_grow_shift, a64_ref, a64_fuzz, a64_fuzz_seed, counter_hz);
+     const wasm64 = b.resolveTargetQuery(.{
+         .cpu_arch = .wasm64,
+         .os_tag = .freestanding,
+@@ -252,12 +254,13 @@
+     test_step.dependOn(&a64_e2e.step);
+ }
+ 
+-fn kwOptions(b: *std.Build, stats: bool, jit: bool, jit_threshold: u32, jit_grow: u32, jit_chain_grow_shift: u32, a64_ref: bool, a64_fuzz: u32, a64_fuzz_seed: u64) *std.Build.Module {
++fn kwOptions(b: *std.Build, stats: bool, jit: bool, jit_threshold: u32, jit_grow: u32, jit_chain_grow_shift: u32, a64_ref: bool, a64_fuzz: u32, a64_fuzz_seed: u64, counter_hz: u32) *std.Build.Module {
+     const o = b.addOptions();
+     o.addOption(bool, "a64_ref", a64_ref);
+     o.addOption(u32, "a64_fuzz", a64_fuzz);
+     o.addOption(u64, "a64_fuzz_seed", a64_fuzz_seed);
+     o.addOption(bool, "stats", stats);
++    o.addOption(u32, "counter_hz", counter_hz);
+     o.addOption(bool, "jit", jit);
+     o.addOption(u32, "jit_threshold", jit_threshold);
+     o.addOption(u32, "jit_grow", jit_grow);
+--- a/src/a64/branch.zig
++++ b/src/a64/branch.zig
+@@ -14,6 +14,7 @@
+ //! SB, DSB nXS, and every system register or SYS operation not listed in
+ //! `sysreg` and `sysOp`.
+ 
++const std = @import("std");
+ const c = @import("common.zig");
+ const core = @import("../cpu/core.zig");
+ 
+@@ -153,7 +154,7 @@
+ /// Complete an MRS CNTVCT_EL0 when it retires. Browser workers can round
+ /// their clock readings differently. Keep one floor in shared kernel memory.
+ pub fn finishCounter(s: c.St) void {
+-    const now = wasm_cpu_clock_get_monotonic();
++    const now = counterTicks(wasm_cpu_clock_get_monotonic());
+     const ticks = if (core.smp) @max(now, @atomicRmw(u64, &last_counter, .Max, now, .monotonic)) else now;
+     c.setX(s, @intCast(s.h.trap_val), ticks);
+     s.r.pc +%= 4;
+@@ -166,8 +167,16 @@
+ /// CWG 4, PIPT I-cache, IDC = DIC = 0 (software must clean and invalidate
+ /// to make new code visible: IC IVAU is the point where decoded code goes).
+ pub const ctr: u64 = 0x8444_c004;
+-/// CNTFRQ_EL0: one CNTVCT_EL0 tick per nanosecond.
+-pub const cntfrq: u64 = 1_000_000_000;
++pub const cntfrq: u64 = @import("kwemu_options").counter_hz;
++
++pub fn counterTicks(ns: u64) u64 {
++    if (cntfrq == 1_000_000_000) return ns;
++    const divisor = std.math.gcd(cntfrq, @as(u64, 1_000_000_000));
++    const numerator = cntfrq / divisor;
++    const denominator = 1_000_000_000 / divisor;
++    // Splitting the product preserves the entire u64 monotonic clock range.
++    return ns / denominator * numerator + ns % denominator * numerator / denominator;
++}
+ /// MIDR_EL1 as Linux's EL0 emulation reports it: implementer 0 (reserved
+ /// for software use), architecture 0xf, so no software picks core-specific
+ /// tunings.
+--- a/src/a64/tests_excl.zig
++++ b/src/a64/tests_excl.zig
+@@ -322,8 +322,10 @@
+ 
+ // ---- system space (branch.zig) ---------------------------------------------------
+ 
+-test "a64 tier: CNTVCT_EL0 reads the shared nanosecond clock, CNTFRQ_EL0" {
++test "a64 tier: CNTVCT_EL0 reads the shared monotonic clock, CNTFRQ_EL0" {
+     const start_ns = 8_000_000_000;
++    const start_ticks = 8 * branch.cntfrq;
++    const end_ticks = start_ticks + 60 * branch.cntfrq / 1000;
+     mach.clock_ns = start_ns;
+     defer mach.clock_ns = 1;
+     var m = try Machine.init(t.allocator);
+@@ -338,14 +340,14 @@
+         svc0,
+     });
+     try t.expectEqual(@as(u32, mach.EV_BUDGET), m.run(5)); // stops after x1's read
+-    try t.expectEqual(@as(u64, start_ns), m.regs.x[0]);
+-    try t.expectEqual(@as(u64, start_ns), m.regs.x[1]);
++    try t.expectEqual(start_ticks, m.regs.x[0]);
++    try t.expectEqual(start_ticks, m.regs.x[1]);
+     try t.expectEqual(@as(u64, 0x10014), m.regs.pc);
+     try t.expectEqual(@as(u64, 5), m.cpu.icount);
+     mach.clock_ns += 60_000_000;
+     try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(100));
+-    try t.expectEqual(@as(u64, 1_000_000_000), m.regs.x[2]);
+-    try t.expectEqual(mach.clock_ns, m.regs.x[3]);
++    try t.expectEqual(branch.cntfrq, m.regs.x[2]);
++    try t.expectEqual(end_ticks, m.regs.x[3]);
+     try t.expectEqual(@as(u64, 9), m.cpu.icount);
+ 
+     // Both test CPUs use one host JIT table. Return its slots before switching CPUs.
+@@ -546,3 +548,10 @@
+     try t.expectEqual(@as(u32, mach.EV_BREAKPOINT), m.run(10));
+     try t.expectEqual(@as(u64, 0x12000), m.regs.pc);
+ }
++
++test "a64 counter conversion rounds down at boundaries without overflow" {
++    for ([_]u64{ 0, 1, 41, 42, 124, 125, 126, 999_999_999, 1_000_000_000, std.math.maxInt(u64) }) |ns| {
++        const expected: u64 = @intCast(@as(u128, ns) * branch.cntfrq / 1_000_000_000);
++        try t.expectEqual(expected, branch.counterTicks(ns));
++    }
++}
