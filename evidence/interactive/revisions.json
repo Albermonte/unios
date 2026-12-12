@@ -1,0 +1,66 @@
+{
+  "FEX": {
+    "origin": "https://github.com/FEX-Emu/FEX.git",
+    "head": "b328dc17c592e05fd0ffee95babecd2e001943e4"
+  },
+  "agent-sim": {
+    "origin": "https://github.com/Developing-Gamer/agent-sim.git",
+    "head": "db6f62b77b0c2396a86868aa4e4049793e89460f"
+  },
+  "binaryen": {
+    "origin": "https://github.com/WebAssembly/binaryen.git",
+    "head": "45e5ebc9c4f48979f453414b7f798276a8736f62"
+  },
+  "box64": {
+    "origin": "https://github.com/ptitSeb/box64.git",
+    "head": "b8e162ba638a5ba80ef162e5b030cc04f87a3e18"
+  },
+  "dynarmic": {
+    "origin": "https://github.com/azahar-emu/dynarmic.git",
+    "head": "a46601580d5512d324104f985b5f0209dc980ddc"
+  },
+  "dynarmic-x86sim": {
+    "origin": "https://github.com/x86sim/dynarmic.git",
+    "head": "e3ab5d90af011e68dbe6bcca78b95a80d6e8b35c"
+  },
+  "iDroid": {
+    "origin": "https://github.com/tiann/iDroid.git",
+    "head": "ac184562454323426cbbaac285577d56ba3e5501"
+  },
+  "llvm": {
+    "origin": "https://github.com/llvm/llvm-project.git",
+    "head": "765c2757563e2e16f87e248f51e0876ddd191370"
+  },
+  "metal2vulkan": {
+    "origin": "https://github.com/steelbrain/metal2vulkan.git",
+    "head": "fbc39565ea1e60c0e25ccaae787abc51c8bed372"
+  },
+  "qemu": {
+    "origin": "https://github.com/qemu/qemu.git",
+    "head": "20c0565dea3cafee2ac9f1e9e28b4ee2b1df7746"
+  },
+  "qemu-wasm": {
+    "origin": "https://github.com/ktock/qemu-wasm.git",
+    "head": "0ef7b4e2814b231705d8371dd7997f5b72e70baf"
+  },
+  "reims": {
+    "origin": "https://github.com/steelbrain/reims-vgpu.git",
+    "head": "ca7d20a94234abf3126585bf14bb8fcb3e00338f"
+  },
+  "simbox": {
+    "origin": "https://github.com/anshpay/simbox.git",
+    "head": "deb974809107913b8fecfea8243d9e11bdc02968"
+  },
+  "undroid": {
+    "origin": "https://github.com/Albermonte/undroid.git",
+    "head": "58bcb7d3a725abb736d6fb5d58faed8f893a759a"
+  },
+  "unkernel": {
+    "origin": "https://github.com/pithings/unkernel.git",
+    "head": "60e46a0ea1a9971d8fed50cc9666614ad649a1ab"
+  },
+  "x86sim": {
+    "origin": "https://github.com/x86sim/x86sim.git",
+    "head": "3af54cf97a63852e7f109609fba0ae0100ed845f"
+  }
+}
