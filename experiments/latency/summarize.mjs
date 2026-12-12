@@ -9,7 +9,11 @@ if (!label || !Number.isSafeInteger(planned) || planned < 0) {
 const files = await readdir(directory);
 const load = name => readFile(join(directory, name), 'utf8').then(JSON.parse);
 const ready = files.includes('ready.json') ? await load('ready.json') : {};
+const params = ready.url && new URL(ready.url).searchParams;
+const requested = params && Object.fromEntries(['cpus', 'panelScale', 'sharedPanel', 'diagnostics', 'syncLayers']
+  .filter(key => params.has(key)).map(key => [key, params.get(key)]));
 const actions = [];
+let beforeFirstTouch;
 for (const name of files.filter(name => /^\d+\.json$/.test(name)).sort((a, b) => parseInt(a) - parseInt(b))) {
   const tap = await load(name);
   const trusted = type => tap.input.find(event => event.trusted && event.device === 'touch' && event.type === type);
@@ -19,6 +23,10 @@ for (const name of files.filter(name => /^\d+\.json$/.test(name)).sort((a, b) =>
     frames: tap.frames.length, x: down?.x, y: down?.y,
     responseMs: tap.firstContentChangeMs, completedMs: tap.downToFrameMs };
   if (tap.translationsBefore && tap.translationsAfter) {
+    if (!actions.length && Number.isFinite(tap.translationsBefore.aotDisplaced)) {
+      beforeFirstTouch = Object.fromEntries(['aotHits', 'aotFreed', 'aotDisplaced', 'aotDisplacedPrepared',
+        'compiled', 'installCalls', 'installTotalMs', 'installOverBudget'].map(k => [k, tap.translationsBefore[k]]));
+    }
     action.translationDelta = Object.fromEntries(Object.entries(tap.translationsAfter)
       .map(([key, after]) => [key, after - tap.translationsBefore[key]]));
   }
@@ -34,8 +42,8 @@ function quantiles(key) {
     return ['p' + percent, Number.isFinite(value) ? Math.round(value) : null];
   }));
 }
-const result = { label, chrome: ready.chrome, config: ready.config, initial: ready.initial, preparedDigest: ready.preparedDigest,
-  firstFrameMs: ready.firstFrameMs, actions, warmPlanned: planned, warmAttempted: warm.length,
+const result = { label, chrome: ready.chrome, config: ready.config, requested, initial: ready.initial, preparedDigest: ready.preparedDigest,
+  firstFrameMs: ready.firstFrameMs, beforeFirstTouch, actions, warmPlanned: planned, warmAttempted: warm.length,
   warmSucceeded: warm.filter(action => action.ok).length, warmUnattempted: planned - warm.length,
   warmCompletionMs: quantiles('completedMs'), warmFirstVisibleMs: quantiles('responseMs') };
 result.runFailed = files.includes('failure.json');
@@ -51,7 +59,7 @@ if (files.includes('translations.json')) {
   if (Array.isArray(workers)) {
     const metrics = ['emitted', 'compiled', 'instantiated', 'loaded', 'hits', 'prewarmedHits', 'compileMs',
       'lookupMs', 'prewarmMs', 'preparedStarts', 'aotHits', 'aotCompiled', 'aotReceived', 'aotModuleUses', 'aotCompileMs',
-      'aotBatchInstances', 'aotBatchBytes',
+      'aotBatchInstances', 'aotBatchBytes', 'aotFreed', 'aotDisplaced', 'aotDisplacedPrepared',
       'profileHits', 'profileErrors', 'generationMs', 'installCalls', 'installTotalMs', 'installOverBudget'];
     result.translations = Object.fromEntries(metrics.filter(key => workers.length && workers.every(w => Number.isFinite(w[key])))
       .map(key => [key, workers.reduce((sum, w) => sum + w[key], 0)]));

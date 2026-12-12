@@ -18,6 +18,13 @@ test('warm gate requires complete, trusted, full-clock navigation and strict lat
     firstContentChangeMs: 99, downToFrameMs: 199, ...change,
   }));
   for (let i = 1; i < 100; i++) await record(i);
+  await writeFile(join(dir, 'ready.json'), JSON.stringify({
+    url: 'http://localhost:18678/?cpus=6&panelScale=2&private=discard',
+  }));
+  assert.deepEqual(summary().requested, { cpus: '6', panelScale: '2' });
+  await record(1, { translationsBefore: { aotHits: 3, aotDisplaced: 2, privateData: 'discard' },
+    translationsAfter: { aotHits: 4, aotDisplaced: 2 } });
+  assert.deepEqual(summary().beforeFirstTouch, { aotHits: 3, aotDisplaced: 2 });
   assert.equal(summary().warmUnattempted, 1);
   assert.equal(summary(99).warmLatencyPassed, false);
   for (const change of [{ input: [] }, { clock: { rate: 0.5 } }, { frames: [] }, { source: 'settings' },

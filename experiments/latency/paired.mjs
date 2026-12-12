@@ -17,6 +17,7 @@ export function compare(pairs) {
   for (const [control, treatment] of pairs) {
     for (const run of [control, treatment]) {
       assert.equal(run.chrome, reference.chrome);
+      assert.deepEqual(run.requested, reference.requested, 'Runtime options differ');
       assert.equal(run.config.memoryMiB, reference.config.memoryMiB);
       assert.deepEqual(run.config.disk ?? run.config.diskId, reference.config.disk ?? reference.config.diskId);
       assert.equal(run.initial, reference.initial);
@@ -25,7 +26,8 @@ export function compare(pairs) {
       assert.ok(run.config.buildId && run.warmPlanned > 0 && run.warmSucceeded === run.warmPlanned &&
         run.actions.filter(a => a.warm).length === run.warmPlanned, run.label);
       assert.ok(run.actions.every(a => a.trustedTouch && a.rate === 1 && a.ok && a.frames > 0 &&
-        Number.isFinite(a.completedMs) && Number.isFinite(a.responseMs)), run.label);
+        Number.isFinite(a.completedMs) && Number.isFinite(a.responseMs) &&
+        a.responseMs >= 0 && a.completedMs >= a.responseMs), run.label);
     }
     assert.equal(control.config.buildId, reference.config.buildId);
     assert.equal(treatment.config.buildId, pairs[0][1].config.buildId);
