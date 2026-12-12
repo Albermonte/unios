@@ -6,12 +6,17 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 const args = process.argv.slice(2);
+const natural = args.at(-1) === '--natural-starts';
+if (natural) args.pop();
+const traceSlots = args.at(-1) === '--trace-slots';
+if (traceSlots) args.pop();
 const timed = args.at(-1) === '--time-installs';
+if ((traceSlots || natural) && !timed) throw new Error('Slot tracing and natural starts require --time-installs');
 if (timed) args.pop();
 const [site, namesFile, compiler, kernel, output, policy] = args;
 if (timed && policy !== '--batched') throw new Error('Install timing requires --batched');
 if (!output || args.length > 6 || (policy && !['--bounded-starts', '--shared-compiled', '--batched'].includes(policy))) {
-  throw new Error('Usage: stage.mjs V4_SITE V4_ASSET_NAMES_JSON COMPILER_WASM32 KERNEL_WASM32 NEW_PRIVATE_DIRECTORY [--bounded-starts|--shared-compiled|--batched [--time-installs]]');
+  throw new Error('Usage: stage.mjs V4_SITE V4_ASSET_NAMES_JSON COMPILER_WASM32 KERNEL_WASM32 NEW_PRIVATE_DIRECTORY [--bounded-starts|--shared-compiled|--batched [--time-installs [--trace-slots] [--natural-starts]]]');
 }
 const experiment = dirname(fileURLToPath(import.meta.url));
 const root = resolve(experiment, '../../../..');
@@ -38,6 +43,8 @@ if (policy === '--batched') {
   await copyFile(join(experiment, 'batch/batch.mjs'), join(out, 'batch.mjs'));
   names.add('batch.mjs');
   if (timed) execFileSync('patch', ['-s', '-F', '0', '-p1', '-i', join(experiment, 'hints/install-host.patch')], { cwd: out });
+  if (traceSlots) execFileSync('patch', ['-s', '-F', '0', '-p1', '-i', join(experiment, 'hints/slots.patch')], { cwd: out });
+  if (natural) execFileSync('patch', ['-s', '-F', '0', '-p1', '-i', join(experiment, 'hints/natural.patch')], { cwd: out });
 }
 const assets = ['prepare.html', 'prepare-runtime.mjs', 'prepare.mjs', 'worker.mjs', 'compiler.mjs', 'read-pages.mjs'];
 for (const name of assets) await copyFile(join(experiment, name), join(out, name));

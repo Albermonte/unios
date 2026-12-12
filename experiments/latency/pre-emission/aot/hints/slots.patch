@@ -1,0 +1,42 @@
+--- a/translation-cache.mjs
++++ b/translation-cache.mjs
+@@ -129,3 +129,4 @@
+   'profileSelected', 'profileLoaded', 'profileBytes', 'profileErrors', 'published', 'recordErrors', 'generationCalls',
+-  'generationMs', 'readErrors', 'prewarmErrors', 'installCalls', 'installTotalMs', 'installMaxMs', 'installOverBudget'];
++  'generationMs', 'readErrors', 'prewarmErrors', 'installCalls', 'installTotalMs', 'installMaxMs', 'installOverBudget',
++  'aotFreed', 'aotDisplaced', 'aotDisplacedPrepared'];
+ const stride = metrics.length + 1;
+@@ -139,2 +140,4 @@
+   const installed = new WeakMap();
++  const preparedSlots = new WeakMap();
++  let freed;
+   const batchInstances = new BatchInstances();
+@@ -358,2 +361,5 @@
+   function hostFree(host, slot) {
++    const wasPrepared = preparedSlots.get(host)?.delete(slot) ?? false;
++    if (wasPrepared) stats.aotFreed++;
++    if (installStartTime !== undefined) freed = { host, slot, wasPrepared };
+     hostSlots(host).delete(slot);
+@@ -390,2 +396,3 @@
+     if (flags === 8) {
++      freed = undefined;
+       installStartTime = performance.now();
+@@ -395,2 +402,3 @@
+       const duration = performance.now() - installStartTime;
++      installStartTime = freed = undefined;
+       stats.installCalls++;
+@@ -455,4 +463,12 @@
+       }
+-      if (entry.cpu === -1) stats.aotHits++;
+-      else selectProfile(entry);
++      if (entry.cpu === -1) {
++        stats.aotHits++;
++        if (freed?.host === host && freed.slot === slot) {
++          stats.aotDisplaced++;
++          if (freed.wasPrepared) stats.aotDisplacedPrepared++;
++        }
++        let slots = preparedSlots.get(host);
++        if (!slots) preparedSlots.set(host, slots = new Set());
++        slots.add(slot);
++      } else selectProfile(entry);
+       stats.profileBytes += entry.wasm.length;

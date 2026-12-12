@@ -10,6 +10,44 @@ Run `node --test experiments/latency/pre-emission/aot/batch/batch.test.mjs`. The
 
 In the [two-vCPU fixture](browser.json), Chrome compiled 16 modules for 256 entries. The second worker received all entries and compiled none. The workers instantiated 10 and 11 batches respectively. Each reused 131 entries and returned `00000000795ee42c`. The stale-build run loaded zero entries.
 
+## Matched firmware playback
+
+The [shared control](../../../../../evidence/interactive/quiet-shared-clean.json) and [batch run](../../../../../evidence/interactive/quiet-batch-clean.json) each loaded the same 256 entries on six vCPUs. The control compiled 256 modules in 7.16 ms. Grouping and compiling 16 batches and one standalone module took 29.05 ms. The workers created 96 batch instances. Warm gestures hit the prepared bank 49 times on control and 47 on treatment.
+
+Both runs passed 8/8 at 1x. The [paired result](../../../../../evidence/interactive/quiet-aot-paired.json) shows six faster completions, median 3,060 to 2,914 ms and p95 4,366 to 4,033 ms. First response moved from 2,232 to 2,196 ms. One gesture in each run changed content before pointer up, on different trials. At this sample size p95 is the slowest observed action. Keep the experiment opt-in.
+
+## Slot lifetime
+
+Append `--trace-slots` after `--batched --time-installs` when staging a timed kernel. Rebuild the bank on the new origin because changing the host changes the translation identity. Enable `TRACE_TRANSLATIONS=1` and provide `AOT_PREPARATION` for the replay. The tracing code keeps only slot numbers, separately for each host. It cannot change the guest's choice of slot.
+
+- `aotFreed` counts host frees of slots occupied by prepared translations. It includes invalidation, growth and eviction. Frees during a gesture can exceed new hits during that gesture.
+- `aotDisplaced` counts successful prepared installations that reused the slot just freed by the same host inside that installation. In this kernel the single-block prepared lookup follows `allocSlot` directly. A free earlier in the session does not count.
+- `aotDisplacedPrepared` counts the subset in which the previous occupant was itself a prepared translation. None of these counters measures how many guest instructions the translation executed.
+
+The browser fixture checks a same-slot replacement, a different-slot free, a free outside installation and a second host using the same numeric slot. Compare traced runs only against other traced runs.
+
+### Results with slot tracing
+
+Use the timed control kernel and append `--natural-starts` after `--trace-slots` for the third arm. This removes only the startup hint capability. The bank still compiles at startup. The usual hotness threshold and exact profile match determine when prepared code enters the guest's table. The first and third builds use the same kernel and have different host cache identities.
+
+All three runs used the same bank digest and loaded 256 translations per worker. Every run passed eight warm actions. The table counts only those actions, except for the first two rows.
+
+| Metric | [Once](../../../../../evidence/interactive/quiet-slot-control.json) | [Refresh](../../../../../evidence/interactive/quiet-slot-refresh.json) | [Normal threshold](../../../../../evidence/interactive/quiet-slot-natural.json) |
+| --- | ---: | ---: | ---: |
+| Prepared installs before first touch | 1,000 | 2,665 | 123 |
+| Prepared frees before first touch | 953 | 2,352 | 115 |
+| Prepared installs | 70 | 484 | 34 |
+| Prepared frees | 56 | 475 | 11 |
+| Direct slot replacements | 2 | 28 | 0 |
+| Replaced another prepared entry | 0 | 2 | 0 |
+| All installation calls | 2,760 | 5,088 | 2,531 |
+| Summed installation time, ms | 1,039 | 1,680 | 948 |
+| Median response, ms | 2,667 | 2,812 | 2,363 |
+| Median completion, ms | 3,226 | 3,090 | 2,831 |
+| p95 completion, ms | 4,209 | 4,118 | 4,305 |
+
+The [refresh comparison](../../../../../evidence/interactive/quiet-slot-refresh-paired.json) shows that the extra installations rarely displaced another slot directly. The [normal threshold](../../../../../evidence/interactive/quiet-slot-natural-paired.json) won five of eight completion pairs and reduced the number of installation calls, but the slowest action regressed. Neither comparison establishes a consistent release win. The counter cannot attribute later eviction by a conflicting decoded block to a specific cause.
+
 ## Reuse after eviction
 
 The bounded-start policy spends a hint once per vCPU. A busy thread can evict a prepared translation long before an interactive action needs it. The refresh experiment restores consumed hints from eight consecutive hash slots per decoded arena reset. The cursor wraps after 64 resets. Empty slots and hints that have never been used give no additional credit. Each later installation still checks the exact decoded key and the existing mapping and permission rules.

@@ -95,6 +95,9 @@ async function inspect() {
 async function translationTotals() {
   const rows = await page.evaluate(() => window.unios.translationStats());
   const names = ['aotHits', 'profileHits', 'emitted', 'compiled', 'compileMs', 'generationMs'];
+  if (rows.length && rows.every(row => Number.isFinite(row.aotFreed))) {
+    names.push('aotFreed', 'aotDisplaced', 'aotDisplacedPrepared');
+  }
   if (rows.length && rows.every(row => Number.isFinite(row.installCalls))) {
     names.push('installCalls', 'installTotalMs', 'installOverBudget');
   }

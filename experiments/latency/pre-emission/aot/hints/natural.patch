@@ -1,0 +1,7 @@
+--- a/translation-cache.mjs
++++ b/translation-cache.mjs
+@@ -322,3 +322,3 @@
+   function profileCap() {
+-    return enabled ? capProfileCache | 8192 | (prepared.size ? 4096 : 0) : 0;
++    return enabled ? capProfileCache | 8192 : 0;
+   }

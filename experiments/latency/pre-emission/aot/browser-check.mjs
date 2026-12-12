@@ -32,6 +32,34 @@ export async function checkBrowser({ profiles, run, withPage, probe, build, hand
   assert.ok(prepared.stored > 0);
   const treatment = await run(profiles[1], 'fresh-chrome-with-aot');
   const stale = await run(profiles[1], 'changed-runtime-identity', 'invalid');
+  if ('aotFreed' in treatment.final[0]) {
+    const trace = await withPage(profiles[0], page => page.evaluate(async () => {
+      const { createTranslations } = await import('/translation-cache.mjs');
+      const wasm = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0);
+      const profile = Uint8Array.of(1, 2, 3, 4);
+      const config = { scope: 'slot-test', disk: 'fixture', cpu: 0 };
+      const cache = createTranslations({ ...config, sharedBank: [
+        { ...config, cpu: -1, wasm, profile, module: new WebAssembly.Module(wasm) },
+      ] });
+      await cache.ready;
+      const memory = cache.observeMemory(new WebAssembly.Memory({ initial: 1 }));
+      const host = { free() {}, compile: () => 0 };
+      const install = (slot, release) => {
+        cache.hostProfile(host, 0, 0, 0, 8);
+        release?.();
+        new Uint8Array(memory.buffer).set(profile);
+        cache.hostProfile(host, 0, profile.length, slot, 1);
+        cache.hostProfile(host, 0, 0, 0, 16);
+      };
+      install(1);
+      install(1, () => cache.hostFree(host, 1));
+      install(2, () => cache.hostFree(host, 1));
+      cache.hostFree(host, 2);
+      install(2, () => cache.hostFree({ ...host }, 2));
+      return cache.stats;
+    }));
+    assert.deepEqual([trace.aotHits, trace.aotFreed, trace.aotDisplaced, trace.aotDisplacedPrepared], [4, 3, 1, 1]);
+  }
   for (const r of [control, treatment, stale]) {
     assert.deepEqual(r.runs.map(x => x.checksum), ['00000000795ee42c', '00000000795ee42c']);
     assert.equal(r.storage.errors, 0);
@@ -56,6 +84,12 @@ export async function checkBrowser({ profiles, run, withPage, probe, build, hand
         assert.ok(worker.aotBatchInstances > 0 && worker.aotBatchInstances <= primary.aotBatchModules);
       }
       assert.equal(worker.aotModuleUses, worker.aotHits);
+      if ('aotFreed' in worker) {
+        assert.ok(worker.aotFreed >= 0 && worker.aotFreed <= worker.aotHits);
+        assert.ok(worker.aotDisplaced >= 0 && worker.aotDisplaced <= worker.aotHits);
+        assert.ok(worker.aotDisplacedPrepared >= 0 && worker.aotDisplacedPrepared <= worker.aotDisplaced);
+        assert.ok(worker.aotDisplacedPrepared <= worker.aotFreed);
+      }
       if ('installCalls' in worker) {
         assert.ok(worker.installCalls >= worker.aotHits && worker.installCalls > 0);
         assert.ok(worker.installTotalMs >= worker.installMaxMs && worker.installMaxMs > 0);
