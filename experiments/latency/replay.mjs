@@ -19,7 +19,7 @@ const bank = process.env.AOT_PREPARATION && JSON.parse(await readFile(process.en
 if (bank) {
   const runtime = await (await fetch(new URL('/runtime.json', url), { redirect: 'error' })).json();
   const params = new URL(url).searchParams;
-  if (params.get('translationCache') !== '1' || bank.mode !== 'prepared' || !bank.active ||
+  if (params.get('translationCache') !== '1' || bank.mode !== 'prepared' || !bank.active || !/^[0-9a-f]{64}$/.test(bank.bankSha256) ||
       bank.config.build[0] !== runtime.buildId || bank.config.build[1] !== runtime.translationBuildId ||
       bank.config.memory !== runtime.memoryMiB || bank.config.disk !== 'hosted-' + runtime.disk.id ||
       bank.config.cpus !== Number(params.get('cpus'))) throw new Error('Prepared bank does not match the served runtime');
@@ -206,7 +206,7 @@ try {
   }, initial, { timeout: initial === 'home' ? 600_000 : 120_000 });
   const firstFrameMs = await page.evaluate(screen => window.latencyProbe.firstSeen[screen], initial);
   const bootTasks = await inspect();
-  const start = { initial, firstFrameMs, bootTasks, url, chrome: browser.browser().version(),
+  const start = { initial, firstFrameMs, bootTasks, url, chrome: browser.browser().version(), preparedDigest: bank?.bankSha256,
     config: await page.evaluate(async () => (await fetch(document.documentElement.hasAttribute('data-hosted') ? '/runtime.json' : '/config')).json()) };
   await writeFile(join(output, 'ready.json'), JSON.stringify(start) + '\n');
   log('ready', start);

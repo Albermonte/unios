@@ -18,6 +18,7 @@ test('reject incomplete, mismatched and slowed runs', () => {
   const bank = run('bank', [5, 6]);
   bank.preparedWorkers = [{ aotLoaded: 256 }];
   assert.throws(() => compare([[bank, { ...bank, preparedWorkers: [{ aotLoaded: 0 }] }]]), /bank sizes/);
+  assert.throws(() => compare([[bank, { ...bank, preparedDigest: 'a'.repeat(64) }]]), /treatment bank changed/);
   for (const change of [r => r.actions.pop(), r => r.actions[0].rate = 0.5, r => r.runFailed = true,
     r => r.actions.reverse(), r => r.chrome = '159', r => r.config.diskId = 'other']) {
     const b = run('b', [4, 5]);

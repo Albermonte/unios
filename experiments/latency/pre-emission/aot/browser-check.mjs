@@ -39,11 +39,28 @@ export async function checkBrowser({ profiles, run, withPage, probe, build, hand
   assert.ok(treatment.final.every(c => c.aotLoaded === prepared.stored && c.aotHits > 0));
   assert.ok(stale.final.every(c => c.aotLoaded === 0 && c.aotHits === 0));
   if ('aotCompiled' in treatment.final[0]) {
-    assert.equal(treatment.final[0].aotCompiled, prepared.stored);
+    const primary = treatment.final[0];
+    const batched = 'aotBatchModules' in primary;
+    if (batched) {
+      assert.ok(primary.aotBatchModules > 0 && primary.aotCompiled < prepared.stored);
+      assert.equal(primary.aotBatchEntries + primary.aotStandaloneModules, prepared.stored);
+      assert.equal(primary.aotCompiled, primary.aotBatchModules + primary.aotStandaloneModules);
+    } else {
+      assert.equal(primary.aotCompiled, prepared.stored);
+    }
     for (const worker of treatment.final) {
       assert.equal(worker.aotReceived, worker.cpu ? prepared.stored : 0);
-      assert.equal(worker.aotCompiled, worker.cpu ? 0 : prepared.stored);
+      assert.equal(worker.aotCompiled, worker.cpu ? 0 : primary.aotCompiled);
+      if (batched) {
+        assert.equal(worker.aotBatchEntries, primary.aotBatchEntries);
+        assert.ok(worker.aotBatchInstances > 0 && worker.aotBatchInstances <= primary.aotBatchModules);
+      }
       assert.equal(worker.aotModuleUses, worker.aotHits);
+      if ('installCalls' in worker) {
+        assert.ok(worker.installCalls >= worker.aotHits && worker.installCalls > 0);
+        assert.ok(worker.installTotalMs >= worker.installMaxMs && worker.installMaxMs > 0);
+        assert.ok(worker.installOverBudget <= worker.installCalls);
+      }
       assert.equal(worker.profileErrors, 0);
     }
     assert.ok(stale.final.every(c => c.aotCompiled === 0 && c.aotReceived === 0 && c.aotModuleUses === 0));
@@ -51,7 +68,7 @@ export async function checkBrowser({ profiles, run, withPage, probe, build, hand
   return { chrome: treatment.userAgent, capabilities, prepared, runs: [control, treatment, stale].map(r => ({
     label: r.label, setupMs: r.setupMs, actions: r.runs.map(x => ({
       cpu: x.cpu, checksum: x.checksum, wallMs: x.wallMs, lookupHits: x.stats.aotHits,
-    })), workers: r.final.map(({ cpu, aotLoaded, aotHits, aotCompiled, aotReceived, aotModuleUses, aotCompileMs, profileErrors }) =>
-      ({ cpu, aotLoaded, aotHits, aotCompiled, aotReceived, aotModuleUses, aotCompileMs, profileErrors })),
+    })), workers: r.final.map(worker => Object.fromEntries(Object.entries(worker)
+      .filter(([name]) => name === 'cpu' || name === 'profileErrors' || name.startsWith('aot') || name.startsWith('install')))),
   })) };
 }

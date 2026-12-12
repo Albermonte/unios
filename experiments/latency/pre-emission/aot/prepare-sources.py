@@ -15,6 +15,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("output", type=Path, help="new source directory")
 parser.add_argument("--archives", type=Path, default=repo / ".build/open-sources")
 parser.add_argument("--bounded-starts", action="store_true")
+parser.add_argument("--refresh-starts", action="store_true")
+parser.add_argument("--time-installs", action="store_true")
 args = parser.parse_args()
 out = args.output.resolve()
 
@@ -50,6 +52,10 @@ apply(here.parents[1] / "compiler/upstream/clock-fixture.patch")
 apply(here.parent / "pre-emission.patch")
 apply(here / "build.patch")
 apply(here / "portable-helpers.patch")
-if args.bounded_starts:
+if args.bounded_starts or args.refresh_starts or args.time_installs:
     apply(here / "hints/runtime.patch")
+if args.time_installs:
+    apply(here / "hints/install-time.patch")
+if args.refresh_starts:
+    apply(here / "hints/refresh.patch")
 (out / "src/profile_aot.zig").write_bytes((here / "compiler.zig").read_bytes())

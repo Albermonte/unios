@@ -1,0 +1,24 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -141,2 +141,3 @@
+ const cap_prepared_starts: u32 = 4096;
++const cap_install_timing: u32 = 8192;
+ const max_prepared = 256;
+@@ -281,3 +282,4 @@
+     prepared: [prepared_slots]u64,
+     prepared_left: u16,
++    time_installs: bool,
+ } else extern struct {};
+@@ -441,3 +443,4 @@
+     // Start hints affect tier selection only. Emission uses the original capability mask.
+-    st.caps = caps & ~cap_prepared_starts;
++    st.time_installs = caps & cap_install_timing != 0;
++    st.caps = caps & ~(cap_prepared_starts | cap_install_timing);
+     readPrepared(st, caps);
+@@ -2028,2 +2031,6 @@
+             const st = &cpu.priv.jit;
++            if (st.time_installs) _ = kw_host_jit_profile(&st.buf, 0, 0, 8);
++            defer {
++                if (st.time_installs) _ = kw_host_jit_profile(&st.buf, 0, 0, 16);
++            }
+             const b: *Block = &cpu.priv.blocks[rg.idx[0]];

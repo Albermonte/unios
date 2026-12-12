@@ -34,7 +34,7 @@ function quantiles(key) {
     return ['p' + percent, Number.isFinite(value) ? Math.round(value) : null];
   }));
 }
-const result = { label, chrome: ready.chrome, config: ready.config, initial: ready.initial,
+const result = { label, chrome: ready.chrome, config: ready.config, initial: ready.initial, preparedDigest: ready.preparedDigest,
   firstFrameMs: ready.firstFrameMs, actions, warmPlanned: planned, warmAttempted: warm.length,
   warmSucceeded: warm.filter(action => action.ok).length, warmUnattempted: planned - warm.length,
   warmCompletionMs: quantiles('completedMs'), warmFirstVisibleMs: quantiles('responseMs') };

@@ -1,0 +1,81 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -281,2 +281,3 @@
+     prepared: [prepared_slots]u64,
++    prepared_cursor: u16,
+     prepared_left: u16,
+@@ -352,6 +353,7 @@
+ 
+ fn readPrepared(st: *State, caps: u32) void {
+     st.prepared_left = 0;
++    st.prepared_cursor = prepared_slots;
+     if (caps & (cap_prepared_starts | cap_profile_cache | cap_available) !=
+         (cap_prepared_starts | cap_profile_cache | cap_available)) return;
+     const count = kw_host_jit_profile(&st.buf, max_prepared * 8, 0, profile_starts);
+@@ -365,6 +367,7 @@
+         if (st.prepared[index] == 0) st.prepared_left += 1;
+         st.prepared[index] = pc | 1;
+     }
++    if (st.prepared_left != 0) st.prepared_cursor = 0;
+ }
+ 
+ fn takePrepared(slots: *[prepared_slots]u64, pc: u64) bool {
+@@ -376,13 +379,47 @@
+ 
+ pub inline fn promotePrepared(cpu: *Cpu, block: *Block) void {
+     const st = &cpu.priv.jit;
+-    // Eviction can decode the same PC millions of times. Spend each startup hint once.
+     if (st.prepared_left != 0 and block.jx.st > 1 and block.jx.st < ref_bit and takePrepared(&st.prepared, block.pc)) {
+         st.prepared_left -= 1;
+         block.jx.st = 1;
+     }
+ }
+ 
++fn refillWindow(slots: *[prepared_slots]u64, cursor: *u16) u32 {
++    if (cursor.* >= prepared_slots) return 0;
++    var restored: u32 = 0;
++    for (slots[cursor.*..][0..8]) |*hint| {
++        if (hint.* & 3 != 3) continue;
++        hint.* &= ~@as(u64, 2);
++        restored += 1;
++    }
++    cursor.* = (cursor.* + 8) & (prepared_slots - 1);
++    return restored;
++}
++
++pub fn refillPrepared(cpu: *Cpu) void {
++    const st = &cpu.priv.jit;
++    st.prepared_left += @intCast(refillWindow(&st.prepared, &st.prepared_cursor));
++}
++
++test "a64 jit: refresh only consumed hints in one window per nursery reset" {
++    var slots = [_]u64{0} ** prepared_slots;
++    var cursor: u16 = prepared_slots;
++    slots[0] = 3;
++    slots[7] = 5;
++    slots[8] = 11;
++    slots[prepared_slots - 1] = 15;
++    try std.testing.expectEqual(@as(u32, 0), refillWindow(&slots, &cursor));
++    cursor = 0;
++    try std.testing.expectEqual(@as(u32, 1), refillWindow(&slots, &cursor));
++    try std.testing.expect(slots[0] == 1 and slots[7] == 5 and slots[8] == 11);
++    try std.testing.expectEqual(@as(u32, 1), refillWindow(&slots, &cursor));
++    for (2..63) |_| try std.testing.expectEqual(@as(u32, 0), refillWindow(&slots, &cursor));
++    try std.testing.expectEqual(@as(u32, 1), refillWindow(&slots, &cursor));
++    try std.testing.expect(cursor == 0 and slots[8] == 9 and slots[prepared_slots - 1] == 13);
++    try std.testing.expectEqual(@as(u32, 0), refillWindow(&slots, &cursor));
++}
++
+ test "a64 jit: prepared starts keep distinct colliding guest addresses" {
+     var slots = [_]u64{0} ** prepared_slots;
+     const first = 0;
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -898,6 +898,7 @@
+     /// countdown (`op_gone`), so a block that is decoded again goes on
+     /// counting where it was instead of starting over. (pub for the tests)
+     pub noinline fn resetNursery(self: *Cpu) void {
++        if (jc.enabled) jc.refillPrepared(self);
+         count(self, "resets", 1);
+         if (stats_on) a64_tier.axReset(self);
+         if (stats_on) for (0..nmarks / mark_ways) |i| {

@@ -34,6 +34,10 @@ export function compare(pairs) {
     if (control.preparedWorkers || treatment.preparedWorkers) {
       const loaded = run => run.preparedWorkers.map(w => w.aotLoaded);
       assert.deepEqual(loaded(control), loaded(treatment), 'Prepared bank sizes differ');
+      if (reference.preparedDigest || control.preparedDigest || treatment.preparedDigest) {
+        assert.equal(control.preparedDigest, reference.preparedDigest, 'Prepared control bank changed');
+        assert.equal(treatment.preparedDigest, reference.preparedDigest, 'Prepared treatment bank changed');
+      }
     }
     const sequence = run => run.actions.map(a => [a.source, a.destination, a.warm]);
     assert.deepEqual(sequence(control), sequence(treatment));

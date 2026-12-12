@@ -13,7 +13,7 @@
      buf: [buf_size]u8,
      helpers: [2]u64,
 +    prepared: [prepared_slots]u64,
-+    prepared_left: u32,
++    prepared_left: u16,
  } else extern struct {};
 
 @@ -335,6 +341,68 @@

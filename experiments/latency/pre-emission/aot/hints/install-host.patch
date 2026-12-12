@@ -1,0 +1,33 @@
+--- a/translation-cache.mjs
++++ b/translation-cache.mjs
+@@ -129,3 +129,3 @@
+   'profileSelected', 'profileLoaded', 'profileBytes', 'profileErrors', 'published', 'recordErrors', 'generationCalls',
+-  'generationMs', 'readErrors', 'prewarmErrors'];
++  'generationMs', 'readErrors', 'prewarmErrors', 'installCalls', 'installTotalMs', 'installMaxMs', 'installOverBudget'];
+ const stride = metrics.length + 1;
+@@ -140,3 +140,3 @@
+   const batchInstances = new BatchInstances();
+-  let tick = 0, emitStart;
++  let tick = 0, emitStart, installStartTime;
+   let memory, installing;
+@@ -320,3 +320,3 @@
+   function profileCap() {
+-    return enabled ? capProfileCache | (prepared.size ? 4096 : 0) : 0;
++    return enabled ? capProfileCache | 8192 | (prepared.size ? 4096 : 0) : 0;
+   }
+@@ -389,2 +389,15 @@
+     if (!enabled) return 0;
++    if (flags === 8) {
++      installStartTime = performance.now();
++      return 0;
++    }
++    if (flags === 16) {
++      const duration = performance.now() - installStartTime;
++      stats.installCalls++;
++      stats.installTotalMs += duration;
++      stats.installMaxMs = Math.max(duration, stats.installMaxMs);
++      if (duration >= 50) stats.installOverBudget++;
++      publish(stats);
++      return 0;
++    }
+     if (flags === 4) {
