@@ -1,0 +1,113 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -418,24 +418,31 @@
+ 
+ /// Block-table replacement (kwemu lookupSlow): of a set's two ways, the one
+ /// with less to lose: an empty way, else the one with less countdown
+-/// progress (compiled counts as more than any); `alt` decides a tie. The
+-/// way that stays loses half its progress, so a block that stopped running
+-/// does not keep its way for ever.
+-pub fn victim(cpu: *Cpu, ways: *[2]Block, alt: u8) usize {
++/// progress (compiled counts as more than any). The low bit of `state`
++/// decides a tie; the next six count real replacements. Once per 64
++/// replacements, the way that stays loses half its progress, so a block
++/// that stopped running cannot keep its way forever without repeatedly
++/// destroying the heat of a block that is still active.
++pub fn victim(cpu: *Cpu, ways: *[2]Block, state: *u8) usize {
+     const h0 = heatOf(cpu, &ways[0]);
+     const h1 = heatOf(cpu, &ways[1]);
+-    if (h0 == h1) {
++    const w: usize = if (h0 == h1) blk: {
+         if (kwemu.stats_on and h0 == std.math.maxInt(u32)) kwemu.gx(cpu, kwemu.Gx.v_both_compiled, 1);
+-        return alt;
+-    }
+-    const w: usize = @intFromBool(h1 < h0);
++        break :blk state.* & 1;
++    } else @intFromBool(h1 < h0);
++    const replacing = ways[w].pc != std.math.maxInt(u64);
++    const age: u8 = if (replacing) ((state.* >> 1) +% 1) & 63 else state.* >> 1;
++    const age_now = replacing and age == 0;
++    state.* = (age << 1) | ((state.* ^ 1) & 1);
++    if (h0 == h1) return w;
++
+     const keep = &ways[1 - w];
+     const s = keep.jx.st;
+     if (kwemu.stats_on and s >= compiled and @min(h0, h1) != 0) {
+         kwemu.gx(cpu, kwemu.Gx.v_by_compiled, 1);
+         kwemu.gx(cpu, kwemu.Gx.v_by_compiled_lost, @min(h0, h1));
+     }
+-    if (s != never and s < compiled) {
++    if (age_now and s != never and s < compiled) {
+         kwemu.gx(cpu, kwemu.Gx.v_halved, 1);
+         kwemu.gx(cpu, kwemu.Gx.v_halved_lost, (cpu.priv.jit.threshold -| s) / 2);
+         keep.jx.st = s + (cpu.priv.jit.threshold -| s) / 2;
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -364,7 +364,7 @@
+     tlb_x: [2 * tlb_n]XTlb,
+     marks: [nmarks]Mark,
+     blocks: [nblocks]Block,
+-    /// Per set: the way the next new block replaces.
++    /// Per set: tie alternator and bounded replacement age (jitcore.victim).
+     victim: [nsets]u8,
+     ops: [nops]Slot,
+     /// JIT tier bookkeeping (-Dkwemu-jit); empty otherwise.
+@@ -1155,8 +1155,11 @@
+         const v = &self.priv.victim[set / 2];
+         // Reuse a way that already holds this pc (stale copy), else the victim.
+         const way: usize = if (self.priv.blocks[set].pc == pc) 0 else if (self.priv.blocks[set + 1].pc == pc) 1 else blk: {
+-            const w = if (jc.enabled) jc.victim(self, self.priv.blocks[set..][0..2], v.*) else v.*;
+-            v.* ^= 1;
++            const w = if (jc.enabled) jc.victim(self, self.priv.blocks[set..][0..2], v) else blk2: {
++                const old = v.*;
++                v.* ^= 1;
++                break :blk2 old & 1;
++            };
+             break :blk w;
+         };
+         const b = &self.priv.blocks[set + way];
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -916,7 +916,42 @@
+     try t.expectEqual(@as(u64, 40 * n), m.regs.x[0]);
+     try t.expect(m.cpu.priv.ops_used < 41 * n);
+ }
++
++test "a64 tier: a hot cache survivor ages only after bounded replacements" {
++    if (!jc.enabled) return error.SkipZigTest;
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    m.cpu.priv.jit.threshold = 100;
+ 
++    const pcs = [_]u64{ 0x10008, 0x20004, 0x30000 };
++    try t.expectEqual(kwemu.blockSet(pcs[0]), kwemu.blockSet(pcs[1]));
++    try t.expectEqual(kwemu.blockSet(pcs[0]), kwemu.blockSet(pcs[2]));
++    for (pcs) |pc| {
++        var page = [_]u32{A.nop} ** 4;
++        const at: usize = @intCast((pc & 0xfff) / 4);
++        page[at..][0..2].* = .{ A.addi(0, 0, 1), A.svc };
++        m.code(pc & ~@as(u64, 0xfff), &page);
++    }
++    for (0..10) |_| {
++        m.regs.pc = pcs[0];
++        try expectEv(&m, mach.EV_SYSCALL, m.run(100));
++    }
++    m.regs.pc = pcs[1];
++    try expectEv(&m, mach.EV_SYSCALL, m.run(100));
++    m.regs.pc = pcs[2];
++    try expectEv(&m, mach.EV_SYSCALL, m.run(100));
++
++    const set = kwemu.blockSet(pcs[0]);
++    const block = for (m.cpu.priv.blocks[set..][0..2]) |*candidate| {
++        if (candidate.pc == pcs[0]) break candidate;
++    } else return error.TestUnexpectedResult;
++    try t.expectEqual(@as(u32, 80), block.jx.st);
++    for (0..62) |_| _ = jc.victim(m.cpu, m.cpu.priv.blocks[set..][0..2], &m.cpu.priv.victim[set / 2]);
++    try t.expectEqual(@as(u32, 80), block.jx.st);
++    _ = jc.victim(m.cpu, m.cpu.priv.blocks[set..][0..2], &m.cpu.priv.victim[set / 2]);
++    try t.expectEqual(@as(u32, 90), block.jx.st);
++}
++
+ // ---- randomized block fuzz -------------------------------------------------------
+ 
+ const code_va: u64 = 0x10000;

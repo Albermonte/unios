@@ -1,0 +1,77 @@
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -805,6 +805,74 @@
+     try t.expectEqual(@as(u64, 0x11000), m.regs.pc);
+     try t.expectEqual(@as(u64, 0x41007), m.cpu.ev.addr); // the last byte, as c.probeWrite
+     try t.expectEqual(@as(u64, 0), std.mem.readInt(u64, m.at(0x40ff8)[0..8], .little));
++}
++
++test "a64 tier: adjacent flag-setting arithmetic and conditional branches" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    if (jc.enabled) m.cpu.priv.jit.threshold = jc.never;
++    const code = 0x10000;
++    const values = [_]u64{ 0, 1, 0x7fff_ffff, 0x8000_0000, 0xffff_ffff, 0x7fff_ffff_ffff_ffff, 0x8000_0000_0000_0000, ~@as(u64, 0) };
++    const forms = [_]struct { word: u32, kind: []const u8 }{
++        .{ .word = 0x3100_0421, .kind = "adds_i" }, // adds w1, w1, #1
++        .{ .word = 0xf140_07ff, .kind = "cmp_i_branch" }, // cmp sp, #1, lsl #12
++        .{ .word = 0x2b02_003f, .kind = "adds_rr" }, // cmn w1, w2
++        .{ .word = 0xeb02_0022, .kind = "adds_rr" }, // subs x2, x1, x2
++        .{ .word = 0x6b02_003f, .kind = "cmp_rr_branch" }, // cmp w1, w2
++        .{ .word = 0xeb02_003f, .kind = "cmp_rr_branch" }, // cmp x1, x2
++    };
++
++    m.code(code, &.{});
++    for (forms, 0..) |form, i| {
++        for (0..16) |cond| {
++            const pc = code + (i * 16 + cond) * 32;
++            // A side exit can skip a fault. Its fall-through must preserve
++            // the load's exact fault PC, flags, and retired count.
++            const side = [_]u32{
++                form.word,
++                A.bcond(@intCast(cond), 2),
++                A.ldrx(0, 3, 0),
++                A.svc,
++            };
++            // A backward conditional branch to the start is a terminator.
++            const loop = [_]u32{
++                form.word,
++                A.bcond(@intCast(cond), -1),
++                A.svc,
++            };
++            @memcpy(m.at(pc)[0..16], std.mem.sliceAsBytes(&side));
++            @memcpy(m.at(pc + 16)[0..12], std.mem.sliceAsBytes(&loop));
++            const decoded = try m.cpu.lookupIn(tier.Blocks, pc);
++            const first = m.cpu.opArena(ops.Op)[m.cpu.opIndex(decoded.op)];
++            try t.expectEqualStrings(form.kind, @tagName(first.h));
++            for (values) |a| {
++                for (values) |b| {
++                    for ([_]u64{ pc, pc + 16, pc + 4 }) |entry| {
++                        for ([_]u64{ 1, 2, 4, 17 }) |budget| {
++                            var regs: c.Regs = .{ .pc = entry, .sp = a, .nzcv = 0xa000_0000, .fpcr = 0x0140_0000 };
++                            regs.x[1] = a;
++                            regs.x[2] = b;
++                            regs.x[3] = 0x70000;
++                            m.regs = regs;
++                            const before = m.cpu.icount;
++                            const ref = m.runRef(budget);
++                            const ref_regs = m.regs;
++                            const ref_event = m.cpu.ev;
++                            const ref_budget = m.cpu.budget;
++                            const ref_icount = m.cpu.icount -% before;
++                            m.regs = regs;
++                            const start = m.cpu.icount;
++                            try expectEv(&m, ref, m.run(budget));
++                            try t.expectEqualDeep(ref_regs, m.regs);
++                            try t.expectEqualDeep(ref_event, m.cpu.ev);
++                            try t.expectEqual(ref_budget, m.cpu.budget);
++                            try t.expectEqual(ref_icount, m.cpu.icount -% start);
++                        }
++                    }
++                }
++            }
++        }
++    }
+ }
+ 
+ test "a64 tier: budgets that end inside a block, and the interrupt poll at block ends" {

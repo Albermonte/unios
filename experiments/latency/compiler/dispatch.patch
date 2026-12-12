@@ -1,0 +1,220 @@
+--- a/src/a64/ops.zig
++++ b/src/a64/ops.zig
+@@ -208,6 +208,17 @@
+     /// anything else: the reference interpreter on the raw word (d..g as a
+     /// u32), pc = imm
+     generic,
++    /// Interpreter dispatch aliases for an adjacent B.cond.
++    cmp_i_branch,
++    cmp_rr_branch,
++
++    pub inline fn canonical(h: H) H {
++        return switch (h) {
++            .cmp_i_branch => .adds_i,
++            .cmp_rr_branch => .adds_rr,
++            else => h,
++        };
++    }
+ };
+ 
+ /// One decoded instruction (16 bytes; ops.zig's fields above).
+--- a/src/a64/opexec.zig
++++ b/src/a64/opexec.zig
+@@ -314,6 +314,11 @@
+ pub inline fn doOp(comptime h: H, w: u64, o: [*]const Op, x: [*]u64, cpu: *Cpu, end_pc: u64) Next {
+     const imm = o[0].imm;
+     switch (h) {
++        .adds_i, .adds_rr => {
++            _ = execAdds(h, w, imm, x);
++            return .cont;
++        },
++        .cmp_i_branch, .cmp_rr_branch => unreachable,
+         .nop => return .cont,
+         .movi => {
+             slot(x, w, 1).* = imm;
+@@ -332,13 +337,6 @@
+             slot(x, w, 1).* = (slot(x, w, 2).* +% imm) & (ones >> sh(w, 4));
+             return .cont;
+         },
+-        .adds_i => {
+-            const cw = sh(w, 4);
+-            const r = addFlags(slot(x, w, 2).* << cw, imm, fld(w, 5));
+-            nzcvPtr(x).* = r.f;
+-            slot(x, w, 1).* = (r.r >> cw) & all(fld(w, 6));
+-            return .cont;
+-        },
+         .logic_i => {
+             const a = slot(x, w, 2).*;
+             const e = fld(w, 5);
+@@ -370,14 +368,6 @@
+             const g = fld(w, 7);
+             const b = slot(x, w, 3).* ^ all(g & 1);
+             slot(x, w, 1).* = (slot(x, w, 2).* +% b +% (g & 1)) & (ones >> @intCast((g & 8) << 2));
+-            return .cont;
+-        },
+-        .adds_rr => {
+-            const g = fld(w, 7);
+-            const cw: u6 = @intCast((g & 8) << 2);
+-            const r = addFlags(slot(x, w, 2).* << cw, (slot(x, w, 3).* << cw) ^ all(g & 1), g & 1);
+-            nzcvPtr(x).* = r.f;
+-            slot(x, w, 1).* = (r.r >> cw) & all((g >> 1) & 1);
+             return .cont;
+         },
+         .logic_r => {
+@@ -690,8 +680,44 @@
+ /// The first 8 bytes of an op in one load.
+ inline fn word(o: [*]const Op) u64 {
+     return @as(*const u64, @ptrCast(o)).*;
++}
++
++inline fn kind(w: u64) H {
++    return @enumFromInt(@as(u8, @truncate(w)));
+ }
+ 
++inline fn execAdds(comptime h: H, w: u64, imm: u64, x: [*]u64) u32 {
++    const g = fld(w, 7);
++    const cw: u6 = if (h == .adds_i) sh(w, 4) else @intCast((g & 8) << 2);
++    const cin = if (h == .adds_i) fld(w, 5) else g & 1;
++    const b = if (h == .adds_i) imm else (slot(x, w, 3).* << cw) ^ all(cin);
++    const write = if (h == .adds_i) fld(w, 6) else (g >> 1) & 1;
++    const r = addFlags(slot(x, w, 2).* << cw, b, cin);
++    slot(x, w, 1).* = (r.r >> cw) & all(write);
++    nzcvPtr(x).* = r.f;
++    return r.f;
++}
++
++inline fn compareFlags(comptime h: H, w: u64, imm: u64, x: [*]u64) u32 {
++    const shift: u6 = if (h == .cmp_i_branch) sh(w, 4) else @intCast((fld(w, 7) & 8) << 2);
++    const a = slot(x, w, 2).* << shift;
++    const b = if (h == .cmp_i_branch) ~imm else slot(x, w, 3).* << shift;
++    const r = a -% b;
++    const carry: u64 = @intFromBool(a >= b);
++    const overflow = ((a ^ b) & (a ^ r)) >> 63;
++    const flags = logicFlags(r) | @as(u32, @truncate((carry << 29) | (overflow << 28)));
++    nzcvPtr(x).* = flags;
++    return flags;
++}
++
++inline fn countOp(cpu: *Cpu, h: H) void {
++    if (kwemu.stats_on) {
++        cpu.priv.stats.op_hist[@intFromEnum(h)] += 1;
++        const g = &cpu.priv.stats.jit.hb_gen;
++        if (h != .goto) g[@intCast(g[tier.Ax.cur])] += 1;
++    }
++}
++
+ /// Run the ops from `o0` until one does not return .cont. A block of `n`
+ /// instructions that branches back to its own start (pc0) runs again
+ /// here, each pass charged to `left0` while it covers the pass, no
+@@ -709,13 +735,28 @@
+     // (a64/performance.md, Rejected designs: the smaller function runs cold
+     // code 4-8% faster).
+     while (true) {
+-        const r: Next = switch (@as(H, @enumFromInt(@as(u8, @truncate(w))))) {
+-            inline else => |h| blk: {
+-                if (kwemu.stats_on) {
+-                    cpu.priv.stats.op_hist[@intFromEnum(h)] += 1;
+-                    const g = &cpu.priv.stats.jit.hb_gen;
+-                    if (h != .goto) g[@intCast(g[tier.Ax.cur])] += 1;
++        const r: Next = switch (kind(w)) {
++            inline .cmp_i_branch, .cmp_rr_branch => |h| blk: {
++                countOp(cpu, h.canonical());
++                const flags = compareFlags(h, w, o[0].imm, x);
++
++                // Reuse the producer's flags and skip dispatch of an adjacent
++                // B.cond. Keep o on that branch for side-exit budget refunds.
++                o += 1;
++                w = word(o);
++                const branch_kind = kind(w);
++                countOp(cpu, branch_kind);
++                const taken = (w >> 32) >> @intCast(flags >> 28) & 1 != 0;
++                if (branch_kind == .bcond) {
++                    x[ops.zr] = if (taken) o[0].imm else end_pc;
++                    break :blk .done;
+                 }
++                if (!taken) break :blk .cont;
++                x[ops.zr] = o[0].imm;
++                break :blk .side;
++            },
++            inline else => |h| blk: {
++                countOp(cpu, h);
+                 break :blk doOp(h, w, o, x, cpu, end_pc);
+             },
+         };
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -101,6 +101,18 @@
+                         end = false;
+                     }
+                 }
++            }
++            if ((d.h() == .bcond or d.h() == .bcond_x) and n > 0) {
++                const prev = &o[n - 1];
++                if (prev.a == ops.zr) switch (prev.h) {
++                    .adds_i => if (prev.e != 0) {
++                        prev.h = .cmp_i_branch;
++                    },
++                    .adds_rr => if (prev.g & 1 != 0) {
++                        prev.h = .cmp_rr_branch;
++                    },
++                    else => {},
++                };
+             }
+             // Two 8-byte stores (assigning an Op stores it byte by byte).
+             const slot: *[2]u64 = @ptrCast(&o[n]);
+--- a/src/a64/jit/alu.zig
++++ b/src/a64/jit/alu.zig
+@@ -62,7 +62,7 @@
+ pub const kinds = [_]ops.H{
+     .nop,       .movi,   .movk,    .mov,     .add_i,     .adds_i, .logic_i, .ands_i, .addsub_r,
+     .addsubs_r, .add_rr, .adds_rr, .logic_r, .logic_ror, .ands_r, .csel,    .ccmp,   .adc,
+-};
++} ++ [_]ops.H{ .cmp_i_branch, .cmp_rr_branch };
+ 
+ // The lazy-flag locals (common.zig: l_alu + 0..7).
+ const l_fa = cm.l_alu; // A
+@@ -110,7 +110,7 @@
+ 
+ pub fn usage(o: Op) Use {
+     const flags: Use = .{ .flags_write = true };
+-    return switch (o.h) {
++    return switch (o.h.canonical()) {
+         .nop => .{},
+         .movi => cm.wr(o.a),
+         .movk => cm.rd(o.a).with(cm.wr(o.a)),
+@@ -146,7 +146,7 @@
+ fn effect(o: Op) Fx {
+     return switch (jit.family(o.h)) {
+         .bits => .none,
+-        .alu => switch (o.h) {
++        .alu => switch (o.h.canonical()) {
+             .adds_i, .ands_i, .addsubs_r, .adds_rr, .ands_r => .write,
+             .ccmp => .ccmp,
+             .adc => if (o.g & 2 != 0) .adcs else .use,
+@@ -568,7 +568,7 @@
+ }
+ 
+ pub fn emit(e: *Emit, o: Op, at: At) void {
+-    switch (o.h) {
++    switch (o.h.canonical()) {
+         .nop => {},
+         .movi => {
+             e.k64(o.imm);
+@@ -656,7 +656,7 @@
+             if (isDead(e, at)) {
+                 if (dst == ops.zr) return;
+                 cm.get(e, o.b);
+-                if (o.h == .adds_rr) cm.get(e, o.c) else op2(e, o.c, o.d, o.e, o.imm);
++                if (o.h.canonical() == .adds_rr) cm.get(e, o.c) else op2(e, o.c, o.d, o.e, o.imm);
+                 e.op(if (sub) W.i64_sub else W.i64_add);
+                 low32(e, cw != 0);
+                 cm.set(e, dst);
+@@ -665,7 +665,7 @@
+             cm.get(e, o.b);
+             shl(e, cw);
+             if (o.c == ops.zr) return addsFlags(e, at, sub, 0, cw, dst, false, 0);
+-            if (o.h == .adds_rr) cm.get(e, o.c) else op2(e, o.c, o.d, o.e, o.imm);
++            if (o.h.canonical() == .adds_rr) cm.get(e, o.c) else op2(e, o.c, o.d, o.e, o.imm);
+             shl(e, cw);
+             addsFlags(e, at, sub, null, cw, dst, false, 0);
+         },

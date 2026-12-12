@@ -1,0 +1,38 @@
+{
+  "status": "rejected-warm-median-regression",
+  "cause": {
+    "decodedCountdownInstructions": 730141057,
+    "countdownLostToConflict": 291225799,
+    "heatLostToHalving": 705459695,
+    "halvingToConflictLossRatio": 2.4223804945248,
+    "changedWords": 0,
+    "changedMappings": 1837,
+    "conflictingDecodes": 3652733
+  },
+  "hostSampling": {
+    "busiestWorkerLeafSamples": 27824,
+    "userModeLoopLeafSamples": 17859,
+    "anonymousGeneratedWasmLeafSamples": 3980
+  },
+  "treatment": {
+    "replacementAgeBound": 64,
+    "newRuntimeBytes": 0,
+    "newPointers": 0,
+    "abiChanged": false
+  },
+  "verification": {
+    "clockFixtureCorrectionApplied": true,
+    "compilerJobs": 1,
+    "wasm64JitConfigurations": 6,
+    "passedPerConfiguration": 187,
+    "skippedPerConfiguration": 1,
+    "failedPerConfiguration": 0,
+    "a64GuestComparisonsPassed": true
+  },
+  "realGuest": {
+    "attempted": true,
+    "priorBootTimeoutSeconds": 600,
+    "control": "evidence/interactive/quiet-residency-control.json",
+    "treatment": "evidence/interactive/quiet-residency-treatment.json"
+  }
+}

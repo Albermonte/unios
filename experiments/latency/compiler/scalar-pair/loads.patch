@@ -1,0 +1,90 @@
+--- a/src/a64/ops.zig
++++ b/src/a64/ops.zig
+@@ -711,7 +711,14 @@
+         const h: H = if (load) (if (wb) H.ldp_q_w else .ldp_q) else if (wb) H.stp_q_w else .stp_q;
+         return mk(h, vs(t), n, vs(t2), 0, pre, 0, 0, off);
+     }
+-    if (load) return generic(inst, pc, false); // LDP S, D
++    if (load) {
++        var op = generic(inst, pc, false);
++        if (scale == 3) {
++            // Keep the raw encoding for the JIT. Vector slots start above zero.
++            op.lo |= @as(u64, vs(t)) << 8 | @as(u64, n) << 16 | @as(u64, vs(t2)) << 24;
++        }
++        return op;
++    }
+     const h: H = if (scale == 3) (if (wb) H.stp64_w else .stp64) else (if (wb) H.stp32_w else .stp32);
+     return mk(h, vs(t), n, vs(t2), 0, pre, 0, 0, off);
+ }
+--- a/src/a64/opexec.zig
++++ b/src/a64/opexec.zig
+@@ -677,7 +677,25 @@
+             x[ops.zr] = imm;
+             return .done;
+         },
+-        .generic => return execGeneric(cpu, x, @truncate(w >> 32), imm),
++        .generic => {
++            if (fld(w, 1) != 0) {
++                const raw: u32 = @truncate(w >> 32);
++                const offset = c.sextN((raw >> 15) & 127, 7) << 3;
++                const index = (raw >> 23) & 3;
++                const base = slot(x, w, 2);
++                const address = if (index == 1) base.* else base.* +% offset;
++                const pair = ld2(u64, cpu, address) orelse return .fault;
++                if (index & 1 != 0) base.* +%= offset;
++                const first: [*]u64 = @ptrCast(slot(x, w, 1));
++                const second: [*]u64 = @ptrCast(slot(x, w, 3));
++                first[0] = pair.a;
++                first[1] = 0;
++                second[0] = pair.b;
++                second[1] = 0;
++                return .cont;
++            }
++            return execGeneric(cpu, x, @truncate(w >> 32), imm);
++        },
+     }
+ }
+ 
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -1327,4 +1327,40 @@
+     try t.expectEqual(@as(u128, 0x7c00_0000_c000_4200), m.regs.v[1]);
+     try t.expectEqual(c.N | c.C, m.regs.nzcv);
+     try t.expectEqual(c.FPSR_QC | c.FPSR_IOC, m.regs.fpsr);
++}
++
++test "a64 tier: scalar D pairs keep ordered loads, upper zeros and precise faults" {
++    const data: u64 = 0x30000;
++    for (0..4) |mode| {
++        for (0..5) |placement| {
++            const aliases = placement == 2;
++            const second: u32 = if (aliases) 31 else 2;
++            const raw = 0x6c40_0000 | (@as(u32, @intCast(mode)) << 23) |
++                (126 << 15) | (second << 10) | (31 << 5) | 31;
++            const decoded = ops.decode(raw, 0x10000).op();
++            try t.expectEqual(raw, decoded.aux());
++            try t.expectEqual(@as(u8, ops.v0_slot + 62), decoded.a);
++            var pair = [_]Machine{ try Machine.init(t.allocator), try Machine.init(t.allocator) };
++            defer for (&pair) |*m| m.deinit();
++            const access = data + @as(u64, if (placement == 0) 23 else if (placement == 4) 4088 else 4092);
++            for (&pair) |*m| {
++                m.code(0x10000, &.{ raw, A.svc });
++                m.map(data, m.frame(), R | W);
++                if (placement < 3) m.map(data + 4096, m.frame(), R | W);
++                for (0..16) |i| {
++                    const addr = access + i;
++                    if (placement < 3 or addr < data + 4096) m.at(addr)[0] = @intCast(0xa0 + i);
++                }
++                m.regs.sp = if (mode == 1) access else access + 16;
++                m.regs.v[2] = ~@as(u128, 0);
++                m.regs.v[31] = ~@as(u128, 0);
++            }
++            const result = pair[1].runRef(8);
++            try expectEv(&pair[0], result, pair[0].run(8));
++            try t.expectEqual(@as(u32, if (placement >= 3) mach.EV_FAULT else mach.EV_SYSCALL), result);
++            try t.expectEqual(pair[1].cpu.icount, pair[0].cpu.icount);
++            try t.expectEqual(pair[1].cpu.ev.addr, pair[0].cpu.ev.addr);
++            try t.expect(std.mem.eql(u8, std.mem.asBytes(&pair[0].regs), std.mem.asBytes(&pair[1].regs)));
++        }
++    }
+ }
