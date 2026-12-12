@@ -1,0 +1,231 @@
+{
+  "guestClockRate": 1,
+  "chrome": "158.0.8127.108",
+  "firstFrameMs": 175255.73999999464,
+  "buildId": "e8ca751f3542f6a030b639e8e9ce9846229bec96242f367096f7b22dacfb4318",
+  "name": "nimiq-pay",
+  "actions": [
+    {
+      "label": "installer-inbox",
+      "ok": true,
+      "wake": "sent",
+      "elapsedMs": 8388.445000000298
+    },
+    {
+      "label": "installed-bundle",
+      "ok": false,
+      "state": {
+        "pending": true,
+        "payload": false,
+        "placed": true,
+        "digests": [],
+        "processes": [],
+        "iconState": false
+      },
+      "phases": [
+        {
+          "elapsedMs": 86.03999999910593,
+          "pending": true,
+          "payload": true,
+          "placed": false
+        },
+        {
+          "elapsedMs": 1958.2300000041723,
+          "pending": true,
+          "payload": false,
+          "placed": true
+        }
+      ],
+      "elapsedMs": 240401.9600000009,
+      "waitedMs": 240401.9600000009
+    }
+  ],
+  "input": [],
+  "failure": "Installer did not consume the inbox entry and leave the verified executable",
+  "baseline": {
+    "elapsedMs": 0,
+    "lsd": {
+      "state": "S",
+      "userTicks": 302,
+      "systemTicks": 14,
+      "threads": 11
+    },
+    "installerHasWakeFifoOpen": true,
+    "matchedOpenStoreDescriptors": 0
+  },
+  "periodic": [
+    {
+      "elapsedMs": 86.03999999910593,
+      "lsd": {
+        "state": "S",
+        "userTicks": 306,
+        "systemTicks": 14,
+        "threads": 11
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 20907.230000004172,
+      "lsd": {
+        "state": "S",
+        "userTicks": 2106,
+        "systemTicks": 56,
+        "threads": 13
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 41570.52499999851,
+      "lsd": {
+        "state": "S",
+        "userTicks": 3323,
+        "systemTicks": 145,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 62100.90500000119,
+      "lsd": {
+        "state": "S",
+        "userTicks": 5737,
+        "systemTicks": 299,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 82623.94000000507,
+      "lsd": {
+        "state": "S",
+        "userTicks": 8147,
+        "systemTicks": 580,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 102996.34000000358,
+      "lsd": {
+        "state": "S",
+        "userTicks": 10782,
+        "systemTicks": 824,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 123207.8350000009,
+      "lsd": {
+        "state": "S",
+        "userTicks": 13275,
+        "systemTicks": 1038,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 143781.7349999994,
+      "lsd": {
+        "state": "S",
+        "userTicks": 14777,
+        "systemTicks": 1055,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 164248.34000000358,
+      "lsd": {
+        "state": "S",
+        "userTicks": 17035,
+        "systemTicks": 1148,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 184487.4299999997,
+      "lsd": {
+        "state": "S",
+        "userTicks": 19562,
+        "systemTicks": 1319,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 204706.8500000015,
+      "lsd": {
+        "state": "S",
+        "userTicks": 21985,
+        "systemTicks": 1413,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    },
+    {
+      "elapsedMs": 224837.84000000358,
+      "lsd": {
+        "state": "S",
+        "userTicks": 24497,
+        "systemTicks": 1545,
+        "threads": 16
+      },
+      "installerHasWakeFifoOpen": true,
+      "matchedOpenStoreDescriptors": 0
+    }
+  ],
+  "timeout": {
+    "elapsedMs": 240401.9600000009,
+    "lsd": {
+      "state": "S",
+      "userTicks": 26471,
+      "systemTicks": 1663,
+      "threads": 16
+    },
+    "installerHasWakeFifoOpen": true,
+    "matchedOpenStoreDescriptors": 0,
+    "installerMainDarwinTrap": -47,
+    "installerMainStack": [
+      "libsystem_kernel.dylib _mach_msg2_trap",
+      "libsystem_kernel.dylib _mach_msg2_internal",
+      "libsystem_kernel.dylib _mach_msg_overwrite",
+      "libsystem_kernel.dylib _mach_msg",
+      "libdispatch.dylib _dispatch_mach_send_with_result_and_wait_for_reply",
+      "libxpc.dylib _xpc_connection_send_message_with_reply_sync",
+      "Foundation _sendInvocation:orArguments:count:methodSignature:selector:withProxy:",
+      "CoreFoundation __CF_forwarding_prep_0",
+      "CoreServices _LSPrivateRebuildApplicationDatabasesForSystemApps:internal:user:uid:",
+      "idroid-installd rebuild database"
+    ],
+    "lsdRunningStack": [
+      "Foundation urlsFor:in:",
+      "CoreServices __LSCreateRegistrationData",
+      "CoreServices _runWork:",
+      "libsystem_pthread.dylib __pthread_wqthread",
+      "libsystem_pthread.dylib _start_wqthread"
+    ],
+    "blockedLsdStoreStack": [
+      "CoreServices getServerStoreBlockingWithCompletionHandler:",
+      "libsystem_kernel.dylib _kevent_id"
+    ]
+  },
+  "checkpoint": {
+    "saved": true,
+    "bytes": 625925408,
+    "pendingTicket": true,
+    "verifiedRestore": false
+  }
+}

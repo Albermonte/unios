@@ -1,0 +1,156 @@
+{
+  "guestClockRate": 1,
+  "chrome": "158.0.8127.108",
+  "firstFrameMs": 115109.57999999821,
+  "buildId": "e8ca751f3542f6a030b639e8e9ce9846229bec96242f367096f7b22dacfb4318",
+  "name": "nimiq-pay",
+  "actions": [
+    {
+      "label": "installer-inbox",
+      "ok": true,
+      "wake": "sent",
+      "elapsedMs": 1853.7000000029802
+    },
+    {
+      "label": "installed-bundle",
+      "ok": true,
+      "state": {
+        "pending": false,
+        "payload": false,
+        "placed": true,
+        "processes": [],
+        "iconState": false,
+        "archiveExecutableDigestMatched": true
+      },
+      "phases": [
+        {
+          "elapsedMs": 9.320000000298023,
+          "pending": true,
+          "payload": true,
+          "placed": false
+        },
+        {
+          "elapsedMs": 1659.25,
+          "pending": true,
+          "payload": false,
+          "placed": true
+        },
+        {
+          "elapsedMs": 263438.2599999979,
+          "pending": false,
+          "payload": false,
+          "placed": true
+        }
+      ],
+      "elapsedMs": 263438.2599999979,
+      "waitedMs": 263438.2599999979
+    },
+    {
+      "label": "springboard-icon",
+      "ok": true,
+      "frameAt": 386629.7550000027,
+      "icon": {
+        "text": "Nimiq Pay",
+        "x": 0.8461538461538461,
+        "y": 0.6353672985781991
+      }
+    },
+    {
+      "label": "nimiq-pay-icon",
+      "ok": true,
+      "from": {
+        "x": 357.9098557692308,
+        "y": 632.1759606412915,
+        "radiusX": 2,
+        "radiusY": 2,
+        "force": 1
+      },
+      "to": {
+        "x": 357.9098557692308,
+        "y": 632.1759606412915,
+        "radiusX": 2,
+        "radiusY": 2,
+        "force": 1
+      },
+      "events": [
+        {
+          "type": "pointerdown",
+          "trusted": true,
+          "device": "touch",
+          "at": 387797.5600000024,
+          "x": 0.8461538308098862,
+          "y": 0.5953673041870178
+        },
+        {
+          "type": "pointerup",
+          "trusted": true,
+          "device": "touch",
+          "at": 387925.575000003,
+          "x": 0.8461538308098862,
+          "y": 0.5953673041870178
+        }
+      ]
+    },
+    {
+      "label": "nimiq-pay-launch",
+      "ok": false,
+      "frameMs": null,
+      "processes": [
+        4029
+      ]
+    }
+  ],
+  "input": [
+    {
+      "type": "pointerdown",
+      "trusted": true,
+      "device": "touch",
+      "at": 387797.5600000024,
+      "x": 0.8461538308098862,
+      "y": 0.5953673041870178
+    },
+    {
+      "type": "pointerup",
+      "trusted": true,
+      "device": "touch",
+      "at": 387925.575000003,
+      "x": 0.8461538308098862,
+      "y": 0.5953673041870178
+    }
+  ],
+  "failure": "Nimiq Pay launch needs onboarding text and its executable process",
+  "registrationVerified": true,
+  "applicationProcessVerified": true,
+  "launchdGuestPid": 150,
+  "onboardingVerified": false,
+  "onboardingDeadlineAfterTapMs": 120000,
+  "framebuffer": {
+    "width": 780,
+    "height": 1688,
+    "sha256": "55821a27338b29db1f430973ea778d1237f5d4b557e0d824964a81039e30d3ef",
+    "appRegion": "blank white",
+    "ocrLabels": []
+  },
+  "webContentCrash": {
+    "executable": "com.apple.WebKit.WebContent",
+    "exception": "SIGTRAP (BRK)",
+    "guestProgramCounter": "0x19b2243c4",
+    "uniqueCrashedProcesses": 169,
+    "sharedCacheImage": "JavaScriptCore",
+    "resolvedStack": [
+      "JavaScriptCore Gigacage::ensureGigacage()",
+      "JavaScriptCore WTF::initialize()",
+      "WebKit startup",
+      "libxpc",
+      "libdispatch"
+    ],
+    "observedReservation": {
+      "method": "mmap",
+      "bytes": 34359738368,
+      "alignmentBytes": 17179869184,
+      "flags": "private anonymous",
+      "initialProtection": "read-write"
+    }
+  },
+  "postOutcomeCheckpointSaved": true
+}

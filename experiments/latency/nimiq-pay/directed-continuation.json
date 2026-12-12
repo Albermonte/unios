@@ -1,0 +1,60 @@
+{
+  "guestClockRate": 1,
+  "additionalInstallerWaitLimitMs": 900000,
+  "source": "directed-checkpoint.json",
+  "checkpointBytes": 625925408,
+  "attempts": [
+    {
+      "result": "Stopped while waiting for the initial Home frame after about four minutes",
+      "reattachObserved": false
+    },
+    {
+      "statusHistory": [
+        "Resuming guest memory…",
+        "Cannot reattach saved session: kwtty: the kernel exited"
+      ],
+      "result": "Closed Chrome after reading the restore error",
+      "reattachObserved": false
+    }
+  ],
+  "originalCheckpointPreserved": true,
+  "installerWaitStarted": false,
+  "registrationVerified": false,
+  "launchGestures": 0,
+  "offlineSnapshot": {
+    "containerVersion": 2,
+    "bytes": 625925408,
+    "metadataBytes": 1427,
+    "runtimeBuildId": "e8ca751f3542f6a030b639e8e9ce9846229bec96242f367096f7b22dacfb4318",
+    "memoryMiB": 2560,
+    "cpus": 6,
+    "panelRefresh": null,
+    "panelScale": 2,
+    "sharedPanel": true,
+    "sampleCpu": false,
+    "diagnostics": "quiet",
+    "wasmMemory64": false,
+    "kernelFingerprint": "Linux version 7.3.8 (unios@local) (Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80), LLD 22.1.8) #clock-test SMP 2026-12-09 00:00:00 UTC / switch-clock-v1",
+    "ramBlockBytes": 1048576,
+    "ramBlocks": 2560,
+    "gzipBlocks": 2550,
+    "ramIndexHashVerified": true,
+    "detachableSessionPresent": true,
+    "disks": 1,
+    "devices": [
+      "vsock",
+      "shm"
+    ],
+    "sha256": {
+      "ikernel": "3b4aa284b135a9cc7654c5c772c3312ff4cfac337072d9369501ea5891da8c1e",
+      "kernel.wasm": "14a003075a5055c2d71144f404af56819427cc580b3418e32b3ab773f0a4f75a",
+      "base.cpio": "789b41840003ffb31c7d0581c3148325773a4fc69f9bdcca74cc0529e51cb43f",
+      "sdk/web.mjs": "7c7ac1d7ec3f8aa4012428e0aeb964df601c5e78832e7710580066af824ed501",
+      "sdk/_chunks/core.mjs": "955cc9bc1970d561c4d17ce37aa3d8d9ef1813cef623e3a3a28a044dd1899230"
+    }
+  },
+  "failureStage": "Worker reported started before kwtty reattach. Vsock connect then returned ECONNABORTED.",
+  "kernelStderrCaptured": false,
+  "replayStderr": "page.waitForFunction: Target page, context or browser has been closed",
+  "replayStderrContext": "Reported after stopping Chrome. The earlier DOM status contains the reattach error."
+}

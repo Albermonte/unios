@@ -1,0 +1,29 @@
+{
+  "guestClockRate": 1,
+  "chrome": "158.0.8127.108",
+  "firstFrameMs": 5496.32500000298,
+  "buildId": "17fc195f46e7f6bf61509ff4f5d0c0d992ea539daa2689d102c18b852dca2dd6",
+  "name": "nimiq-pay",
+  "actions": [
+    {
+      "label": "installer-inbox",
+      "ok": true,
+      "elapsedMs": 2725.515000000596
+    },
+    {
+      "label": "installed-bundle",
+      "ok": false,
+      "state": {
+        "pending": true,
+        "digests": [],
+        "processes": [],
+        "iconState": false
+      },
+      "elapsedMs": 240334.34000000358
+    }
+  ],
+  "input": [],
+  "failure": "Installer did not consume the inbox entry and leave the verified executable",
+  "lastFrame": "SpringBoard Home",
+  "savedPostImportDiskState": false
+}

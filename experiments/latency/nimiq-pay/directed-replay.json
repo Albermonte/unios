@@ -1,0 +1,69 @@
+{
+  "guestClockRate": 1,
+  "chrome": "158.0.8127.108",
+  "firstFrameMs": 126733.5700000003,
+  "buildId": "e8ca751f3542f6a030b639e8e9ce9846229bec96242f367096f7b22dacfb4318",
+  "ikernelSha256": "3b4aa284b135a9cc7654c5c772c3312ff4cfac337072d9369501ea5891da8c1e",
+  "name": "nimiq-pay",
+  "actions": [
+    {
+      "label": "installer-inbox",
+      "ok": true,
+      "wake": "sent",
+      "elapsedMs": 3255.469999998808
+    },
+    {
+      "label": "installed-bundle",
+      "ok": false,
+      "state": {
+        "pending": true,
+        "payload": false,
+        "placed": true,
+        "digests": [],
+        "processes": [],
+        "iconState": false
+      },
+      "phases": [
+        {
+          "elapsedMs": 10.120000004768372,
+          "pending": true,
+          "payload": true,
+          "placed": false
+        },
+        {
+          "elapsedMs": 3052.640000000596,
+          "pending": true,
+          "payload": false,
+          "placed": true
+        }
+      ],
+      "elapsedMs": 240517.95000000298
+    }
+  ],
+  "input": [],
+  "failure": "Installer did not consume the inbox entry and leave the verified executable",
+  "timeout": {
+    "lsdBefore": {
+      "liveThreadUserTicks": 255,
+      "liveThreadSystemTicks": 8
+    },
+    "lsdAtTimeout": {
+      "liveThreadUserTicks": 28510,
+      "liveThreadSystemTicks": 1439,
+      "runnableThreads": 1
+    },
+    "decodedThreads": 15,
+    "syscallCounts": {
+      "368": 10,
+      "375": 3,
+      "-47": 2
+    },
+    "lsdStoreWaitFrames": [
+      "CoreServices enqueueWork:",
+      "CoreServices getServerStoreBlockingWithCompletionHandler:"
+    ],
+    "mainThreadMachOptions": "receive-only",
+    "installerMainThreadCaptured": false,
+    "installerCaptureLimitation": "BusyBox pidof checks argv for 15-character comm names. The ikernel keeps its Linux argv."
+  }
+}

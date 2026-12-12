@@ -1,0 +1,72 @@
+{
+  "bundle": {
+    "identifier": "com.nimiq.pay",
+    "version": "2.25.0",
+    "build": "121"
+  },
+  "guestClockRate": 1,
+  "savedDisk": {
+    "origin": "prior Nimiq Pay replay Chrome profile",
+    "diskId": "da12a9e0b8633560",
+    "layout": "d3ed96b92e6818e5",
+    "overlayBlocks": 26655,
+    "blockBytes": 4096,
+    "baselineBundlePresent": false,
+    "appContainerPresent": true,
+    "executableSha256MatchesArchive": true,
+    "inboxEntryStillPresent": true,
+    "springboardIconStateHasBundleID": false,
+    "archiveFilesCompared": 409,
+    "archiveFilesMissing": 0,
+    "archiveFilesDifferent": 0,
+    "inboxPayloadApps": 0,
+    "stockInstallerExecutablePresent": true,
+    "installerJobInLaunchdCache": true,
+    "installerJobRunAtLoad": true,
+    "installerJobKeepAlive": true,
+    "launchdObservedInstallerRunning": true,
+    "recordedRegistrationOutcome": null
+  },
+  "browser": {
+    "queueAcknowledged": true,
+    "input": [
+      {
+        "type": "pointerdown",
+        "trusted": true,
+        "device": "touch",
+        "at": 59720.80000000447,
+        "x": 0.8700000478731553,
+        "y": 0.5379146168094193
+      },
+      {
+        "type": "pointerup",
+        "trusted": true,
+        "device": "touch",
+        "at": 60248.77000000328,
+        "x": 0.15000000997357402,
+        "y": 0.5379146168094193
+      },
+      {
+        "type": "pointerdown",
+        "trusted": true,
+        "device": "touch",
+        "at": 78399.85500000417,
+        "x": 0.8700000478731553,
+        "y": 0.5379146168094193
+      },
+      {
+        "type": "pointerup",
+        "trusted": true,
+        "device": "touch",
+        "at": 78914.35000000149,
+        "x": 0.15000000997357402,
+        "y": 0.5379146168094193
+      }
+    ],
+    "lastFrame": "Partial App Library transition",
+    "observedOnboarding": false,
+    "observedAppProcess": null,
+    "failure": "Nimiq Pay icon missing after checking three SpringBoard pages",
+    "processCheckPerformed": false
+  }
+}

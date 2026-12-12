@@ -50,27 +50,55 @@ export async function observePanel(reference) {
     return error < 22 * count && 2 * both > .65 * total;
   }
 
-  const probe = window.latencyProbe = { frames: [], input: [], last: null, recording: false };
+  const probe = window.latencyProbe = { frames: [], input: [], last: null, firstSeen: {}, recording: false };
+  let latestPixels, touchPixels;
+  function different(a, b) {
+    if (!a) return false;
+    // Exclude the status bar and home indicator. Ignore subpixel raster noise.
+    let changes = 0;
+    for (let y = 31; y < height - 19; y += 2) {
+      for (let x = 0; x < width; x += 2) {
+        const i = 4 * (y * width + x);
+        const delta = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+        if (delta >= 36 && ++changes >= 16) return true;
+      }
+    }
+    return false;
+  }
   for (const type of ['pointerdown', 'pointerup', 'pointercancel']) {
     document.addEventListener(type, event => {
       if (probe.recording && event.target instanceof HTMLCanvasElement) {
-        probe.input.push({ type, trusted: event.isTrusted, device: event.pointerType, at: performance.now() });
+        if (type === 'pointerdown') touchPixels = latestPixels;
+        const rect = event.target.getBoundingClientRect();
+        probe.input.push({ type, trusted: event.isTrusted, device: event.pointerType, at: performance.now(),
+          x: (event.clientX - rect.x) / rect.width, y: (event.clientY - rect.y) / rect.height });
       }
     }, true);
   }
-  const submit = CanvasRenderingContext2D.prototype.putImageData;
-  CanvasRenderingContext2D.prototype.putImageData = function (...args) {
-    const result = submit.apply(this, args);
-    if (this.canvas !== document.querySelector('canvas') || this.canvas.width < 390) return result;
+  function observeFrame(canvas) {
+    if (canvas !== document.querySelector('canvas') || canvas.width < 390) return;
     const at = performance.now();
-    const pixels = sample(this.canvas);
+    const pixels = sample(canvas);
     const title = matchInk(pixels, references.settings, [7, 62, 108, 90]);
     const rows = matchInk(pixels, references.settings, [44, 188, 135, 304]);
     const general = matchInk(pixels, references.general, [42, 239, 151, 341]);
     const screen = title > .68 && rows > .57 ? 'settings' : general > .72 ? 'general' :
-      references.home && isHome(pixels, references.home) ? 'home' : 'other';
-    probe.last = { at, screen, title, rows, general, sampledMs: performance.now() - at };
+      references.home && isHome(pixels, references.home) ? 'home' :
+      references.safari && matchInk(pixels, references.safari, [50, 72, 196, 99]) > .77 &&
+        matchInk(pixels, references.safari, [8, 262, 228, 438]) > .79 ? 'safari' : 'other';
+    probe.firstSeen[screen] ??= at;
+    const contentChanged = probe.recording && touchPixels ? different(touchPixels, pixels) : undefined;
+    const changedSincePrevious = probe.measureMotion ? different(latestPixels, pixels) : undefined;
+    latestPixels = pixels;
+    probe.last = { at, screen, title, rows, general, contentChanged, changedSincePrevious, sampledMs: performance.now() - at };
     if (probe.recording) probe.frames.push(probe.last);
-    return result;
-  };
+  }
+  for (const method of ['putImageData', 'drawImage']) {
+    const submit = CanvasRenderingContext2D.prototype[method];
+    CanvasRenderingContext2D.prototype[method] = function (...args) {
+      const result = submit.apply(this, args);
+      observeFrame(this.canvas);
+      return result;
+    };
+  }
 }
