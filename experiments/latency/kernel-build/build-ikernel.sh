@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds the candidate ikernel: iDroid af443779 with the seven hosted patches
 # (as in experiments/hosted/source-README.md), then ../hid/hid-wake.patch,
-# ../display/display-srgb.patch and ../jit-bias/ikernel-jit-bias.patch.
+# ../psynch/psynch-cvsignal.patch, ../display/display-srgb.patch and
+# ../jit-bias/ikernel-jit-bias.patch.
 #
 #   build-ikernel.sh IDROID_SRC ANDROID_NDK_HOME OUT_BIN
 #
@@ -29,7 +30,8 @@ cp -R "$src" "$work/idroid"
 for p in launchd/fp16.patch launchd/termination-log.patch launchd/kwemu-scanout/scanout.patch \
   launchd/extra-render-op/scvtf.patch launchd/first-boot/parallel/proc-watch.patch \
   latency/display/display-scale.patch latency/kevent-wake.patch \
-  latency/hid/hid-wake.patch latency/display/display-srgb.patch latency/jit-bias/ikernel-jit-bias.patch; do
+  latency/hid/hid-wake.patch latency/psynch/psynch-cvsignal.patch \
+  latency/display/display-srgb.patch latency/jit-bias/ikernel-jit-bias.patch; do
   patch -s -d "$work/idroid" -p1 --batch --forward < "$experiments/$p"
 done
 cmake -S "$work/idroid" -B "$work/build" -G 'Unix Makefiles' \
