@@ -1,4 +1,4 @@
-import { constants } from 'node:fs';
+import { constants, realpathSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { observePanel } from './observe.mjs';
 
-const rounds = 10;
+const defaultRounds = 10;
 const settleMs = 250;
 
 export function measureTap({ input, frames, last, power, confirmedAt }, source, target) {
@@ -94,12 +94,16 @@ async function tap(page, cdp, source, target, x, y) {
 
 async function main() {
   const { values, positionals } = parseArgs({
-    options: { 'max-ms': { type: 'string', default: '3000' }, 'disk-folder': { type: 'string' } },
+    options: {
+      'max-ms': { type: 'string', default: '3000' },
+      rounds: { type: 'string', default: String(defaultRounds) },
+      'disk-folder': { type: 'string' },
+    },
     allowPositionals: true,
   });
   const [url, seed, proof] = positionals;
   if (positionals.length !== 3) {
-    throw new Error('Usage: node tapbench.mjs LOOPBACK_URL CLOSED_GENERAL_PROFILE PRIVATE_REFERENCE_DIR [--max-ms 3000] [--disk-folder PATH]');
+    throw new Error('Usage: node tapbench.mjs LOOPBACK_URL CLOSED_GENERAL_PROFILE PRIVATE_REFERENCE_DIR [--max-ms 3000] [--rounds 10] [--disk-folder PATH]');
   }
   const target = new URL(url);
   if (!['http:', 'https:'].includes(target.protocol) || !['localhost', '127.0.0.1', 'unios.test'].includes(target.hostname)) {
@@ -107,6 +111,8 @@ async function main() {
   }
   const maxMs = Number(values['max-ms']);
   if (!Number.isFinite(maxMs) || maxMs <= 0) throw new Error('Expected a positive --max-ms threshold');
+  const rounds = Number(values.rounds);
+  if (!Number.isInteger(rounds) || rounds <= 0) throw new Error('Expected a positive integer --rounds count');
   const references = {};
   for (const name of ['settings', 'general']) {
     references[name] = (await readFile(join(proof, name + '.png'))).toString('base64');
@@ -177,6 +183,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   await main();
 }
