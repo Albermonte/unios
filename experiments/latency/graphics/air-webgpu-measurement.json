@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-11",
+  "host": "Chrome 158 on macOS, browser-hosted ARM64 Linux guest",
+  "guest": {
+    "cpus": 1,
+    "memoryMiB": 384,
+    "fullIosBoot": false
+  },
+  "pins": {
+    "idroidGpuLink": "af4437796e318682e0c789e52fd98a85ca2c5f87",
+    "reimsVgpu": "abc5591f05303feed659d4236edfdef15c03aec7",
+    "metal2vulkan": "ea3ae5c095719234b213ec521b67e16b5dffc6d5"
+  },
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "isFallbackAdapter": false
+  },
+  "commandSha256": "5d20b66a8306325950c92eb15320d40fd4e435d1865d0deb296ce44880ba8f90",
+  "family": "metal2vulkan-zero-binding-render-v1",
+  "libraries": [
+    {
+      "airSha256": "e97221f83b626764c3f868086cd86015153ad52c2526e8672447736d04ebea59",
+      "vertexSpirvSha256": "19a940767fa3e1a90eba2d8d80a168382a8c9164594ff4ae3a826f54151681f3",
+      "fragmentSpirvSha256": "f584fe6ff7146193ef8b0048d16c9adf3846b1ee63241a249c9c3aa9636eb07c",
+      "lifecycleSha256": "021b503094063281560a3189814f72ae060f2651d25f8a5d8a021f622c29a501",
+      "arm64GuestLifecycleSha256": "021b503094063281560a3189814f72ae060f2651d25f8a5d8a021f622c29a501",
+      "pixelSha256": "339adb390f5742f994e6db23c617ff3ae7e507135998a02fd56f8ac168794a17",
+      "expectedBgra8": [223, 128, 32, 255],
+      "translationMs": 21.945,
+      "submitMs": 2.45,
+      "mismatchedChannels": 0
+    },
+    {
+      "airSha256": "15774856d87cc50bd5701b114a7ad6bf5decd094023a14620535e001a52a48ab",
+      "vertexSpirvSha256": "19a940767fa3e1a90eba2d8d80a168382a8c9164594ff4ae3a826f54151681f3",
+      "fragmentSpirvSha256": "3de2f5873c7a223899f0587910c9ca792f6c513559fd364fdb4605d6f337ac61",
+      "lifecycleSha256": "48573acf8d0f29d44f9e8f9f092eefc85f722458ede9cf938cc357b781441297",
+      "arm64GuestLifecycleSha256": "48573acf8d0f29d44f9e8f9f092eefc85f722458ede9cf938cc357b781441297",
+      "pixelSha256": "34152f46bc97165fd95af40f8323de11c9e671f380b913df86d95406c1e267d7",
+      "expectedBgra8": [26, 51, 229, 255],
+      "translationMs": 1.63,
+      "submitMs": 1.46,
+      "mismatchedChannels": 0
+    }
+  ],
+  "validated": {
+    "realMetalCompilerAir": true,
+    "realMetal2vulkanTranslation": true,
+    "browserNagaTranslation": true,
+    "gpuLinkLifecycle": true,
+    "guestRequestedEntryPoints": true,
+    "hardwarePipelines": 2,
+    "draws": 2,
+    "validationErrors": 0,
+    "unsupportedBindingsRejected": true,
+    "wrongEntryPointRejected": true,
+    "unknownLibraryRejected": true
+  },
+  "realIosResult": false,
+  "fallbackPreserved": true
+}

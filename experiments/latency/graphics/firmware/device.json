@@ -1,0 +1,42 @@
+{
+  "stock": {
+    "chrome": "158.0.8127.108",
+    "jit": true,
+    "stdout": "metaldev: no Metal device\n",
+    "stderr": "",
+    "exitCode": 1,
+    "signal": null
+  },
+  "bundle": {
+    "chrome": "158.0.8127.108",
+    "jit": true,
+    "stdout": "Loaded ai.aneesiqbal.reims-graphics (RgfxMetalDevice)\nDefault Metal device: none\n",
+    "stderr": "",
+    "exitCode": 0,
+    "signal": null
+  },
+  "liveFoundation": {
+    "chrome": "158.0.8127.108",
+    "jit": true,
+    "stdout": "Loaded ai.aneesiqbal.reims-graphics (RgfxMetalDevice)\nDefault Metal device: WebGPU apple\n",
+    "stderr": "",
+    "exitCode": 0,
+    "signal": null
+  },
+  "liveMetal": {
+    "chrome": "158.0.8127.108",
+    "jit": true,
+    "stdout": "metaldev: class RgfxMetalDevice, superclass IOGPUMetalDevice\nmetaldev: name \"WebGPU apple\", registry id 0x10000026e\nmetaldev: unified memory 0, max buffer length 134217728, max threads per group 256 x 256 x 64\nmetaldev: families apple7 1, apple8 1, common3 0, metal3 0\nmetaldev: done\n",
+    "stderr": "",
+    "exitCode": 0,
+    "signal": null
+  },
+  "firstDraw": {
+    "chrome": "158.0.8127.108",
+    "jit": true,
+    "stdout": "",
+    "stderr": "Library: library: the device ring stayed full\n",
+    "exitCode": 2,
+    "signal": null
+  }
+}

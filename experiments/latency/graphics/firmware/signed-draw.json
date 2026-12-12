@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-11",
+  "firmware": "iPhone14,7 / 24B156",
+  "chrome": "158.0.8127.108",
+  "jit": true,
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "fallback": false
+  },
+  "guest": {
+    "stdout": "Metal device WebGPU apple; verified 4096/4096 BGRA pixels\n",
+    "exitCode": 0,
+    "expectedBgra8": [223, 128, 32, 255]
+  },
+  "browser": {
+    "lifecycleCommands": 6,
+    "libraries": 1,
+    "hardwarePipelines": 1,
+    "surfaceBlocks": 1,
+    "textures": 1,
+    "queues": 1,
+    "submissions": 1,
+    "draws": 1,
+    "rejected": 0,
+    "validationErrors": 0,
+    "submitAndReadbackMs": 6.96000000834465
+  },
+  "pins": {
+    "idroid": "45d4d3555579f8559c50af30fed0b27c101c5cef",
+    "reimsVgpu": "abc5591f05303feed659d4236edfdef15c03aec7",
+    "metal2vulkan": "ea3ae5c095719234b213ec521b67e16b5dffc6d5"
+  },
+  "privateArtifacts": {
+    "bridge": "gpu-link-guest",
+    "bridgeSha256": "44cb3cac8d0c91f9e0bf06b26fbbf46244ffb409590d30b6831f16632a64736d",
+    "signedProbe": "draw",
+    "signedProbeSha256": "d764d7524861ed4a0aa67f4b5159f84cca8399c8b985785587a9969808e8fe22",
+    "metallibSha256": "aaba36c5e0bf13a513ac0a84e05c1e48ac3d92d8bf8f39d9f984754692994c4e",
+    "vertexSpirvSha256": "19a940767fa3e1a90eba2d8d80a168382a8c9164594ff4ae3a826f54151681f3",
+    "fragmentSpirvSha256": "f584fe6ff7146193ef8b0048d16c9adf3846b1ee63241a249c9c3aa9636eb07c",
+    "bundleSha256": "708f0b037f9859d7a2e4db029714ea57e4eba7cb1f8a26dd1fa5fdd450b9e4bc"
+  },
+  "scope": "Signed authored offscreen Metal draw through the real iPhoneOS driver and browser WebGPU; not CoreAnimation or SpringBoard composition"
+}

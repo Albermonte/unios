@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-11",
+  "scope": "Pinned iDroid hostlink shared-panel code in a small ARM64 Linux guest; no iOS boot",
+  "idroid": "af4437796e318682e0c789e52fd98a85ca2c5f87",
+  "ndk": "29.0.14206865",
+  "treatmentIkernelSha256": "42dc96e2e1b98ae70a783d47ae0b55488be01bbb43efb015526650689067bfd7",
+  "frame": {
+    "width": 1170,
+    "height": 2532,
+    "bytes": 11849760
+  },
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "isFallbackAdapter": false
+  },
+  "cpuInputToFrameMs": [10.72, 21.64, 21.63],
+  "gpuInputToFrameMs": [9.22, 7.55, 6.69],
+  "gpuPresentMs": {
+    "min": 3.215,
+    "p50": 5.47,
+    "p95": 14.245,
+    "max": 14.245
+  },
+  "gpuFrames": 4,
+  "gpuUploadBytes": 47399040,
+  "webgpuValidationErrors": 0,
+  "sharedMemory": {
+    "reads": 8,
+    "bytesRead": 94798080,
+    "inPlaceReads": 8,
+    "writes": 0,
+    "openAfterTest": 0
+  },
+  "sha256Pixels": [
+    "3a08c6bd607e0d33f75839ef528568211898696baf995cc61172af025fc4b000",
+    "b3dfccc1ff972122dd68bf5875508b5a5c713218e1a4f145200f4d2c4310f7ae",
+    "64a3546028502ae40839efc62ef6a549191f8b399017d18de56126e5a1c5c435",
+    "fa2a0441a642cfd9113ea00b73117a8b74183522485c221ae57937fc5d7ad05d",
+    "f290fc799624364015ce36e2c514abf2ef6f3f40d86f58b01c01b9248b2f4d6a",
+    "73ff90eac8f428bc516c83e25aa984f30c9041e0ac6ba63b0b2f16799811de2f",
+    "60862d3df4a0181834554494f121ca696748dac3494261faa2ba74b50fd46cb0"
+  ]
+}

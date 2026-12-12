@@ -1,0 +1,38 @@
+{
+  "measuredAt": "2026-12-11T19:19:00+01:00",
+  "scope": "ARM64 Linux RgfxSerializer and RgfxEncoder fixture through stock gpu_link ABI to reflected sampled AIR on hardware WebGPU; not iOS firmware",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "isFallbackAdapter": false
+  },
+  "pins": {
+    "reims": "abc5591f05303feed659d4236edfdef15c03aec7",
+    "metal2vulkan": "ea3ae5c095719234b213ec521b67e16b5dffc6d5",
+    "gpuLinkHeader": "af4437796e318682e0c789e52fd98a85ca2c5f87"
+  },
+  "lifecycleSha256": "c38969adaeb8cf96d45af4fdfd0ba3cd9a6f4e149e50c81b2b974933f6e28dd4",
+  "guestLifecycleSha256": "c38969adaeb8cf96d45af4fdfd0ba3cd9a6f4e149e50c81b2b974933f6e28dd4",
+  "commandSha256": "f219fe6fca2dc6fd0852e3caaa24d1698d8d5ba98a9c00e85263ef83c8a95a42",
+  "airSha256": "0ceaaf40cf4b27dcc4b89a126e586e32885c1d40f01ccf4dc472a78839ff7745",
+  "vertexSpirvSha256": "a5374d3e016b58e27da01b1517eabb9cec2116b13c8d946fb0b4b3b701434df3",
+  "fragmentSpirvSha256": "79b0484a034099e3b8425620ce77d29d21c9d646f214155130f8200b9e46d643",
+  "pixelSha256": "aea559db84ac64ae350cc0061515cb81d6f4ee430ce08205ef38e0c7eb1f4e3d",
+  "width": 64,
+  "height": 64,
+  "channelMismatches": 0,
+  "lifecycleCommands": 10,
+  "surfaceBlocks": 2,
+  "textures": 2,
+  "samplers": 1,
+  "draws": 1,
+  "translationMs": 18.795,
+  "submitAndReadbackMs": 4.635,
+  "webGpuValidationErrors": 0,
+  "rejections": {
+    "unsupportedShape": "unsupported AIR shader ABI: sampled resource slots",
+    "staleSource": "unknown or stale surface block",
+    "wrongTextureIndex": "invalid SET_FRAGMENT_TEXTURE",
+    "wrongSampler": "fragment sampler was not published"
+  }
+}

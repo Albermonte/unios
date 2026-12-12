@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-11",
+  "firmware": "iPhone14,7 / 24B156",
+  "chrome": "158.0.8127.108",
+  "jit": true,
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "fallback": false
+  },
+  "changedShader": {
+    "source": "../air-webgpu-control.metal",
+    "sourceSha256": "e7d3d53a3615a66dadb6562733375bc75cfad9c03ae4ac147275a20b8328fbd6",
+    "expectedBgra8": [0, 255, 0, 255],
+    "stdout": "Metal device WebGPU apple; verified 4096/4096 BGRA pixels\n",
+    "exitCode": 0,
+    "lifecycleCommands": 6,
+    "hardwarePipelines": 1,
+    "submissions": 1,
+    "draws": 1,
+    "rejected": 0,
+    "unsupported": 0,
+    "validationErrors": 0,
+    "submitAndReadbackMs": 9.230000004172325
+  },
+  "unsupportedCommand": {
+    "guestCall": "setCullMode:MTLCullModeBack",
+    "hostOpcode": "0x101a",
+    "stdout": "Unsupported render command rejected by host\n",
+    "exitCode": 0,
+    "lifecycleCommands": 6,
+    "hardwarePipelines": 1,
+    "submissions": 0,
+    "draws": 0,
+    "rejected": 1,
+    "unsupported": 1,
+    "validationErrors": 0
+  },
+  "pins": {
+    "idroid": "45d4d3555579f8559c50af30fed0b27c101c5cef",
+    "reimsVgpu": "abc5591f05303feed659d4236edfdef15c03aec7",
+    "metal2vulkan": "ea3ae5c095719234b213ec521b67e16b5dffc6d5"
+  },
+  "privateArtifacts": {
+    "bridge": "gpu-link-guest",
+    "bridgeSha256": "44cb3cac8d0c91f9e0bf06b26fbbf46244ffb409590d30b6831f16632a64736d",
+    "bundleSha256": "708f0b037f9859d7a2e4db029714ea57e4eba7cb1f8a26dd1fa5fdd450b9e4bc",
+    "changedProbe": "draw",
+    "changedProbeSha256": "51f9e44faa080a75cf24da584bf3044bd32174d31e6a907fd05bba21b19aa1ab",
+    "unsupportedProbe": "draw",
+    "unsupportedProbeSha256": "11d07d43187bb149206f4d1b8596bff7f301b0256ee51af06d91d9358be97cf7",
+    "metallibSha256": "92b120541bd728f990dceec8a025ab14c95b3230a780e525ad0484a8606f5a41",
+    "vertexSpirvSha256": "19a940767fa3e1a90eba2d8d80a168382a8c9164594ff4ae3a826f54151681f3",
+    "fragmentSpirvSha256": "b052f7e44b0966ea14f8431144f2ea470dfb1d3ec2635f5f02b92f4d6fd0f2ee"
+  },
+  "scope": "Two fresh signed authored offscreen Metal probes through the real iPhoneOS driver and browser WebGPU; not CoreAnimation, SpringBoard, panel presentation, or a frame-rate result"
+}

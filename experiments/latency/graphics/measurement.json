@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-11",
+  "browser": "HeadlessChrome/158.0.0.0",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "isFallbackAdapter": false
+  },
+  "rendererLoadMs": 36.32,
+  "guest": {
+    "cpus": 1,
+    "memoryMiB": 384
+  },
+  "result": {
+    "width": 64,
+    "height": 64,
+    "frames": 32,
+    "mismatches": 0,
+    "hash": "2f4699df82e65325",
+    "samples": [
+      { "x": 1, "y": 1, "rgba": "0000ffff" },
+      { "x": 62, "y": 1, "rgba": "00ff00ff" },
+      { "x": 1, "y": 62, "rgba": "ff0000ff" },
+      { "x": 62, "y": 62, "rgba": "ffff00ff" },
+      { "x": 16, "y": 20, "rgba": "80007fff" },
+      { "x": 17, "y": 20, "rgba": "00807fff" },
+      { "x": 17, "y": 32, "rgba": "7f8000ff" }
+    ],
+    "firstFrameUs": 3200,
+    "steady": {
+      "p50Us": 770,
+      "p95Us": 1010,
+      "minUs": 665,
+      "maxUs": 1175
+    }
+  }
+}

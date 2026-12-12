@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-11",
+  "scope": "Pinned reims guest RgfxEncoder command stream decoded to hardware WebGPU in a small ARM64 Linux guest; no iOS boot",
+  "reims": "abc5591f05303feed659d4236edfdef15c03aec7",
+  "commandBytes": 616,
+  "commandSha256": "4fe8edcf044a88f8865f0c91ec451e58ade36c32c6a9874e17acd85ff8ffcb0c",
+  "pixelSha256": "aed946d1554faf2de204df88ecb28fbafc1db51611497bf93054ab16a68a86f6",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "isFallbackAdapter": false
+  },
+  "width": 64,
+  "height": 64,
+  "draws": 2,
+  "gpuSubmitReadbackMs": 3.805,
+  "pixelMismatches": 0,
+  "webgpuValidationErrors": 0,
+  "rejections": [
+    "unsupported reims opcode 0x1fff",
+    "unknown or stale surface block",
+    "submission queue is outside context 1"
+  ]
+}

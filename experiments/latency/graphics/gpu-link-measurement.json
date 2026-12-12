@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-11",
+  "host": "Chrome 158 on macOS, browser-hosted ARM64 Linux guest",
+  "guest": {
+    "cpus": 1,
+    "memoryMiB": 384,
+    "fullIosBoot": false
+  },
+  "pins": {
+    "idroid": "af4437796e318682e0c789e52fd98a85ca2c5f87",
+    "reimsVgpu": "abc5591f05303feed659d4236edfdef15c03aec7"
+  },
+  "lifecycleBytes": 1084,
+  "lifecycleSha256": "63f73abac9c9dff196a04e4757c315f58128924cc602d7938c890cc1aadf27b4",
+  "arm64GuestSha256": "63f73abac9c9dff196a04e4757c315f58128924cc602d7938c890cc1aadf27b4",
+  "generationMs": 4.4,
+  "gpuLinkBridgeMs": 65.58,
+  "validated": {
+    "hello": true,
+    "open": true,
+    "attach": true,
+    "wrongKeyRejected": true,
+    "regionFdPassedAndRead": true,
+    "methodRecords": 6,
+    "queue": 1,
+    "cachedSurfacePages": 1,
+    "surfaceBuffer": 1,
+    "surfaceTexture": 1,
+    "shaderLibrary": 1,
+    "renderPipeline": 1,
+    "unsupportedCommandRejected": true
+  },
+  "firstBlocker": {
+    "command": "RGFX_CMD_LIBRARY_CREATE",
+    "reason": "Metal AIR/metallib is opaque to WebGPU; no WGSL substitution is allowed"
+  },
+  "hardwareDrawExecuted": false,
+  "realIosResult": false,
+  "fallbackPreserved": true
+}
