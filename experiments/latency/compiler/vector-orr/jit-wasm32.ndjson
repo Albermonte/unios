@@ -1,0 +1,14 @@
+{"kind":"warmup","variant":"control","guest":"vector","checksum":"d1d171ab","instret":3252478,"mips":139.9,"hostCpuMs":49.476,"threadCpuMs":21.83,"modules":1,"compileMs":2.424666}
+{"kind":"warmup","variant":"control","guest":"vector","checksum":"d1d171ab","instret":3252478,"mips":444.9,"hostCpuMs":27.213,"threadCpuMs":9.2,"modules":1,"compileMs":1.417667}
+{"kind":"warmup","variant":"control","guest":"vector","checksum":"d1d171ab","instret":3252478,"mips":613.3,"hostCpuMs":25.967,"threadCpuMs":7.205,"modules":1,"compileMs":0.93325}
+{"kind":"warmup","variant":"treatment","guest":"vector","checksum":"d1d171ab","instret":3252478,"mips":181.2,"hostCpuMs":53.403,"threadCpuMs":17.123,"modules":1,"compileMs":1.884208}
+{"kind":"warmup","variant":"treatment","guest":"vector","checksum":"d1d171ab","instret":3252478,"mips":1280.9,"hostCpuMs":19.128,"threadCpuMs":4.699,"modules":1,"compileMs":0.074333}
+{"kind":"warmup","variant":"treatment","guest":"vector","checksum":"d1d171ab","instret":3252478,"mips":744.9,"hostCpuMs":23.253,"threadCpuMs":5.458,"modules":1,"compileMs":1.156708}
+{"kind":"trial","variant":"control","guest":"vector","round":0,"load1m":6.2265625,"checksum":"d1d171ab","instret":3252478,"mips":304.4,"hostCpuMs":37.77,"threadCpuMs":7.903,"modules":1,"compileMs":3.808584}
+{"kind":"trial","variant":"treatment","guest":"vector","round":0,"load1m":6.2265625,"checksum":"d1d171ab","instret":3252478,"mips":502.3,"hostCpuMs":31.357,"threadCpuMs":6.544,"modules":1,"compileMs":0.72075}
+{"kind":"trial","variant":"treatment","guest":"vector","round":1,"load1m":6.2265625,"checksum":"d1d171ab","instret":3252478,"mips":658.1,"hostCpuMs":25.38,"threadCpuMs":6.114,"modules":1,"compileMs":1.216584}
+{"kind":"trial","variant":"control","guest":"vector","round":1,"load1m":6.2265625,"checksum":"d1d171ab","instret":3252478,"mips":433.5,"hostCpuMs":33.599,"threadCpuMs":9.573,"modules":1,"compileMs":1.408833}
+{"kind":"trial","variant":"control","guest":"vector","round":2,"load1m":6.2265625,"checksum":"d1d171ab","instret":3252478,"mips":449,"hostCpuMs":33.341,"threadCpuMs":9.294,"modules":1,"compileMs":1.401542}
+{"kind":"trial","variant":"treatment","guest":"vector","round":2,"load1m":6.2265625,"checksum":"d1d171ab","instret":3252478,"mips":531.4,"hostCpuMs":32.679,"threadCpuMs":7.727,"modules":1,"compileMs":1.215542}
+{"kind":"trial","variant":"treatment","guest":"vector","round":3,"load1m":6.2265625,"checksum":"d1d171ab","instret":3252478,"mips":804.7,"hostCpuMs":20.424,"threadCpuMs":4.974,"modules":1,"compileMs":0.978917}
+{"kind":"trial","variant":"control","guest":"vector","round":3,"load1m":6.2265625,"checksum":"d1d171ab","instret":3252478,"mips":815.1,"hostCpuMs":19.979,"threadCpuMs":5.129,"modules":1,"compileMs":1.132041}

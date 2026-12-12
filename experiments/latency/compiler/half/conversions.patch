@@ -1,0 +1,79 @@
+--- a/src/a64/simd_fp.zig
++++ b/src/a64/simd_fp.zig
+@@ -10,7 +10,7 @@
+ //! FRINT32/64 (FEAT_FRINTTS), FMLAL/FMLSL (FEAT_FHM), FCMLA/FCADD
+ //! (FEAT_FCMA), BFCVTN (FEAT_BF16), and reserved size/Q/immh combinations.
+ //!
+-//! Every lane goes through fparith.zig (Arm NaN rules, FPCR.FZ/DN/RMode,
++//! Lanes that need general FP handling use fparith.zig (Arm NaN rules, FPCR.FZ/DN/RMode,
+ //! AHP for the half conversions of FCVTN/FCVTL): one `fl` collects the
+ //! FPSR bits of all lanes and is ORed into FPSR once, at the end. Vector
+ //! results with Q = 0 zero the upper half, scalar results the rest of the
+@@ -268,19 +268,41 @@
+     };
+ }
+ 
++inline fn narrowHalf(bits: u32, rnd: Rounding, fc: u32, fl: *u32) u16 {
++    const mag = bits & 0x7fff_ffff;
++    const sign: u16 = @truncate((bits >> 16) & 0x8000);
++    if (mag == 0) return sign;
++    // In this interval rounding cannot underflow or overflow either half format.
++    if (rnd == .tieeven and mag >= 0x3880_0000 and mag < 0x477f_f000) {
++        const kept = mag >> 13;
++        const rounded = (mag + 0xfff + (kept & 1)) >> 13;
++        if (mag & 0x1fff != 0) fl.* |= c.FPSR_IXC;
++        return sign | @as(u16, @intCast(rounded - (112 << 10)));
++    }
++    return fa.convert(u16, u32, bits, rnd, fc, fl);
++}
++
++inline fn widenHalf(bits: u16, fc: u32, fl: *u32) u32 {
++    const mag: u32 = bits & 0x7fff;
++    const sign = @as(u32, bits & 0x8000) << 16;
++    if (mag == 0) return sign;
++    if (mag >= 0x400 and mag < 0x7c00) return sign | ((mag << 13) + (112 << 23));
++    return fa.convert(u32, u16, bits, fa.fpcrRounding(fc), fc, fl);
++}
++
+ /// FCVTN, FCVTXN (`odd`): the `nl` wide lanes of n narrowed, packed into
+ /// 64 bits (double to single, or single to half).
+ fn narrowCvt(comptime To: type, comptime From: type, n: u128, rnd: Rounding, fc: u32, fl: *u32) u64 {
+     const a = c.lanes(From, n);
+     var r: [8 / @sizeOf(To)]To = undefined;
+-    for (&r, a) |*x, e| x.* = fa.convert(To, From, e, rnd, fc, fl);
++    for (&r, a) |*x, e| x.* = if (To == u16 and From == u32) narrowHalf(e, rnd, fc, fl) else fa.convert(To, From, e, rnd, fc, fl);
+     return @bitCast(r);
+ }
+ /// FCVTL: the elements of the 64-bit half `part` of n widened.
+ fn longCvt(comptime To: type, comptime From: type, n: u128, part: bool, fc: u32, fl: *u32) u128 {
+     const a = si.half(From, n, part);
+     var r: [a.len]To = undefined;
+-    for (&r, a) |*x, e| x.* = fa.convert(To, From, e, fa.fpcrRounding(fc), fc, fl);
++    for (&r, a) |*x, e| x.* = if (To == u32 and From == u16) widenHalf(e, fc, fl) else fa.convert(To, From, e, fa.fpcrRounding(fc), fc, fl);
+     return c.fromLanes(To, r);
+ }
+ 
+@@ -540,3 +562,23 @@
+         try t.expectEqual(@as(u64, w), m.cpu.ev.insn);
+     }
+ }
++
++test "a64 simd_fp: half conversion payloads, rounding boundaries and sticky flags" {
++    for ([_]u32{ 0, c.FPCR_AHP | c.FPCR_DN | c.FPCR_FZ }) |fc| {
++        for (0..65536) |raw| {
++            const h: u16 = @intCast(raw);
++            var expected: u32 = c.FPSR_DZC;
++            var actual = expected;
++            const single = fa.convert(u32, u16, h, .tieeven, fc, &expected);
++            try t.expectEqual(single, widenHalf(h, fc, &actual));
++            try t.expectEqual(expected, actual);
++            for ([_]u32{ 0, 0xfff, 0x1000, 0x1001, 0x1fff }) |tail| {
++                const f = single | tail;
++                expected = c.FPSR_DZC;
++                actual = expected;
++                try t.expectEqual(fa.convert(u16, u32, f, .tieeven, fc, &expected), narrowHalf(f, .tieeven, fc, &actual));
++                try t.expectEqual(expected, actual);
++            }
++        }
++    }
++}

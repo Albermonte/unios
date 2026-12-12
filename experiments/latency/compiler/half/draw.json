@@ -1,0 +1,38 @@
+[
+  {
+    "kernel": "upstream",
+    "chrome": "158.0.8127.108",
+    "jit": "off",
+    "rounds": 24,
+    "colored": 29882,
+    "rgba": "893f22c4",
+    "renderNs": 1283460000
+  },
+  {
+    "kernel": "upstream",
+    "chrome": "158.0.8127.108",
+    "jit": "on",
+    "rounds": 24,
+    "colored": 29882,
+    "rgba": "893f22c4",
+    "renderNs": 295475000
+  },
+  {
+    "kernel": "narrow",
+    "chrome": "158.0.8127.108",
+    "jit": "off",
+    "rounds": 24,
+    "colored": 29882,
+    "rgba": "893f22c4",
+    "renderNs": 1312155000
+  },
+  {
+    "kernel": "narrow",
+    "chrome": "158.0.8127.108",
+    "jit": "on",
+    "rounds": 24,
+    "colored": 29882,
+    "rgba": "893f22c4",
+    "renderNs": 295005000
+  }
+]

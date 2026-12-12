@@ -1,0 +1,84 @@
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -147,7 +147,9 @@
+ /// compiled (`tenure`). A full nursery is reset without touching compiled
+ /// code (`resetNursery`); the tenured part is a ring whose oldest blocks
+ /// make room (their code is dropped).
+-const nops = 448 * 1024 - dtlb_extra_ops;
++// Pay for the diagnostic histogram from the op arena to preserve the kernel allocation ABI.
++const histogram_ops = if (stats_on) 3 * wide_gen_words_n * @sizeOf(u64) / @sizeOf(Slot) else 0;
++const nops = 448 * 1024 - dtlb_extra_ops - histogram_ops;
+ /// Ops given up for the data TLBs beyond 1024 entries each, the fill log and
+ /// the write-TLB reverse map (544.5 KiB), in steps of 1024 ops: 35K, so that
+ /// KW_CPU_SIZE stays. The nursery shrinks by as much.
+@@ -263,22 +265,27 @@
+ };
+ 
+ pub const gen_words_n = 256;
++pub const wide_gen_words_n = 2048;
+ 
+ /// -Dkwemu-stats: count one execution of the `generic` op `raw` in
+ /// JitStats.gen_words, or (`from_jit`) one call of it from compiled code.
+ pub fn countGenWord(cpu: *Cpu, raw: u32, from_jit: bool) void {
+     if (!stats_on) return;
+-    const t = &cpu.priv.stats.jit.gen_words;
++    addGenWord(gen_words_n, &cpu.priv.stats.jit.gen_words, raw, from_jit);
++    addGenWord(wide_gen_words_n, &cpu.priv.wide_gen_words, raw, from_jit);
++}
++
++inline fn addGenWord(comptime slots: usize, t: *[3 * slots]u64, raw: u32, from_jit: bool) void {
+     const key = @as(u64, raw & 0xffff_fc00) | 1 << 32;
+     const hash = (raw >> 10) *% 0x9e37_79b1;
+-    var i: usize = @intCast(hash >> @clz(@as(u32, gen_words_n - 1)));
++    var i: usize = @intCast(hash >> @clz(@as(u32, slots - 1)));
+     var probes: usize = 0;
+     while (true) : (probes += 1) {
+         if (probes == 16) {
+-            i = gen_words_n - 1;
++            i = slots - 1;
+             break;
+         }
+-        if (i == gen_words_n - 1) i = 0;
++        if (i == slots - 1) i = 0;
+         if (t[3 * i] == key) break;
+         if (t[3 * i] == 0) {
+             t[3 * i] = key;
+@@ -357,6 +364,7 @@
+     ten_mask: u64,
+     /// Counters, maintained only with -Dkwemu-stats (see `Stats`).
+     stats: Stats,
++    wide_gen_words: [if (stats_on) 3 * wide_gen_words_n else 0]u64,
+     tlb_r: [dtlb_n]Tlb,
+     tlb_w: [dtlb_n]Tlb,
+     dlog: DLog,
+--- a/src/a64/run.zig
++++ b/src/a64/run.zig
+@@ -144,6 +144,8 @@
+     if (kwemu.stats_on) {
+         @export(&kw_debug_stats, .{ .name = "kw_debug_stats" });
+         @export(&kw_debug_stats_words, .{ .name = "kw_debug_stats_words" });
++        @export(&kw_wide_stats_words, .{ .name = "kw_wide_stats_words" });
++        @export(&kw_wide_stats, .{ .name = "kw_wide_stats" });
+     }
+     if (kwemu.stats_on and @import("../emu/jitcore.zig").enabled)
+         @export(&kwemu.kw_debug_cpu_of_jit_buf, .{ .name = "kw_debug_cpu_of_jit_buf" });
+@@ -161,6 +163,19 @@
+ }
+ fn kw_debug_stats_words() callconv(.c) u32 {
+     return @sizeOf(kwemu.Stats) / @sizeOf(u64);
++}
++
++fn kw_wide_stats_words() callconv(.c) u32 {
++    return kw_debug_stats_words() + 3 * (kwemu.wide_gen_words_n - kwemu.gen_words_n);
++}
++
++fn kw_wide_stats(cpu: *Cpu, out: [*]volatile u64) callconv(.c) void {
++    const prefix = @sizeOf(kwemu.Stats) / 8 - 3 * kwemu.gen_words_n;
++    tier.axCore(cpu);
++    const src: [*]volatile u64 = @ptrCast(&cpu.priv.stats);
++    for (0..prefix) |i| out[i] = src[i];
++    const histogram: *volatile [3 * kwemu.wide_gen_words_n]u64 = &cpu.priv.wide_gen_words;
++    for (0..histogram.len) |i| out[prefix + i] = histogram[i];
+ }
+ 
+ /// Word by word through volatile pointers (a struct copy would call memmove).

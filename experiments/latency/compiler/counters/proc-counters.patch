@@ -1,0 +1,67 @@
+--- a/arch/wasm/kernel/prof.c
++++ b/arch/wasm/kernel/prof.c
+@@ -42,6 +42,9 @@
+ #include <linux/mm.h>
+ #include <linux/mmap_lock.h>
+ #include <linux/percpu.h>
++#include <linux/proc_fs.h>
++#include <linux/seq_file.h>
++#include <linux/slab.h>
+ #include <linux/pid.h>
+ #include <linux/sched.h>
+ #include <linux/sched/task_stack.h>
+@@ -312,3 +315,54 @@
+ 	p->tick = false;
+ 	kw_prof_record(KW_PROF_USER, p->tick_pc, p->tick_block, p->tick_tier, true);
+ }
++
++extern u32 kw_debug_stats_words(void);
++extern void kw_debug_stats(struct kw_cpu *cpu, u64 *words);
++
++struct kw_cache_sample {
++	u64 retired;
++	u64 counters[];
++};
++
++static void kw_cache_sample_cpu(void *arg)
++{
++	struct kw_cache_sample *sample = arg;
++
++	sample->retired = wasm_kw_cpu->icount;
++	kw_debug_stats(wasm_kw_cpu, sample->counters);
++}
++
++static int kw_cache_show(struct seq_file *seq, void *data)
++{
++	struct kw_cache_sample *sample;
++	u32 words = kw_debug_stats_words();
++	unsigned int cpu, i;
++	int err = 0;
++
++	if (!words || words > 8192)
++		return -EOVERFLOW;
++	sample = kvzalloc(struct_size(sample, counters, words), GFP_KERNEL);
++	if (!sample)
++		return -ENOMEM;
++	seq_printf(seq, "kwemu-stats-v1 %u\n", words);
++	cpus_read_lock();
++	for_each_online_cpu(cpu) {
++		/* Read only on the owning vCPU, between guest instruction blocks. */
++		err = smp_call_function_single(cpu, kw_cache_sample_cpu, sample, 1);
++		if (err)
++			break;
++		seq_printf(seq, "%u %llu", cpu, sample->retired);
++		for (i = 0; i < words; i++)
++			seq_printf(seq, " %llu", sample->counters[i]);
++		seq_putc(seq, '\n');
++	}
++	cpus_read_unlock();
++	kvfree(sample);
++	return err;
++}
++
++static int __init kw_cache_proc_init(void)
++{
++	return proc_create_single("kwemu_counters", 0400, NULL, kw_cache_show) ? 0 : -ENOMEM;
++}
++late_initcall(kw_cache_proc_init);

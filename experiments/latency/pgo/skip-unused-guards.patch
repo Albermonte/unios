@@ -1,0 +1,11 @@
+--- a/src/emu/pgo.zig
++++ b/src/emu/pgo.zig
+@@ -66,7 +66,6 @@
+     if (s == jc.never or s >= jc.compiled) return;
+     const t = table();
+     const i = find(t.pages, b.pc & ~page_mask) orelse return;
+-    if (!D.sameWords(cpu, b, &t.words[i])) return;
+     const countdown = if (find(t.pcs, b.pc) != null) t.pc_countdown else t.page_countdown;
+-    if (countdown < s) b.jx.st = countdown;
++    if (countdown < s and D.sameWords(cpu, b, &t.words[i])) b.jx.st = countdown;
+ }

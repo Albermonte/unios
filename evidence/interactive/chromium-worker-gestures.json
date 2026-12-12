@@ -1,0 +1,268 @@
+[
+  {
+    "gesture": "general",
+    "ok": true,
+    "completedMs": 4419.679999992251,
+    "workers": [
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 27789,
+        "top": {
+          "wasm kw_park_restart_idle": 14309,
+          "wasm wasm-function[0]": 5638,
+          "wasm user_mode_loop": 3022,
+          "wasm .La64.simd_arith.exec": 479,
+          "(program)": 397,
+          "(idle)": 363,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 324,
+          "wasm .La64.opexec.jitFp": 300,
+          "wasm .La64.fp16.evaluate": 253,
+          "wasm .La64.decode.exec": 197,
+          "wasm .La64.fparith.convert__anon_22340": 188,
+          "wasm .La64.fparith.mulAdd__anon_22672": 156
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 27866,
+        "top": {
+          "wasm kw_park_restart_idle": 9289,
+          "wasm user_mode_loop": 6445,
+          "wasm wasm-function[0]": 5158,
+          "wasm .La64.simd_arith.exec": 681,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 568,
+          "wasm .La64.opexec.jitFp": 466,
+          "(idle)": 438,
+          "wasm .La64.decode.exec": 369,
+          "(program)": 346,
+          "wasm .La64.fp.exec": 300,
+          "wasm .La64.fparith.mulAdd__anon_22672": 290,
+          "wasm .La64.fp16.evaluate": 285
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 28044,
+        "top": {
+          "wasm kw_park_restart_idle": 12793,
+          "wasm wasm-function[0]": 5473,
+          "wasm user_mode_loop": 3729,
+          "wasm .La64.simd_arith.exec": 559,
+          "(program)": 443,
+          "(idle)": 399,
+          "wasm .La64.opexec.jitFp": 368,
+          "wasm .La64.fp16.evaluate": 345,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 297,
+          "wasm .La64.decode.exec": 267,
+          "wasm .La64.fparith.convert__anon_22340": 192,
+          "wasm .La64.fp.exec": 174
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 27857,
+        "top": {
+          "wasm kw_park_restart_idle": 9515,
+          "wasm wasm-function[0]": 5946,
+          "wasm user_mode_loop": 5107,
+          "wasm .La64.simd_arith.exec": 823,
+          "wasm .La64.opexec.jitFp": 634,
+          "wasm .La64.fparith.roundArm__anon_21435": 507,
+          "wasm .La64.fparith.convert__anon_22340": 499,
+          "(idle)": 417,
+          "(program)": 318,
+          "wasm .La64.simd_fp.twoRegMisc": 293,
+          "wasm .La64.fp16.evaluate": 290,
+          "wasm .La64.decode.exec": 260
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 27824,
+        "top": {
+          "wasm user_mode_loop": 17859,
+          "wasm wasm-function[0]": 3980,
+          "wasm kw_park_restart_idle": 1577,
+          "(idle)": 479,
+          "wasm .La64.tier.Blocks.validate": 372,
+          "wasm .La64.decode.exec": 346,
+          "wasm .Lemu.kwemu.Cpu.markChunks": 324,
+          "wasm .La64.simd_arith.exec": 291,
+          "wasm .La64.fp16.evaluate": 250,
+          "(program)": 193,
+          "wasm .La64.opexec.jitFp": 149,
+          "wasm .La64.fp.exec": 127
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 30736,
+        "top": {
+          "(idle)": 14581,
+          "wasm wasm-function[0]": 5634,
+          "wasm user_mode_loop": 4690,
+          "(program)": 649,
+          "wasm .La64.simd_arith.exec": 548,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 401,
+          "wasm .La64.opexec.jitFp": 342,
+          "wasm .La64.decode.exec": 275,
+          "wasm .La64.fp16.evaluate": 234,
+          "wasm .La64.fparith.convert__anon_22340": 212,
+          "wasm .La64.fparith.mulAdd__anon_22672": 185,
+          "wasm .Lcpu.fpu.Fmt(u16).roundPack": 172
+        }
+      },
+      {
+        "thread": "CrRendererMain",
+        "samples": 27736,
+        "top": {
+          "(idle)": 26957,
+          "(program)": 585,
+          "getImageData": 132,
+          "(garbage collector)": 27,
+          "eachRun": 11,
+          "(anonymous)": 6,
+          "putImageData": 4,
+          "send": 2,
+          "matchInk": 2,
+          "read": 2,
+          "postMessage": 1,
+          "#flush": 1
+        }
+      }
+    ]
+  },
+  {
+    "gesture": "back",
+    "ok": true,
+    "completedMs": 2869.6350000053644,
+    "workers": [
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 18882,
+        "top": {
+          "wasm kw_park_restart_idle": 6397,
+          "wasm wasm-function[0]": 4060,
+          "wasm user_mode_loop": 3979,
+          "wasm .La64.simd_arith.exec": 499,
+          "(program)": 453,
+          "wasm .La64.opexec.jitFp": 321,
+          "(idle)": 275,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 266,
+          "wasm .La64.fp16.evaluate": 259,
+          "wasm .La64.decode.exec": 212,
+          "wasm .La64.fparith.mulAdd__anon_22672": 162,
+          "wasm .La64.fp.exec": 160
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 18822,
+        "top": {
+          "wasm user_mode_loop": 9771,
+          "wasm wasm-function[0]": 3516,
+          "wasm kw_park_restart_idle": 1990,
+          "(program)": 325,
+          "(idle)": 301,
+          "wasm .La64.simd_arith.exec": 268,
+          "wasm .La64.decode.exec": 230,
+          "wasm .La64.fp16.evaluate": 185,
+          "wasm .Lemu.kwemu.Cpu.markChunks": 173,
+          "wasm .La64.opexec.jitFp": 161,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 135,
+          "wasm .La64.fp.exec": 127
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 18639,
+        "top": {
+          "wasm kw_park_restart_idle": 5623,
+          "wasm wasm-function[0]": 4073,
+          "wasm user_mode_loop": 3665,
+          "wasm .La64.simd_arith.exec": 613,
+          "wasm .La64.opexec.jitFp": 432,
+          "wasm .La64.fparith.convert__anon_22340": 380,
+          "wasm .La64.fparith.roundArm__anon_21435": 319,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 291,
+          "(idle)": 289,
+          "(program)": 261,
+          "wasm .La64.simd_fp.twoRegMisc": 239,
+          "wasm .La64.decode.exec": 208
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 18832,
+        "top": {
+          "wasm kw_park_restart_idle": 7094,
+          "wasm wasm-function[0]": 4493,
+          "wasm user_mode_loop": 3133,
+          "(program)": 437,
+          "wasm .La64.simd_arith.exec": 424,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 312,
+          "wasm .La64.fp16.evaluate": 273,
+          "(idle)": 264,
+          "wasm .La64.opexec.jitFp": 252,
+          "wasm .La64.decode.exec": 160,
+          "wasm .La64.fparith.mulAdd__anon_22672": 149,
+          "wasm .La64.fparith.convert__anon_22340": 146
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 18713,
+        "top": {
+          "wasm user_mode_loop": 7148,
+          "wasm kw_park_restart_idle": 4014,
+          "wasm wasm-function[0]": 3739,
+          "wasm .La64.simd_arith.exec": 360,
+          "(idle)": 293,
+          "(program)": 291,
+          "wasm .La64.decode.exec": 252,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 222,
+          "wasm .La64.opexec.jitFp": 205,
+          "wasm .La64.fp16.evaluate": 195,
+          "wasm .Lemu.kwemu.Cpu.markChunks": 160,
+          "wasm .La64.fparith.convert__anon_22340": 128
+        }
+      },
+      {
+        "thread": "CrRendererMain",
+        "samples": 18325,
+        "top": {
+          "(idle)": 17755,
+          "(program)": 379,
+          "getImageData": 163,
+          "eachRun": 13,
+          "putImageData": 4,
+          "matchInk": 3,
+          "listener": 1,
+          "getBoundingClientRect": 1,
+          "decodeVsockHeader": 1,
+          "#stallDone": 1,
+          "different": 1,
+          "take": 1
+        }
+      },
+      {
+        "thread": "DedicatedWorker thread",
+        "samples": 20549,
+        "top": {
+          "(idle)": 8478,
+          "wasm wasm-function[0]": 4488,
+          "wasm user_mode_loop": 3818,
+          "(program)": 501,
+          "wasm .La64.simd_arith.exec": 347,
+          "wasm .Lcpu.fpu.Fmt(u16).fma": 230,
+          "wasm .La64.fp16.evaluate": 202,
+          "wasm .La64.decode.exec": 200,
+          "wasm .La64.opexec.jitFp": 193,
+          "wasm .La64.fparith.convert__anon_22340": 144,
+          "wasm .La64.fparith.mulAdd__anon_22672": 127,
+          "wasm kw_user_addr": 114
+        }
+      }
+    ]
+  }
+]

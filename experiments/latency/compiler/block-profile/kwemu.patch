@@ -1,0 +1,32 @@
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -272,8 +272,7 @@
+ pub fn countGenWord(cpu: *Cpu, raw: u32, from_jit: bool) void {
+     if (!stats_on) return;
+     addGenWord(gen_words_n, &cpu.priv.stats.jit.gen_words, raw, from_jit);
+-    if (!cpu.priv.wide_active) return;
+-    addGenWord(wide_gen_words_n, &cpu.priv.wide_gen_words, raw, from_jit);
++
+ }
+ 
+ inline fn addGenWord(comptime slots: usize, t: *[3 * slots]u64, raw: u32, from_jit: bool) void {
+@@ -1271,3 +1270,7 @@
+     defer std.testing.allocator.destroy(cpu);
+     try std.testing.expectEqual(@intFromPtr(cpu), kw_debug_cpu_of_jit_buf(@intFromPtr(&cpu.priv.jit.buf)));
+ }
++
++test {
++    _ = @import("frequent.zig");
++}
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -398,6 +398,9 @@
+         // Self-loop passes that fit `cap` run inside runOps.
+         const r = opexec.runOps(o, x, cpu, blk.end_pc, blk.pc, blk.ninsn, cap);
+         const passes = cap - r.left;
++        if (kwemu.stats_on and cpu.priv.wide_active and (!jc.enabled or jc.slotOf(blk) == 0)) {
++            @import("../emu/frequent.zig").add(&cpu.priv.wide_gen_words, blk.pc, 1 + passes / blk.ninsn);
++        }
+         left -= passes;
+         if (jc.enabled and passes != 0) jc.loopDone(blk, passes);
+         if (kwemu.stats_on and jc.enabled) countdownHist(cpu, blk, passes);

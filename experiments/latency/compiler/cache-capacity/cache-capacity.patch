@@ -1,0 +1,112 @@
+--- a/include/kw_emu.h
++++ b/include/kw_emu.h
+@@ -140,7 +140,7 @@
+  * Bytes the kernel must reserve for a struct kw_cpu (8-byte aligned): TLBs,
+  * the decoded-block cache and its op arena, JIT bookkeeping.
+  */
+-#define KW_CPU_SIZE (9 * 1024 * 1024)
++#define KW_CPU_SIZE (36 * 1024 * 1024)
+ 
+ /*
+  * Only the leading fields are public. The rest of the KW_CPU_SIZE bytes
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -23,7 +23,7 @@
+ const c = @import("kw_h"); // include/kw_emu.h via translate-c
+ 
+ pub const abi_version: u32 = 6;
+-pub const cpu_size: usize = 9 << 20;
++pub const cpu_size: usize = 36 << 20;
+ 
+ pub const Event = extern struct {
+     kind: u32 = 0,
+@@ -137,7 +137,7 @@
+ 
+ /// Block table: 2-way set associative (a pair of hot blocks whose pcs
+ /// collide must not evict each other forever).
+-const nsets = 16384;
++const nsets = 65536;
+ const nblocks = 2 * nsets;
+ /// Op arena (16 bytes per op, 6.45 MiB). With 128K ops, node's startup
+ /// filled it every ~2M instructions (about 270 resets per `npx --version`,
+@@ -147,7 +147,7 @@
+ /// compiled (`tenure`). A full nursery is reset without touching compiled
+ /// code (`resetNursery`); the tenured part is a ring whose oldest blocks
+ /// make room (their code is dropped).
+-const nops = 448 * 1024 - dtlb_extra_ops;
++const nops = 1536 * 1024 - dtlb_extra_ops;
+ /// Ops given up for the data TLBs beyond 1024 entries each, the fill log and
+ /// the write-TLB reverse map (544.5 KiB), in steps of 1024 ops: 35K, so that
+ /// KW_CPU_SIZE stays. The nursery shrinks by as much.
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -246,7 +246,7 @@
+     /// Per pool entry: block index + 1 of each region member (0: none).
+     /// A member that was re-decoded since is dead: its `st` no longer
+     /// names this entry, and the region's code never enters it again.
+-    members: [npool][max_members]u16,
++    members: [npool][max_members]u32,
+     /// Per pool entry: the low 16 bits of each member's `op` when it was
+     /// compiled (its code is that decode; see `noteHot`).
+     member_op: [npool][max_members]u16,
+@@ -365,7 +365,7 @@
+     const st = &cpu.priv.jit;
+     // Volatile stores: no memset import in the wasm object.
+     const owner: *volatile [npool]u32 = &st.owner;
+-    const members: *volatile [npool][max_members]u16 = &st.members;
++    const members: *volatile [npool][max_members]u32 = &st.members;
+     for (0..npool) |i| {
+         owner[i] = 0;
+         for (0..max_members) |j| members[i][j] = 0;
+@@ -503,7 +503,7 @@
+ 
+ noinline fn dropMember(cpu: *Cpu, b: *Block, why: Why) void {
+     const i = b.jx.st & slot_mask;
+-    const me: u16 = @intCast(blockIndex(cpu, b) + 1);
++    const me = blockIndex(cpu, b) + 1;
+     b.jx.st = never;
+     for (cpu.priv.jit.members[i]) |m| {
+         if (m != 0 and m != me and slotOf(&cpu.priv.blocks[m - 1]) == i + 1) return;
+--- a/src/a64/jit/tests.zig
++++ b/src/a64/jit/tests.zig
+@@ -912,3 +912,25 @@
+         }
+     }
+ }
++
++test "a64 jit: release a compiled region member above index 65535" {
++    if (!jc.enabled) return error.SkipZigTest;
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    const pc: u64 = 0x10000;
++    m.code(pc, &.{ movz_x0_1, movz_x1_5, svc });
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(100));
++    const set = kwemu.blockSet(pc);
++    try t.expect(set >= 65536);
++    const block = for (m.cpu.priv.blocks[set..][0..2]) |*candidate| {
++        if (candidate.pc == pc) break candidate;
++    } else return error.TestUnexpectedResult;
++    const slot = jc.slotOf(block);
++    try t.expect(slot != 0);
++    const member = m.cpu.priv.jit.members[slot - 1][jc.memberOf(block)];
++    try t.expect(member > 65536);
++    try t.expectEqual(block, &m.cpu.priv.blocks[member - 1]);
++    jc.drop(m.cpu, block);
++    try t.expectEqual(@as(u32, 0), jc.slotOf(block));
++    try t.expectEqual(@as(u32, 0), m.cpu.priv.jit.owner[slot - 1]);
++}
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -903,9 +903,10 @@
+ test "a64 tier: arena resets keep running the right code" {
+     var m = try Machine.initSize(t.allocator, 64 << 20);
+     defer m.deinit();
+-    // 12000 pages, each a block of 40 adds and a branch to the next page:
+-    // more ops than the arena holds.
++    // Force the 12000-page program through a nursery reset at any compiled capacity.
+     const n = 12000;
++    m.cpu.priv.nursery = @min(m.cpu.priv.nursery, 32 * n);
++    m.cpu.resetCache();
+     var words: [41]u32 = undefined;
+     for (0..40) |i| words[i] = A.addi(0, 0, 1);
+     words[40] = A.b(@intCast((4096 - 160) / 4));

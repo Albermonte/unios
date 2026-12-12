@@ -1,0 +1,19 @@
+--- a/arch/wasm/kernel/prof.c
++++ b/arch/wasm/kernel/prof.c
+@@ -345,7 +345,7 @@
+ 	sample = kvzalloc(struct_size(sample, counters, words), GFP_KERNEL);
+ 	if (!sample)
+ 		return -ENOMEM;
+-	seq_printf(seq, "kwemu-stats-v1 %u\n", words);
++	seq_printf(seq, "kwemu-blocks-v1 %u\n", words);
+ 	cpus_read_lock();
+ 	for_each_online_cpu(cpu) {
+ 		/* Read only on the owning vCPU, between guest instruction blocks. */
+@@ -387,6 +387,6 @@
+ {
+ 	if (!proc_create("kwemu_counter_thread", 0200, NULL, &kw_counter_ops))
+ 		return -ENOMEM;
+-	return proc_create_single("kwemu_counters", 0400, NULL, kw_cache_show) ? 0 : -ENOMEM;
++	return proc_create_single("kwemu_block_profile", 0400, NULL, kw_cache_show) ? 0 : -ENOMEM;
+ }
+ late_initcall(kw_cache_proc_init);

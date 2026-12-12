@@ -1,0 +1,39 @@
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -272,6 +272,7 @@
+ pub fn countGenWord(cpu: *Cpu, raw: u32, from_jit: bool) void {
+     if (!stats_on) return;
+     addGenWord(gen_words_n, &cpu.priv.stats.jit.gen_words, raw, from_jit);
++    if (!cpu.priv.wide_active) return;
+     addGenWord(wide_gen_words_n, &cpu.priv.wide_gen_words, raw, from_jit);
+ }
+ 
+@@ -364,6 +365,7 @@
+     ten_mask: u64,
+     /// Counters, maintained only with -Dkwemu-stats (see `Stats`).
+     stats: Stats,
++    wide_active: bool,
+     wide_gen_words: [if (stats_on) 3 * wide_gen_words_n else 0]u64,
+     tlb_r: [dtlb_n]Tlb,
+     tlb_w: [dtlb_n]Tlb,
+--- a/src/a64/run.zig
++++ b/src/a64/run.zig
+@@ -144,6 +144,7 @@
+     if (kwemu.stats_on) {
+         @export(&kw_debug_stats, .{ .name = "kw_debug_stats" });
+         @export(&kw_debug_stats_words, .{ .name = "kw_debug_stats_words" });
++        @export(&kw_wide_set_active, .{ .name = "kw_wide_set_active" });
+         @export(&kw_wide_stats_words, .{ .name = "kw_wide_stats_words" });
+         @export(&kw_wide_stats, .{ .name = "kw_wide_stats" });
+     }
+@@ -163,6 +164,10 @@
+ }
+ fn kw_debug_stats_words() callconv(.c) u32 {
+     return @sizeOf(kwemu.Stats) / @sizeOf(u64);
++}
++
++fn kw_wide_set_active(cpu: *Cpu, active: c_int) callconv(.c) void {
++    cpu.priv.wide_active = active != 0;
+ }
+ 
+ fn kw_wide_stats_words() callconv(.c) u32 {

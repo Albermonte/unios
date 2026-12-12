@@ -1,0 +1,90 @@
+--- a/src/a64/ops.zig
++++ b/src/a64/ops.zig
+@@ -206,7 +206,7 @@
+     /// fall-through at the end of a block that does not end in a branch
+     goto,
+     /// anything else: the reference interpreter on the raw word (d..g as a
+-    /// u32), pc = imm
++    /// u32), pc = imm. For ORR V.16B, a/b/c hold Vd/Vn/Vm low-half slots.
+     generic,
+ };
+ 
+@@ -376,8 +376,17 @@
+         0b1010, 0b1011 => branch(inst, pc),
+         0b0100, 0b0110, 0b1100, 0b1110 => ldst(inst, pc),
+         0b0101, 0b1101 => dpReg(inst, pc),
+-        else => generic(inst, pc, false), // FP and AdvSIMD data processing
++        else => fpSimd(inst, pc),
+     };
++}
++
++fn fpSimd(inst: u32, pc: u64) Decoded {
++    var op = generic(inst, pc, false);
++    if (inst & 0xffe0_fc00 == 0x4ea0_1c00) { // ORR Vd.16B, Vn.16B, Vm.16B (also MOV)
++        op.lo |= @as(u64, vs(c.rd(inst))) << 8 |
++            @as(u64, vs(c.rn(inst))) << 16 | @as(u64, vs(c.rm(inst))) << 24;
++    }
++    return op;
+ }
+ 
+ fn dpImm(inst: u32, pc: u64) Decoded {
+--- a/src/a64/opexec.zig
++++ b/src/a64/opexec.zig
+@@ -677,7 +677,18 @@
+             x[ops.zr] = imm;
+             return .done;
+         },
+-        .generic => return execGeneric(cpu, x, @truncate(w >> 32), imm),
++        .generic => {
++            if (fld(w, 1) != 0) {
++                // Both halves of a 16B ORR only read their corresponding source halves.
++                const d: [*]u64 = @ptrCast(slot(x, w, 1));
++                const n: [*]const u64 = @ptrCast(slot(x, w, 2));
++                const m: [*]const u64 = @ptrCast(slot(x, w, 3));
++                d[0] = n[0] | m[0];
++                d[1] = n[1] | m[1];
++                return .cont;
++            }
++            return execGeneric(cpu, x, @truncate(w >> 32), imm);
++        },
+     }
+ }
+ 
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -1328,3 +1328,35 @@
+     try t.expectEqual(c.N | c.C, m.regs.nzcv);
+     try t.expectEqual(c.FPSR_QC | c.FPSR_IOC, m.regs.fpsr);
+ }
++
++test "a64 tier: ORR 16B aliases and upper halves match the reference" {
++    var ms = [_]Machine{ try Machine.init(t.allocator), try Machine.init(t.allocator) };
++    defer for (&ms) |*m| m.deinit();
++    const words = [_]u32{
++        0x4ea2_1c23, // orr v3.16b, v1.16b, v2.16b
++        0x4ea2_1c21, // destination aliases first source
++        0x4ea1_1fe1, // destination aliases second source
++        0x4ebf_1fff, // all operands v31
++        0x0ea2_1c20, // 8B clears the upper half
++        A.svc,
++    };
++    for (&ms) |*m| {
++        m.code(0x10000, &words);
++        m.regs.v[0] = ~@as(u128, 0);
++        m.regs.v[1] = 0xff00_ff00_ff00_ff00_0102_0304_0506_0708;
++        m.regs.v[2] = 0x33cc_33cc_33cc_33cc_8070_6050_4030_2010;
++        m.regs.v[31] = 0x0044_0022_0044_0022_9876_5432_1234_5678;
++        m.regs.fpsr = 0x10;
++        m.regs.fpcr = 0x0200_0000;
++    }
++    for (words[0..4]) |word| {
++        const op = ops.decode(word, 0).op();
++        try t.expectEqual(word, op.aux());
++        try t.expect(op.a >= ops.v0_slot);
++    }
++    try t.expectEqual(@as(u8, 0), ops.decode(words[4], 0).op().a);
++    try expectEv(&ms[0], mach.EV_SYSCALL, ms[0].run(30));
++    try expectEv(&ms[1], mach.EV_SYSCALL, ms[1].runRef(30));
++    try t.expectEqual(ms[1].cpu.icount, ms[0].cpu.icount);
++    try t.expect(std.mem.eql(u8, std.mem.asBytes(&ms[0].regs), std.mem.asBytes(&ms[1].regs)));
++}

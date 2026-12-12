@@ -1,0 +1,99 @@
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -193,7 +193,8 @@
+     end_pc: u64,
+     op: u32,
+     /// Ops (incl. a trailing `goto` when the block does not end in a jump).
+-    n: u16,
++    n: u8,
++    contiguous: bool = false,
+     /// Guest instructions.
+     ninsn: u16,
+     /// 64-byte chunks of the page the block's instructions occupy.
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -53,6 +53,14 @@
+         const at = cpu.opIndex(b.op);
+         const o = arena[at..][0..b.ninsn];
+         const raw: [*]const u32 = @ptrCast(arena + at + b.n);
++        if (b.contiguous and builtin.cpu.arch.endian() == .little) {
++            var k: usize = 0;
++            while (k + 2 <= b.ninsn) : (k += 2) {
++                const expected: *align(4) const u64 = @ptrCast(raw + k);
++                if (Cpu.hostRead(u64, b.host + 4 * k) != expected.*) return false;
++            }
++            return k == b.ninsn or Cpu.hostRead(u32, b.host + 4 * k) == raw[k];
++        }
+         var pc = b.pc;
+         for (o, 0..) |op, k| {
+             if (Cpu.hostRead(u32, page + (pc & page_mask)) != raw[k]) return false;
+@@ -71,6 +79,7 @@
+         var n: usize = 0;
+         var cur = pc;
+         var end = false;
++        var contiguous = true;
+         var mask: u64 = 0;
+         while (n < max_block) {
+             const inst = Cpu.hostRead(u32, page + (cur & page_mask));
+@@ -97,6 +106,7 @@
+                             const link = (next -% vpage); // 4..4096: may be the next page
+                             d.lo = ops.opLo(.bl_f, 0, 0, 0, @truncate(link), @truncate(link >> 8), 0, 0);
+                         } else d.lo = @intFromEnum(ops.H.b_f);
++                        if (t != next) contiguous = false;
+                         cur = t;
+                         end = false;
+                     }
+@@ -126,6 +136,7 @@
+             .op = start,
+             .n = @intCast(n),
+             .ninsn = @intCast(ninsn),
++            .contiguous = contiguous,
+             .mask = mask,
+         };
+     }
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -1328,3 +1328,43 @@
+     try t.expectEqual(c.N | c.C, m.regs.nzcv);
+     try t.expectEqual(c.FPSR_QC | c.FPSR_IOC, m.regs.fpsr);
+ }
++
++test "a64 tier: contiguous revalidation checks every word up to the page end" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    const page = 0x30000;
++    m.map(page, m.frame(), R | X);
++    for (1..tier.max_block + 1) |length| {
++        const pc = page + 4096 - 4 * length;
++        const words: []align(1) u32 = std.mem.bytesAsSlice(u32, m.at(pc));
++        @memset(words, A.nop);
++        words[length - 1] = A.svc;
++        m.cpu.flushRange(page, page + 4096);
++        const block = try m.cpu.lookupIn(tier.Blocks, pc);
++        try t.expect(block.contiguous);
++        try t.expectEqual(length, block.ninsn);
++        try t.expect(tier.Blocks.validate(m.cpu, block));
++        for (words) |*word| {
++            const old = word.*;
++            word.* = A.ret;
++            try t.expect(!tier.Blocks.validate(m.cpu, block));
++            word.* = old;
++        }
++    }
++}
++
++test "a64 tier: revalidation follows a nonsequential branch and skips its gap" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    m.code(0x10000, &.{ A.b(2), A.nop, A.addi(0, 0, 1), A.svc });
++    const block = try m.cpu.lookupIn(tier.Blocks, 0x10000);
++    try t.expect(!block.contiguous);
++    const words = std.mem.bytesAsSlice(u32, m.at(0x10000));
++    words[1] = A.svc;
++    try t.expect(tier.Blocks.validate(m.cpu, block));
++    words[2] = A.addi(0, 0, 2);
++    try t.expect(!tier.Blocks.validate(m.cpu, block));
++    m.cpu.flushRange(0x10000, 0x11000);
++    try expectEv(&m, mach.EV_SYSCALL, m.run(20));
++    try t.expectEqual(@as(u64, 2), m.regs.x[0]);
++}

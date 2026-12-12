@@ -1,0 +1,1 @@
+{"label":"jit-narrow-a","scope":"Preferences main thread between capture requests","samples":282,"tierCounts":{"2":1,"3":226,"4":55},"withBlock":282,"droppedOnAllCpus":0,"jit":{"compiled":956,"failed":0,"compileMs":298.510000012815,"refused":0,"maxCompileMsSinceBoot":7.3599999994039536}}

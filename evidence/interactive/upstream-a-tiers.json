@@ -1,0 +1,1 @@
+{"label":"upstream-a","scope":"Preferences main thread between capture requests","samples":270,"tierCounts":{"3":206,"4":64},"withBlock":270,"droppedOnAllCpus":0,"jit":{"compiled":1748,"failed":0,"compileMs":466.28000017255545,"refused":0,"maxCompileMsSinceBoot":7.53999999910593}}

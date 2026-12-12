@@ -1,0 +1,62 @@
+--- a/arch/wasm/kernel/prof.c
++++ b/arch/wasm/kernel/prof.c
+@@ -41,6 +41,7 @@
+ #include <linux/init.h>
+ #include <linux/mm.h>
+ #include <linux/mmap_lock.h>
++#include <linux/kstrtox.h>
+ #include <linux/percpu.h>
+ #include <linux/proc_fs.h>
+ #include <linux/seq_file.h>
+@@ -361,8 +362,31 @@
+ 	return err;
+ }
+ 
++unsigned int kw_counter_tid;
++
++static ssize_t kw_counter_select(struct file *file, const char __user *buf, size_t count, loff_t *offset)
++{
++	unsigned int tid, old;
++	int err = kstrtouint_from_user(buf, count, 10, &tid);
++
++	if (err)
++		return err;
++	if (!tid || tid > PID_MAX_LIMIT)
++		return -EINVAL;
++	old = cmpxchg(&kw_counter_tid, 0, tid);
++	if (old && old != tid)
++		return -EBUSY;
++	return count;
++}
++
++static const struct proc_ops kw_counter_ops = {
++	.proc_write = kw_counter_select,
++};
++
+ static int __init kw_cache_proc_init(void)
+ {
++	if (!proc_create("kwemu_counter_thread", 0200, NULL, &kw_counter_ops))
++		return -ENOMEM;
+ 	return proc_create_single("kwemu_counters", 0400, NULL, kw_cache_show) ? 0 : -ENOMEM;
+ }
+ late_initcall(kw_cache_proc_init);
+--- a/arch/wasm/kernel/traps.c
++++ b/arch/wasm/kernel/traps.c
+@@ -19,6 +19,9 @@
+ #include <asm/kw_emu.h>
+ #include <asm/kwcpu.h>
+ #include <asm/kwprof.h>
++
++extern unsigned int kw_counter_tid;
++extern void kw_wide_set_active(struct kw_cpu *cpu, int active);
+ #include <asm/park.h>
+ #include <asm/syscall.h>
+ #include <asm/tlbflush.h>
+@@ -185,6 +188,7 @@
+ #else
+ 		local_irq_enable();
+ #endif
++		kw_wide_set_active(cpu, READ_ONCE(kw_counter_tid) == task_pid_nr(current));
+ 		ev = kw_run(cpu, &regs->user);
+ 		local_irq_disable();
+ 

@@ -1,0 +1,1 @@
+{"label":"validate-a","scope":"Preferences main thread between capture requests","samples":193,"tierCounts":{"3":150,"4":43},"withBlock":193,"droppedOnAllCpus":0,"jit":{"compiled":570,"failed":0,"compileMs":179.65999990701675,"refused":0,"maxCompileMsSinceBoot":7.060000002384186}}

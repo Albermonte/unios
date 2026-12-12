@@ -1,0 +1,25 @@
+--- a/src/a64/run.zig
++++ b/src/a64/run.zig
+@@ -141,7 +141,10 @@
+     // (js/core/jit.ts) needs to read them.
+     @export(&kw_debug_run_ref, .{ .name = "kw_debug_run_ref" });
+     @export(&kw_debug_last_stop, .{ .name = "kw_debug_last_stop" });
+-    if (kwemu.stats_on) @export(&kw_debug_stats, .{ .name = "kw_debug_stats" });
++    if (kwemu.stats_on) {
++        @export(&kw_debug_stats, .{ .name = "kw_debug_stats" });
++        @export(&kw_debug_stats_words, .{ .name = "kw_debug_stats_words" });
++    }
+     if (kwemu.stats_on and @import("../emu/jitcore.zig").enabled)
+         @export(&kwemu.kw_debug_cpu_of_jit_buf, .{ .name = "kw_debug_cpu_of_jit_buf" });
+ }
+@@ -156,6 +159,10 @@
+     block.* = cpu.priv.a64.stop_block;
+     return cpu.priv.a64.stop_tier;
+ }
++fn kw_debug_stats_words() callconv(.c) u32 {
++    return @sizeOf(kwemu.Stats) / @sizeOf(u64);
++}
++
+ /// Word by word through volatile pointers (a struct copy would call memmove).
+ fn kw_debug_stats(cpu: *Cpu, out: *kwemu.Stats) callconv(.c) void {
+     const n = @sizeOf(kwemu.Stats) / 8;

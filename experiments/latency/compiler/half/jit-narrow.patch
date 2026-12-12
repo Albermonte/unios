@@ -1,0 +1,131 @@
+--- a/src/a64/jit/vec.zig
++++ b/src/a64/jit/vec.zig
+@@ -752,12 +752,11 @@
+ }
+ 
+ /// simd_fp.twoRegMisc's FCVTN, FCVTN2 (D to S) and FCVTL, FCVTL2 (S to D,
+-/// size 3; H to S, size 2); FCVTN to half, FCVTXN and BFCVTN stay calls (or
++/// size 3; H to S, size 2), and FCVTN to half. FCVTXN and BFCVTN stay calls (or
+ /// ILLEGAL).
+ fn fpCvtNarrowLong(raw: u32) ?V {
+     if (bit(raw, 29) or bit(raw, 23)) return null;
+     const long = bits(raw, 16, 12) == 0b10111;
+-    if (!long and !bit(raw, 22)) return null;
+     var v = regs3(raw, if (long) .fp_cvtl else .fp_cvtn);
+     v.imm = raw;
+     v.size = if (bit(raw, 22)) 3 else 2;
+@@ -3958,10 +3957,74 @@
+     e.close();
+ }
+ 
++/// Convert four signed zeros or normal-range singles with ties-to-even. Any
++/// exceptional lane takes the shared ARM path before changing the destination.
++fn emitFpCvtnHalf(e: *Emit, v: V, at: At) void {
++    const src = lq;
++    const mag = lq + 1;
++    const zero = lq + 2;
++    get(e, v.n);
++    e.tee(src);
++    k32x4(e, 0x7fff_ffff);
++    e.vop(v128_and);
++    e.tee(mag);
++    k32x4(e, 0x3880_0000);
++    e.vop(cm.S.i32x4_sub);
++    k32x4(e, 0x477f_f000 - 0x3880_0000);
++    e.vop(cm.S.i32x4_lt_u);
++    e.get(mag);
++    k32x4(e, 0);
++    e.vop(cm.S.i32x4_eq);
++    e.tee(zero);
++    e.vop(v128_or);
++    e.vop(cm.S.i32x4_all_true);
++    fpcrFast(e);
++    e.op(W.i32_and);
++    e.open(W.@"if", W.void_t);
++    if (v.q) get(e, v.d);
++    e.get(mag);
++    k32x4(e, 0xfff);
++    e.vop(cm.S.i32x4_add);
++    e.get(mag);
++    e.k32(13);
++    e.vop(cm.S.i32x4_shr_u);
++    k32x4(e, 1);
++    e.vop(v128_and);
++    e.vop(cm.S.i32x4_add);
++    e.k32(13);
++    e.vop(cm.S.i32x4_shr_u);
++    k32x4(e, 112 << 10);
++    e.vop(cm.S.i32x4_sub);
++    e.get(zero);
++    e.vop(v128_andnot);
++    e.get(src);
++    e.k32(16);
++    e.vop(cm.S.i32x4_shr_u);
++    k32x4(e, 0x8000);
++    e.vop(v128_and);
++    e.vop(v128_or);
++    if (v.q) {
++        shuffle(e, .{ 0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 20, 21, 24, 25, 28, 29 });
++    } else {
++        k128(e, 0, 0);
++        shuffle(e, .{ 0, 1, 4, 5, 8, 9, 12, 13, 16, 16, 16, 16, 16, 16, 16, 16 });
++    }
++    cm.setV(e, v.d);
++    e.get(mag);
++    k32x4(e, 0x1fff);
++    e.vop(v128_and);
++    e.vop(v128_any_true);
++    orIxcV(e);
++    e.op(W.@"else");
++    vecFpSlow(e, v, at);
++    e.close();
++}
++
+ /// FCVTN, FCVTN2 (D to S): FPCR.RMode nearest, each result lane a normal
+ /// single with biased exponent 2..253 (not tiny, no overflow) or a zero
+ /// from a zero input; IXC where it does not convert back exactly.
+ fn emitFpCvtn(e: *Emit, v: V, at: At) void {
++    if (v.size == 2) return emitFpCvtnHalf(e, v, at);
+     const a_loc = lq;
+     const r_loc = lq + 1;
+     get(e, v.n);
+--- a/src/a64/jit/tests.zig
++++ b/src/a64/jit/tests.zig
+@@ -952,3 +952,37 @@
+         }
+     }
+ }
++
++test "a64 jit: FCVTN and FCVTN2 four half results and sticky flags" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    m.code(0x10000, &.{
++        0x0e21_6823, // FCVTN V3.4H,V1.4S
++        0x4e21_6824, // FCVTN2 V4.8H,V1.4S
++        0x4e21_6821, // FCVTN2 V1.8H,V1.4S
++        svc,
++    });
++    const initial = m.regs;
++    for ([_][4]u32{
++        .{ 0, 0x8000_0000, 0x3880_0000, 0xc77f_efff },
++        .{ 0x3f80_0fff, 0x3f80_1000, 0x3f80_3000, 0x3f80_3001 },
++        .{ 0xbf80_1001, 0x3880_1fff, 0x477f_f000, 0x3880_0001 },
++        .{ 0x387f_ffff, 0x8000_0010, 0x7f80_0001, 0x7fc0_0000 },
++    }) |lanes| {
++        for ([_]u32{ 0, c.FPCR_AHP | c.FPCR_DN | c.FPCR_FZ, 1 << c.FPCR_RMODE_SHIFT, 2 << c.FPCR_RMODE_SHIFT, 3 << c.FPCR_RMODE_SHIFT }) |fpcr| {
++            m.regs = initial;
++            m.regs.v[1] = @bitCast(lanes);
++            m.regs.v[3] = ~@as(u128, 0);
++            m.regs.v[4] = 0x0123_4567_89ab_cdef;
++            m.regs.fpcr = fpcr;
++            m.regs.fpsr = c.FPSR_DZC;
++            const saved = m.regs;
++            try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.runRef(100));
++            const expected = m.regs;
++            m.regs = saved;
++            try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(100));
++            try t.expectEqual(expected.v, m.regs.v);
++            try t.expectEqual(expected.fpsr, m.regs.fpsr);
++        }
++    }
++}

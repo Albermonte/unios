@@ -1,0 +1,29 @@
+--- a/arch/wasm/kernel/prof.c
++++ b/arch/wasm/kernel/prof.c
+@@ -316,8 +316,8 @@
+ 	kw_prof_record(KW_PROF_USER, p->tick_pc, p->tick_block, p->tick_tier, true);
+ }
+ 
+-extern u32 kw_debug_stats_words(void);
+-extern void kw_debug_stats(struct kw_cpu *cpu, u64 *words);
++extern u32 kw_wide_stats_words(void);
++extern void kw_wide_stats(struct kw_cpu *cpu, u64 *words);
+ 
+ struct kw_cache_sample {
+ 	u64 retired;
+@@ -329,13 +329,13 @@
+ 	struct kw_cache_sample *sample = arg;
+ 
+ 	sample->retired = wasm_kw_cpu->icount;
+-	kw_debug_stats(wasm_kw_cpu, sample->counters);
++	kw_wide_stats(wasm_kw_cpu, sample->counters);
+ }
+ 
+ static int kw_cache_show(struct seq_file *seq, void *data)
+ {
+ 	struct kw_cache_sample *sample;
+-	u32 words = kw_debug_stats_words();
++	u32 words = kw_wide_stats_words();
+ 	unsigned int cpu, i;
+ 	int err = 0;
+ 

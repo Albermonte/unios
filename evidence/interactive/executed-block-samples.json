@@ -1,0 +1,71 @@
+{
+ "settings": {
+  "pages": 64,
+  "minCount": 2,
+  "minRuns": 2,
+  "pageCountdown": 1073741823,
+  "pcCountdown": 2048
+ },
+ "runs": 9,
+ "sessions": 9,
+ "samplesOutsideExecutableCache": 13,
+ "profile": {
+  "pages": 64,
+  "blockStarts": 60,
+  "words": 65536,
+  "inSample": {
+   "runs": 9,
+   "samples": 1342,
+   "inProfiledPages": 479,
+   "atProfiledBlockStarts": 146
+  }
+ },
+ "splits": [
+  {
+   "trainSessions": [
+    "cache-counters-a",
+    "opcode-stats-a",
+    "predecoded-a",
+    "smc-control-b",
+    "validate-a"
+   ],
+   "pages": 64,
+   "blockStarts": 25,
+   "training": {
+    "runs": 5,
+    "samples": 795,
+    "inProfiledPages": 302,
+    "atProfiledBlockStarts": 57
+   },
+   "heldOut": {
+    "runs": 4,
+    "samples": 547,
+    "inProfiledPages": 149,
+    "atProfiledBlockStarts": 11
+   }
+  },
+  {
+   "trainSessions": [
+    "capacity-a",
+    "page-epoch-a",
+    "smc-b",
+    "thread-ops-a"
+   ],
+   "pages": 64,
+   "blockStarts": 10,
+   "training": {
+    "runs": 4,
+    "samples": 547,
+    "inProfiledPages": 217,
+    "atProfiledBlockStarts": 23
+   },
+   "heldOut": {
+    "runs": 5,
+    "samples": 795,
+    "inProfiledPages": 201,
+    "atProfiledBlockStarts": 4
+   }
+  }
+ ],
+ "ms": 2214
+}

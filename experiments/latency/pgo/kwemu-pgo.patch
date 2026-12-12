@@ -1,0 +1,515 @@
+diff --color -ruN -x zig-out -x .zig-cache -x unkernel.wasm -x virgl.* control/build.zig pgo/build.zig
+--- a/build.zig
++++ b/build.zig
+@@ -24,6 +24,8 @@
+ const a64_ports = [_][2][]const u8{
+     .{ "kbench", "test/guest/kbench.c" },
+ };
++var pgo_mod: *std.Build.Module = undefined;
++
+ pub fn build(b: *std.Build) void {
+     const optimize = b.option(std.builtin.OptimizeMode, "optimize", "Optimization mode for the native library and harness (default: ReleaseFast)") orelse .ReleaseFast;
+     const native = b.standardTargetOptions(.{});
+@@ -58,6 +60,8 @@
+     // in `zig build test`, and the first seed.
+     const a64_fuzz = b.option(u32, "kwemu-a64-fuzz", "kwemu: programs in the A64 tier-vs-reference block fuzz of zig build test (default: 0 = 300)") orelse 0;
+     const a64_fuzz_seed = b.option(u64, "kwemu-a64-fuzz-seed", "kwemu: first seed of the A64 block fuzz (default: 1)") orelse 1;
++    const pgo_path = b.option([]const u8, "kwemu-pgo", "kwemu: profile of guest pages whose blocks are compiled early (a .zig file; default: none)");
++    pgo_mod = b.createModule(.{ .root_source_file = if (pgo_path) |p| .{ .cwd_relative = p } else b.path("src/emu/pgo_none.zig") });
+     const kw_opts_mod = kwOptions(b, stats, jit, jit_threshold, jit_grow, jit_chain_grow_shift, a64_ref, a64_fuzz, a64_fuzz_seed);
+     const kw_opts_jit_mod = if (jit) kw_opts_mod else kwOptions(b, stats, true, jit_threshold, jit_grow, jit_chain_grow_shift, a64_ref, a64_fuzz, a64_fuzz_seed);
+     const wasm64 = b.resolveTargetQuery(.{
+@@ -87,7 +91,7 @@
+             .root_source_file = b.path("src/emu/harness_native.zig"),
+             .target = native,
+             .optimize = optimize,
+-            .imports = &.{ .{ .name = "kw_h", .module = kw_h_native }, .{ .name = "kwemu_options", .module = kw_opts_mod } },
++            .imports = &.{ .{ .name = "kw_h", .module = kw_h_native }, .{ .name = "kwemu_options", .module = kw_opts_mod }, .{ .name = "kwemu_pgo", .module = pgo_mod } },
+         }),
+     });
+     harness_native.root_module.linkLibrary(lib_native);
+@@ -99,7 +103,7 @@
+             .target = wasm64,
+             .optimize = lib_optimize,
+             .strip = lib_optimize != .Debug,
+-            .imports = &.{ .{ .name = "kw_h", .module = kw_h_wasm }, .{ .name = "kwemu_options", .module = kw_opts_mod } },
++            .imports = &.{ .{ .name = "kw_h", .module = kw_h_wasm }, .{ .name = "kwemu_options", .module = kw_opts_mod }, .{ .name = "kwemu_pgo", .module = pgo_mod } },
+         }),
+     });
+     harness_wasm.entry = .disabled;
+@@ -121,7 +125,7 @@
+             .target = wasm64,
+             .optimize = lib_optimize,
+             .strip = lib_optimize != .Debug,
+-            .imports = &.{ .{ .name = "kw_h", .module = kw_h_wasm }, .{ .name = "kwemu_options", .module = kw_opts_jit_mod } },
++            .imports = &.{ .{ .name = "kw_h", .module = kw_h_wasm }, .{ .name = "kwemu_options", .module = kw_opts_jit_mod }, .{ .name = "kwemu_pgo", .module = pgo_mod } },
+         }),
+     });
+     harness_jit.entry = .disabled;
+@@ -153,7 +157,7 @@
+             .root_source_file = b.path("src/a64_classify.zig"),
+             .target = native,
+             .optimize = optimize,
+-            .imports = &.{ .{ .name = "kw_h", .module = kw_h_native }, .{ .name = "kwemu_options", .module = kw_opts_mod } },
++            .imports = &.{ .{ .name = "kw_h", .module = kw_h_native }, .{ .name = "kwemu_options", .module = kw_opts_mod }, .{ .name = "kwemu_pgo", .module = pgo_mod } },
+         }),
+     });
+     b.installArtifact(a64_classify);
+@@ -174,7 +178,7 @@
+             // ReleaseSafe: the tier's block fuzz runs millions of
+             // instructions on two machines; safety checks stay on.
+             .optimize = .ReleaseSafe,
+-            .imports = &.{ .{ .name = "kw_h", .module = kw_h_native }, .{ .name = "kwemu_options", .module = kw_opts_mod } },
++            .imports = &.{ .{ .name = "kw_h", .module = kw_h_native }, .{ .name = "kwemu_options", .module = kw_opts_mod }, .{ .name = "kwemu_pgo", .module = pgo_mod } },
+         }),
+     });
+     // The A64 unit tests that run code (the tier's and the JIT's) again as
+@@ -187,7 +191,7 @@
+             .target = wasm64,
+             .optimize = .ReleaseSafe,
+             .single_threaded = true,
+-            .imports = &.{ .{ .name = "kw_h", .module = kw_h_wasm }, .{ .name = "kwemu_options", .module = kw_opts_jit_mod } },
++            .imports = &.{ .{ .name = "kw_h", .module = kw_h_wasm }, .{ .name = "kwemu_options", .module = kw_opts_jit_mod }, .{ .name = "kwemu_pgo", .module = pgo_mod } },
+         }),
+         .test_runner = .{ .path = b.path("src/test_runner_wasm.zig"), .mode = .simple },
+         // Only these: the rest (softfloat, AdvSIMD primitives) is pulled in
+@@ -283,7 +287,7 @@
+         .single_threaded = true,
+         .stack_protector = false,
+         .strip = optimize != .Debug,
+-        .imports = &.{ .{ .name = "kw_h", .module = kw_h }, .{ .name = "kwemu_options", .module = opts } },
++        .imports = &.{ .{ .name = "kw_h", .module = kw_h }, .{ .name = "kwemu_options", .module = opts }, .{ .name = "kwemu_pgo", .module = pgo_mod } },
+     });
+ }
+ 
+diff --color -ruN -x zig-out -x .zig-cache -x unkernel.wasm -x virgl.* control/src/a64/jit/pgo_tests.zig pgo/src/a64/jit/pgo_tests.zig
+--- a/src/a64/jit/pgo_tests.zig
++++ b/src/a64/jit/pgo_tests.zig
+@@ -0,0 +1,280 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++const std = @import("std");
++const t = std.testing;
++const kwemu = @import("../../emu/kwemu.zig");
++const jc = @import("../../emu/jitcore.zig");
++const pgo = @import("../../emu/pgo.zig");
++const mach = @import("../machine.zig");
++const tier = @import("../tier.zig");
++const Machine = mach.Machine;
++const Block = kwemu.Block;
++
++const R = 2;
++const W = 4;
++const X = 8;
++const threshold: u32 = 1 << 20;
++const code_va: u64 = 0x10000;
++
++fn movz(rd: u32, imm: u16) u32 {
++    return 0xd280_0000 | @as(u32, imm) << 5 | rd;
++}
++const add_x0_1: u32 = 0x9100_0400;
++const str_w1_x2: u32 = 0xb900_0041;
++const br_x2: u32 = 0xd61f_0040;
++const svc = mach.svc0;
++
++fn b(from: u64, to: u64) u32 {
++    return 0x1400_0000 | (@as(u32, @truncate((to -% from) >> 2)) & 0x3ff_ffff);
++}
++
++const Program = struct {
++    page: [pgo.page_words]u32 = @splat(0),
++
++    fn put(p: *Program, va: u64, words: []const u32) void {
++        @memcpy(p.page[@intCast((va & 0xfff) >> 2)..][0..words.len], words);
++    }
++};
++
++/// A block at code_va that jumps within the page to a second part at +0x200,
++/// so a guard must follow the decoded path, not the address range.
++fn superblock() Program {
++    var p: Program = .{};
++    p.put(code_va, &.{ movz(0, 3), add_x0_1, b(code_va + 8, code_va + 0x200) });
++    p.put(code_va + 0x200, &.{ add_x0_1, add_x0_1, svc });
++    return p;
++}
++
++var pages_buf: [3]u64 = undefined;
++var words_buf: [3][pgo.page_words]u32 = undefined;
++var pcs_buf: [2]u64 = undefined;
++
++fn useTable(page: ?*const [pgo.page_words]u32, pcs: []const u64, page_countdown: u32, pc_countdown: u32) void {
++    var n: usize = 0;
++    if (page) |w| {
++        pages_buf = .{ code_va - 0x5000, code_va, code_va + 0x10000 };
++        words_buf[0] = @splat(0xffff_ffff);
++        words_buf[1] = w.*;
++        words_buf[2] = @splat(0xffff_ffff);
++        n = 3;
++    }
++    @memcpy(pcs_buf[0..pcs.len], pcs);
++    pgo.test_table = .{ .pages = pages_buf[0..n], .words = words_buf[0..n], .pcs = pcs_buf[0..pcs.len], .page_countdown = page_countdown, .pc_countdown = pc_countdown };
++}
++
++fn noTable() void {
++    useTable(null, &.{}, 1, 1);
++}
++
++fn load(m: *Machine, p: *const Program, prot: u64) void {
++    m.map(code_va, m.frame(), prot);
++    @memcpy(m.at(code_va)[0..4096], std.mem.asBytes(&p.page));
++    m.regs.pc = code_va;
++    m.cpu.priv.jit.threshold = threshold;
++}
++
++fn blockAt(m: *Machine, pc: u64) *Block {
++    const set = kwemu.blockSet(pc);
++    for (m.cpu.priv.blocks[set..][0..2]) |*x| {
++        if (x.pc == pc) return x;
++    }
++    @panic("no block");
++}
++
++fn reference(p: *const Program, prot: u64, pc: u64, x1: u64, x2: u64) !mach.Regs {
++    var r = try Machine.init(t.allocator);
++    defer r.deinit();
++    r.map(code_va, r.frame(), prot);
++    @memcpy(r.at(code_va)[0..4096], std.mem.asBytes(&p.page));
++    r.regs.pc = pc;
++    r.regs.x[1] = x1;
++    r.regs.x[2] = x2;
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), r.runRef(1 << 20));
++    return r.regs;
++}
++
++test "a64 jit pgo: a profiled block start is compiled at its first pass" {
++    if (!jc.enabled) return error.SkipZigTest;
++    defer noTable();
++    const p = superblock();
++    useTable(&p.page, &.{code_va}, 1000, 1);
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    load(&m, &p, R | X);
++    const before = m.cpu.priv.jit.compiles;
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++    try t.expect(blockAt(&m, code_va).jx.st >= jc.compiled);
++    try t.expect(m.cpu.priv.jit.compiles > before);
++    const want = try reference(&p, R | X, code_va, 0, 0);
++    try t.expectEqual(want.x[0], m.regs.x[0]);
++    try t.expectEqual(want.pc, m.regs.pc);
++    try t.expectEqual(@as(u64, 6), m.regs.x[0]);
++}
++
++test "a64 jit pgo: other blocks of a profiled page count down from the page countdown" {
++    if (!jc.enabled) return error.SkipZigTest;
++    defer noTable();
++    const p = superblock();
++    useTable(&p.page, &.{code_va + 4}, 1000, 1);
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    load(&m, &p, R | X);
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++    const blk = blockAt(&m, code_va);
++    try t.expectEqual(@as(u32, 1000 - blk.ninsn), blk.jx.st);
++}
++
++test "a64 jit pgo: without a matching profile the normal threshold applies" {
++    if (!jc.enabled) return error.SkipZigTest;
++    defer noTable();
++    const p = superblock();
++    const cases = [_]struct { at: u64, word: u32 }{
++        .{ .at = code_va + 4, .word = add_x0_1 ^ 1 }, // a word of the block
++        .{ .at = code_va + 0x204, .word = add_x0_1 ^ 1 }, // past the in-page branch
++        .{ .at = 0, .word = 0 }, // no profile page
++    };
++    for (cases) |c| {
++        var q = p;
++        if (c.at != 0) q.put(c.at, &.{c.word});
++        if (c.at != 0) useTable(&q.page, &.{code_va}, 1, 1) else noTable();
++        var m = try Machine.init(t.allocator);
++        defer m.deinit();
++        load(&m, &p, R | X);
++        const before = m.cpu.priv.jit.compiles;
++        try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++        const blk = blockAt(&m, code_va);
++        try t.expectEqual(threshold - blk.ninsn, blk.jx.st);
++        try t.expectEqual(before, m.cpu.priv.jit.compiles);
++        try t.expectEqual(@as(u64, 6), m.regs.x[0]);
++    }
++}
++
++test "a64 jit pgo: a word outside the decoded path does not stop promotion" {
++    if (!jc.enabled) return error.SkipZigTest;
++    defer noTable();
++    const p = superblock();
++    var q = p;
++    q.put(code_va + 0x100, &.{0x1234_5678});
++    useTable(&q.page, &.{code_va}, 1, 1);
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    load(&m, &p, R | X);
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++    try t.expect(blockAt(&m, code_va).jx.st >= jc.compiled);
++}
++
++test "a64 jit pgo: a lower countdown than the profile's is kept" {
++    if (!jc.enabled) return error.SkipZigTest;
++    defer noTable();
++    const p = superblock();
++    useTable(&p.page, &.{}, 1000, 1000);
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    load(&m, &p, R | X);
++    m.cpu.priv.jit.threshold = 500;
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++    const blk = blockAt(&m, code_va);
++    try t.expectEqual(@as(u32, 500 - blk.ninsn), blk.jx.st);
++}
++
++test "a64 jit pgo: no JIT, no promotion" {
++    if (!jc.enabled) return error.SkipZigTest;
++    defer noTable();
++    const p = superblock();
++    useTable(&p.page, &.{code_va}, 1, 1);
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    load(&m, &p, R | X);
++    m.cpu.priv.jit.threshold = jc.never;
++    const before = m.cpu.priv.jit.compiles;
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++    try t.expectEqual(jc.never, blockAt(&m, code_va).jx.st);
++    try t.expectEqual(before, m.cpu.priv.jit.compiles);
++    try t.expectEqual(@as(u64, 6), m.regs.x[0]);
++}
++
++test "a64 jit pgo: code rewritten after promotion (IC IVAU) runs new and counts normally" {
++    if (!jc.enabled) return error.SkipZigTest;
++    defer noTable();
++    const p = superblock();
++    useTable(&p.page, &.{code_va}, 1, 1);
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    load(&m, &p, R | X);
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++    try t.expect(blockAt(&m, code_va).jx.st >= jc.compiled);
++    var q = p;
++    q.put(code_va, &.{movz(0, 40)});
++    @memcpy(m.at(code_va)[0..4], std.mem.asBytes(&q.page[0]));
++    tier.icIvau(m.cpu, code_va);
++    m.regs.pc = code_va;
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++    const blk = blockAt(&m, code_va);
++    try t.expectEqual(threshold - blk.ninsn, blk.jx.st);
++    const want = try reference(&q, R | X, code_va, 0, 0);
++    try t.expectEqual(want.x[0], m.regs.x[0]);
++    try t.expectEqual(@as(u64, 43), m.regs.x[0]);
++}
++
++test "a64 jit pgo: a guest store into promoted code re-decodes it under the normal policy" {
++    if (!jc.enabled) return error.SkipZigTest;
++    defer noTable();
++    const target = code_va + 0x200;
++    var p: Program = .{};
++    p.put(code_va, &.{ str_w1_x2, br_x2 });
++    p.put(target, &.{ movz(0, 1), svc });
++    useTable(&p.page, &.{target}, 1000, 1);
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    load(&m, &p, R | W | X);
++    m.regs.pc = target;
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++    try t.expectEqual(@as(u64, 1), m.regs.x[0]);
++    try t.expect(blockAt(&m, target).jx.st >= jc.compiled);
++    m.regs.pc = code_va;
++    m.regs.x[1] = movz(0, 2);
++    m.regs.x[2] = target;
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(1 << 20));
++    try t.expectEqual(@as(u64, 2), m.regs.x[0]);
++    const blk = blockAt(&m, target);
++    try t.expect(blk.jx.st < jc.compiled);
++    try t.expectEqual(threshold - blk.ninsn, blk.jx.st);
++    const want = try reference(&p, R | W | X, code_va, movz(0, 2), target);
++    try t.expectEqual(want.x[0], m.regs.x[0]);
++    try t.expectEqual(want.pc, m.regs.pc);
++}
++
++test "a64 jit pgo: page lookup" {
++    const keys = [_]u64{ 0x1000, 0x5000, 0x9000 };
++    try t.expectEqual(@as(?usize, 1), pgo.find(&keys, 0x5000));
++    try t.expectEqual(@as(?usize, 2), pgo.find(&keys, 0x9000));
++    try t.expectEqual(@as(?usize, null), pgo.find(&keys, 0x4000));
++    try t.expectEqual(@as(?usize, null), pgo.find(&keys, 0xa000));
++    try t.expectEqual(@as(?usize, null), pgo.find(&.{}, 0x1000));
++}
++
++test "a64 jit pgo: the built-in profile promotes blocks of its own pages, and only unchanged ones" {
++    if (!jc.enabled or pgo.built_in.pcs.len == 0) return error.SkipZigTest;
++    defer noTable();
++    const t_ = pgo.built_in;
++    pgo.test_table = t_;
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    m.cpu.priv.jit.threshold = threshold;
++    const pc = t_.pcs[0];
++    const page = pc & ~@as(u64, 0xfff);
++    const i = pgo.find(t_.pages, page).?;
++    m.map(page, m.frame(), R | X);
++    @memcpy(m.at(page)[0..4096], std.mem.asBytes(&t_.words[i]));
++    const hot = try m.cpu.lookupIn(tier.Blocks, pc);
++    try t.expectEqual(t_.pc_countdown, hot.jx.st);
++    var other = page;
++    while (pgo.find(t_.pcs, other) != null) other += 4;
++    const warm = try m.cpu.lookupIn(tier.Blocks, other);
++    try t.expectEqual(@min(threshold, t_.page_countdown), warm.jx.st);
++    const page2 = t_.pages[(i + 1) % t_.pages.len];
++    m.map(page2, m.frame(), R | X);
++    @memcpy(m.at(page2)[0..4096], std.mem.asBytes(&t_.words[(i + 1) % t_.pages.len]));
++    m.at(page2)[0] ^= 1;
++    const changed = try m.cpu.lookupIn(tier.Blocks, page2);
++    try t.expectEqual(threshold, changed.jx.st);
++}
+diff --color -ruN -x zig-out -x .zig-cache -x unkernel.wasm -x virgl.* control/src/a64/tier.zig pgo/src/a64/tier.zig
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -61,6 +61,19 @@
+         return true;
+     }
+ 
++    /// Every decoded word of `b` equals `words` at its page offset.
++    pub fn sameWords(cpu: *Cpu, b: *const Block, words: *const [1024]u32) bool {
++        const arena = cpu.opArena(Op);
++        const at = cpu.opIndex(b.op);
++        const raw: [*]const u32 = @ptrCast(arena + at + b.n);
++        var pc = b.pc;
++        for (arena[at..][0..b.ninsn], 0..) |op, k| {
++            if (words[@intCast((pc & page_mask) >> 2)] != raw[k]) return false;
++            pc = ops.nextPc(op, pc);
++        }
++        return true;
++    }
++
+     pub fn decode(cpu: *Cpu, b: *Block, pc: u64, host: u64) void {
+         const start: u32 = @intCast(cpu.priv.ops_used);
+         const arena = cpu.opArena(Op);
+diff --color -ruN -x zig-out -x .zig-cache -x unkernel.wasm -x virgl.* control/src/emu/kwemu.zig pgo/src/emu/kwemu.zig
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -20,6 +20,7 @@
+ 
+ const std = @import("std");
+ const core = @import("../cpu/core.zig");
++const pgo = @import("pgo.zig");
+ const c = @import("kw_h"); // include/kw_emu.h via translate-c
+ 
+ pub const abi_version: u32 = 6;
+@@ -1172,6 +1173,7 @@
+         b.tgen = gen;
+         b.jx = if (jc.enabled) jc.newBlock(self) else .{};
+         if (jc.enabled and heat != jc.never) b.jx.st = heat;
++        if (pgo.enabled) pgo.promote(self, D, b);
+         self.markCode(host & ~page_mask, b.mask);
+         return b;
+     }
+diff --color -ruN -x zig-out -x .zig-cache -x unkernel.wasm -x virgl.* control/src/emu/pgo.zig pgo/src/emu/pgo.zig
+--- a/src/emu/pgo.zig
++++ b/src/emu/pgo.zig
+@@ -0,0 +1,72 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++//! Profile-guided early promotion (-Dkwemu-pgo). A block decoded from a
++//! profiled guest page, whose every decoded word equals the profiled word at
++//! its address, counts down from the profile's lower countdown instead of
++//! the compile threshold, then reaches the JIT through the normal `ready`
++//! and `compile`. Any other block keeps the normal policy. Without a profile,
++//! or without the JIT, this is compiled out.
++const std = @import("std");
++const builtin = @import("builtin");
++const jc = @import("jitcore.zig");
++const kwemu = @import("kwemu.zig");
++const profile = @import("kwemu_pgo");
++
++const Cpu = kwemu.Cpu;
++const Block = kwemu.Block;
++
++pub const page_words = 1024;
++const page_mask: u64 = page_words * 4 - 1;
++
++pub const Table = struct {
++    /// Page addresses, ascending.
++    pages: []const u64,
++    /// The profiled contents of `pages[i]`.
++    words: []const [page_words]u32,
++    /// Block starts, ascending, that count down from `pc_countdown`; other
++    /// matching blocks count down from `page_countdown`.
++    pcs: []const u64,
++    page_countdown: u32,
++    pc_countdown: u32,
++};
++
++pub const built_in: Table = .{
++    .pages = &profile.pages,
++    .words = &profile.words,
++    .pcs = &profile.pcs,
++    .page_countdown = profile.page_countdown,
++    .pc_countdown = profile.pc_countdown,
++};
++
++comptime {
++    if (built_in.page_countdown == 0 or built_in.pc_countdown == 0) @compileError("kwemu-pgo countdowns start at 1");
++    if (built_in.pages.len != built_in.words.len) @compileError("kwemu-pgo: one page of words per page");
++}
++
++pub const enabled = jc.enabled and (built_in.pages.len != 0 or builtin.is_test);
++
++pub var test_table: Table = built_in;
++
++inline fn table() *const Table {
++    return if (builtin.is_test) &test_table else &built_in;
++}
++
++pub fn find(keys: []const u64, key: u64) ?usize {
++    var lo: usize = 0;
++    var hi: usize = keys.len;
++    while (lo < hi) {
++        const mid = lo + (hi - lo) / 2;
++        if (keys[mid] < key) lo = mid + 1 else hi = mid;
++    }
++    return if (lo < keys.len and keys[lo] == key) lo else null;
++}
++
++/// lookupSlow, after `b` was decoded and its countdown set.
++pub fn promote(cpu: *Cpu, comptime D: type, b: *Block) void {
++    const s = b.jx.st;
++    if (s == jc.never or s >= jc.compiled) return;
++    const t = table();
++    const i = find(t.pages, b.pc & ~page_mask) orelse return;
++    if (!D.sameWords(cpu, b, &t.words[i])) return;
++    const countdown = if (find(t.pcs, b.pc) != null) t.pc_countdown else t.page_countdown;
++    if (countdown < s) b.jx.st = countdown;
++}
+diff --color -ruN -x zig-out -x .zig-cache -x unkernel.wasm -x virgl.* control/src/emu/pgo_none.zig pgo/src/emu/pgo_none.zig
+--- a/src/emu/pgo_none.zig
++++ b/src/emu/pgo_none.zig
+@@ -0,0 +1,6 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++pub const page_countdown: u32 = 1;
++pub const pc_countdown: u32 = 1;
++pub const pages = [_]u64{};
++pub const words = [_][1024]u32{};
++pub const pcs = [_]u64{};
+diff --color -ruN -x zig-out -x .zig-cache -x unkernel.wasm -x virgl.* control/src/tests_a64.zig pgo/src/tests_a64.zig
+--- a/src/tests_a64.zig
++++ b/src/tests_a64.zig
+@@ -11,4 +11,5 @@
+     _ = @import("a64/tier_tests.zig");
+     _ = @import("a64/jit/emit.zig");
+     _ = @import("a64/jit/tests.zig");
++    _ = @import("a64/jit/pgo_tests.zig");
+ }
+diff --color -ruN -x zig-out -x .zig-cache -x unkernel.wasm -x virgl.* control/src/tests_a64_wasm.zig pgo/src/tests_a64_wasm.zig
+--- a/src/tests_a64_wasm.zig
++++ b/src/tests_a64_wasm.zig
+@@ -16,5 +16,6 @@
+     _ = @import("a64/tests_excl.zig");
+     _ = @import("a64/jit/emit.zig");
+     _ = jit_tests;
++    _ = @import("a64/jit/pgo_tests.zig");
+     _ = @import("emu/kwemu.zig"); // kw_debug_cpu_of_jit_buf
+ }

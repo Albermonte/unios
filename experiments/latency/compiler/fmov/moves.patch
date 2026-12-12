@@ -1,0 +1,60 @@
+--- a/src/a64/ops.zig
++++ b/src/a64/ops.zig
+@@ -376,8 +376,21 @@
+         0b1010, 0b1011 => branch(inst, pc),
+         0b0100, 0b0110, 0b1100, 0b1110 => ldst(inst, pc),
+         0b0101, 0b1101 => dpReg(inst, pc),
+-        else => generic(inst, pc, false), // FP and AdvSIMD data processing
++        else => fpSimd(inst, pc),
+     };
++}
++
++fn fpSimd(inst: u32, pc: u64) Decoded {
++    const src = vs(c.rn(inst));
++    const dst = xz(c.rd(inst));
++    switch (inst & 0xffff_fc00) {
++        0x1e26_0000, 0x9e66_0000, 0x9eae_0000 => {
++            if (dst == zr) return nop();
++            const upper = bit(inst, 23);
++            return mov(dst, src + @intFromBool(upper), dmask(bit(inst, 31)));
++        },
++        else => return generic(inst, pc, false),
++    }
+ }
+ 
+ fn dpImm(inst: u32, pc: u64) Decoded {
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -1328,3 +1328,32 @@
+     try t.expectEqual(c.N | c.C, m.regs.nzcv);
+     try t.expectEqual(c.FPSR_QC | c.FPSR_IOC, m.regs.fpsr);
+ }
++
++test "a64 tier: FMOV vector bits to W, X and XZR match the reference" {
++    var ms = [_]Machine{ try Machine.init(t.allocator), try Machine.init(t.allocator) };
++    defer for (&ms) |*m| m.deinit();
++    const words = [_]u32{
++        0x1e26_03e3, // fmov w3, s31
++        0x9e66_03e4, // fmov x4, d31
++        0x9eae_03e5, // fmov x5, v31.d[1]
++        0x9eae_03ff, // fmov xzr, v31.d[1]
++        A.svc,
++    };
++    for (&ms) |*m| {
++        m.code(0x10000, &words);
++        m.regs.sp = 0xfe00;
++        m.regs.v[31] = 0xfff0_0000_0000_abcd_8123_4567_7f80_1234;
++        m.regs.x[3] = ~@as(u64, 0);
++        m.regs.fpsr = 0x11;
++        m.regs.fpcr = 0x0300_0000;
++    }
++    for (words[0..3]) |word| try t.expectEqual(ops.H.mov, ops.decode(word, 0).h());
++    try t.expectEqual(ops.H.nop, ops.decode(words[3], 0).h());
++    try t.expectEqual(ops.H.generic, ops.decode(0x1e26_0400, 0).h());
++    try expectEv(&ms[0], mach.EV_SYSCALL, ms[0].run(30));
++    try expectEv(&ms[1], mach.EV_SYSCALL, ms[1].runRef(30));
++    try t.expectEqual(ms[1].cpu.icount, ms[0].cpu.icount);
++    try t.expect(std.mem.eql(u8, std.mem.asBytes(&ms[0].regs), std.mem.asBytes(&ms[1].regs)));
++    try t.expectEqual(@as(u64, 0x7f80_1234), ms[0].regs.x[3]);
++    try t.expectEqual(@as(u64, 0xfff0_0000_0000_abcd), ms[0].regs.x[5]);
++}

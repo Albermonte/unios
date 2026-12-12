@@ -4,6 +4,7 @@ import hashlib
 import json
 import sys
 site = Path(sys.argv[1])
+sdk_only = sys.argv[2:] == ['--sdk-only']
 def replace_once(s, old, new):
     assert s.count(old) == 1, old
     return s.replace(old, new)
@@ -24,10 +25,12 @@ text = replace_once(text, 'o=n.getUint32(t+32,!0);if(a!==o){',
   'o=n.getUint32(t+32,!0);this.mainBounds=[prior??low,this.k.wasi.monotonicMs()];this.mainPrev[e]=low;if(a!==o){')
 text = replace_once(text, 'l=this.commMap.get(o);if(l||',
   'l=this.commMap.get(o);if(o===`Preferences`&&s===e.getUint32(n+24,!0)&&(r===1||r===2)){'
-  'this.mainRows??=[];this.mainRows.push([...this.mainBounds,Number(c),r,s,e.getUint8(n+35)]);'
+  'this.mainRows??=[];this.mainRows.push([...this.mainBounds,Number(c),r,s,e.getUint8(n+35),Number(e.getBigUint64(n+8,!0))]);'
   'if(this.mainRows.length>16384)this.mainRows.splice(0,8192);}if(l||')
 text = replace_once(text, 'return{version:2,hz:this.hz,timeSampling:', 'return{version:2,mainThreadSamples:this.mainRows??[],hz:this.hz,timeSampling:')
 web.write_text(text)
+if sdk_only:
+    sys.exit(0)
 boot = site/'boot.mjs'
 text = replace_once(boot.read_text(), 'mounts: { \'/tools\': { ikernel: bytes } },',
   "mounts: { '/tools': { ikernel: bytes, mainSampler:new Uint8Array(await (await fetch('/main-sampler')).arrayBuffer()) } },")
