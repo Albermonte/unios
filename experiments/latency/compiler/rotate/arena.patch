@@ -1,0 +1,91 @@
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -898,6 +898,10 @@
+     /// countdown (`op_gone`), so a block that is decoded again goes on
+     /// counting where it was instead of starting over. (pub for the tests)
+     pub noinline fn resetNursery(self: *Cpu) void {
++        self.recycleOps(0, self.priv.nursery);
++    }
++
++    noinline fn recycleOps(self: *Cpu, first: u64, limit: u64) void {
+         count(self, "resets", 1);
+         if (stats_on) a64_tier.axReset(self);
+         if (stats_on) for (0..nmarks / mark_ways) |i| {
+@@ -906,8 +910,7 @@
+             gx(self, Gx.marked_at_reset, n);
+             if (n == mark_ways) gx(self, Gx.full_at_reset, 1);
+         };
+-        // Code marks are rebuilt from the blocks whose ops stay (tenured
+-        // blocks) and that are valid under the current exec-TLB fill of
++        // Code marks are rebuilt from surviving blocks valid under the current exec-TLB fill of
+         // their page: any other block is revalidated, and so marked again,
+         // before it runs (`staleMarks` says why). Marking every tenured
+         // block would bring back the marks of code that is gone (another
+@@ -916,7 +919,7 @@
+         const bs: [*]volatile Block = &self.priv.blocks;
+         for (0..nblocks) |i| {
+             if (bs[i].pc == std.math.maxInt(u64) or bs[i].op == op_gone) continue;
+-            if (bs[i].op < self.priv.nursery) {
++            if (bs[i].op >= first and bs[i].op < limit) {
+                 if (jc.enabled) std.debug.assert(bs[i].jx.st < jc.compiled);
+                 bs[i].op = op_gone;
+                 bs[i].tgen = no_tgen;
+@@ -930,7 +933,7 @@
+             if (m.mask != 0) self.rmapFlag(m.key & ~page_mask);
+         }
+         if (rmap_check) self.rmapCheck();
+-        self.priv.ops_used = 0;
++        self.priv.ops_used = first;
+     }
+ 
+     /// Free every compiled module and discard the ops of every block copied
+@@ -1160,7 +1163,16 @@
+             break :blk w;
+         };
+         const b = &self.priv.blocks[set + way];
+-        if (self.priv.ops_used + D.max_slots > self.priv.nursery) self.resetNursery();
++        const used = self.priv.ops_used;
++        const end = self.priv.nursery;
++        const mid = end / 2;
++        if (mid <= D.max_slots) {
++            if (used + D.max_slots > end) self.resetNursery();
++        } else if (used < mid and used + D.max_slots >= mid) {
++            self.recycleOps(mid, end);
++        } else if (used + D.max_slots > end) {
++            self.recycleOps(0, mid);
++        }
+         // The same pc and host decoded again (after a reset discarded its
+         // ops, or with new contents): it goes on counting towards the
+         // compile threshold.
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -540,6 +540,29 @@
+     try t.expect(std.mem.eql(u8, std.mem.asBytes(&ms[0].regs), std.mem.asBytes(&ms[1].regs)));
+ }
+ 
++test "a64 tier: rotating decoded halves preserves code marks and drops only overwritten ops" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    Marks.programs(&m);
++    const va = 0x100000;
++    const pa = m.frame();
++    m.map(va, pa, R | W | X);
++    for (0..4) |k| Marks.put(&m, va + k * 0x100, @intCast(k + 1));
++    const mid = m.cpu.priv.nursery / 2;
++    const first = try m.cpu.lookupIn(tier.Blocks, va);
++    m.cpu.priv.ops_used = mid - tier.Blocks.max_slots;
++    const second = try m.cpu.lookupIn(tier.Blocks, va + 0x100);
++    try t.expect(first.op == 0 and second.op == mid);
++    m.cpu.priv.ops_used = m.cpu.priv.nursery - 1;
++    const third = try m.cpu.lookupIn(tier.Blocks, va + 0x200);
++    try t.expect(first.op == kwemu.op_gone and second.op == mid and third.op == 0);
++    try t.expect(m.cpu.isMarked(Marks.host(&m, pa)));
++    try Marks.store(&m, va + 0x100, A.addi(0, 0, 7));
++    try t.expectEqual(@as(u64, 7), try Marks.go(&m, va + 0x100));
++    try t.expectEqual(@as(u64, 1), try Marks.go(&m, va));
++    try t.expectEqual(@as(u64, 3), try Marks.go(&m, va + 0x200));
++}
++
+ test "a64 tier: a nursery reset marks only code that can still run" {
+     // F's and G's blocks (tenured when compiled) were run; F's mapping
+     // goes, G's block runs again. A nursery reset rebuilds the marks from

@@ -1,5 +1,7 @@
 # Decoded AArch64 compare and branch dispatch
 
+The separate [cache rotation experiment](rotate/README.md) tests reuse of decoded instructions without changing dispatch or increasing the memory budget.
+
 Preferences spent 1,916 of 2,371 in-window main-thread user samples in kwemu's decoded tier. Lower JIT thresholds had already raised first-use CPU on the dispatch fixture. This experiment shortens a path in the decoded tier at the existing JIT threshold. [Main-thread profile](../main-thread/README.md) · [Threshold comparison](../interpreter/README.md)
 
 Among 1,906 decoded stop PCs that mapped to executable dyld cache ranges, 417 had at least one adjacent immediate or unshifted register CMP and B.cond in the following straight-line window. Counts weight repeated PCs. The 13,559 words examined contain 708 pairs. A window ends at the first unconditional branch or trap, at the end of the 4 KiB page, or after 64 instructions. The sampled PC names the next guest block, so these counts describe nearby static code. They cannot establish how often the pair executed. The analysis reads the prepared disk locally and emits counts. [Sample extraction](profile-pcs.py) · [Window analysis](profile-windows.mjs)
