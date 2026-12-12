@@ -1,0 +1,45 @@
+{
+  "status": "ready-for-guest-acceptance",
+  "upstreamCommit": "7c0840a0f7bd77b01d6a36778a253f8f4b2e6529",
+  "portPatch": {
+    "sha256": "56490198e73d1dfc4b61979dffe77eb5c827a8dc6ebed70c3396efb67987b6eb",
+    "filesChanged": 3,
+    "insertions": 37,
+    "scope": "UIApplication scene configuration, scene delegate declaration and scene manifest only"
+  },
+  "gameplaySources": {
+    "unchanged": true,
+    "F3HNumberTileGameViewController.m": "4a552a61537000a493b5b7ea4ce5e83610f5a419b933219d2293892ccdc71b38",
+    "F3HGameModel.m": "cc3814881016edb3d983ce73e68e40b14d9fecd6b93e0b3cea9407bfae78f2ed"
+  },
+  "build": {
+    "xcode": "27.2 (27B52)",
+    "sdk": "iphoneos27.2",
+    "configuration": "Release",
+    "jobs": 1,
+    "result": "succeeded",
+    "sourceWarnings": 8,
+    "validationWarnings": 1
+  },
+  "bundle": {
+    "identifier": "f3nghuang.NumberTileGame",
+    "version": "1.0",
+    "build": "1.0",
+    "minimumOS": "15.0",
+    "architecture": "arm64",
+    "executableBytes": 279344,
+    "bundleFileBytes": 318442,
+    "executableSha256": "bfe9f9a98f1b1a5504a439b6347d44d9b1d96d3b328873814993b2839eba8ed3",
+    "infoSha256": "a6750c5122082334aff71a6a0ba2663ce060c58ee2b9e6893e13a27b8875b034",
+    "uuid": "DCB2FB3D-D8B1-3BD0-8B38-E00FEBB61943",
+    "cryptid": 0,
+    "sceneDelegate": "F3HSceneDelegate",
+    "storyboard": "Main_iPhone"
+  },
+  "signature": {
+    "strictVerification": "passed",
+    "cdhash": "09ac7ddeaf01d758f2580a3f33427a70686f337f",
+    "getTaskAllow": true,
+    "embeddedProfileSha256": "c3409c2b1a1e9ccb371e17f4718644db8054c6a1ffe904ecf3230b27851f097f"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "upstream": "https://github.com/austinzheng/iOS-2048.git",
+  "revision": "7c0840a0f7bd77b01d6a36778a253f8f4b2e6529",
+  "revisionDate": "2015-03-24T11:02:04-07:00",
+  "sourceCleanAfterBuild": true,
+  "license": {
+    "spdx": "MIT",
+    "copyright": "Copyright (c) 2014 Austin Zheng",
+    "sha256": "0d31f33aa76f7b1fc847ca5d51666ea4cab160eee00e207b3bacdd4b6c873e1f"
+  },
+  "project": {
+    "name": "NumberTileGame",
+    "scheme": "NumberTileGame",
+    "projectFileSha256": "90e7a14455de4f2e8ff16eff5e68a11bc9b8dbff6e687d80caa8a789d4974d1d",
+    "language": "Objective-C",
+    "frameworks": ["UIKit", "Foundation", "CoreGraphics", "QuartzCore"],
+    "offlineGameplay": true,
+    "networkApiReferencesInAppSource": 0,
+    "initialInteraction": "Play Game button",
+    "gameInteraction": "native UISwipeGestureRecognizer on a 4 by 4 board"
+  },
+  "privateSourceOrBuildContentInRepository": false
+}

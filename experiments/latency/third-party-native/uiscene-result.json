@@ -1,0 +1,62 @@
+{
+  "status": "passed",
+  "acceptance": true,
+  "candidate": "documented minimal UIScene port",
+  "runtime": {
+    "origin": "http://127.0.0.1:18575",
+    "buildId": "f2de2e82a397a5e9f669cd4b77953a8a48fb4d39d86182ce72a214c89856213b",
+    "diskId": "22a305dc9c40724122e38f2e52e08491e2264079a512934f0802ac4ec12cc6e3",
+    "memoryMiB": 2560,
+    "restored": true,
+    "initialUI": "general"
+  },
+  "app": {
+    "identifier": "f3nghuang.NumberTileGame",
+    "executableSha256": "bfe9f9a98f1b1a5504a439b6347d44d9b1d96d3b328873814993b2839eba8ed3",
+    "processPid": 5379,
+    "processSurvived": true
+  },
+  "timingMs": {
+    "wall": 315000,
+    "queue": 652.929,
+    "registration": 281995.741,
+    "iconTapToPlayGameFrame": 6285.88,
+    "playGameReleaseToBoardFrame": 1286.385,
+    "swipeReleaseToChangedFrame": 90.615
+  },
+  "input": {
+    "trustedTouchEvents": 8,
+    "trustedTouchActions": 4,
+    "springBoardPageSwipe": true,
+    "springBoardIconTap": true,
+    "playGameTap": true,
+    "boardSwipe": "left"
+  },
+  "board": {
+    "visible": true,
+    "beforeFrameSha256": "d8c4e55dba92136af4c26c5f079707d2790c414858635c40a75f2b6632b2280b",
+    "afterFrameSha256": "820ecf2ca8236a0198e8f6525c8eb4fcea3ed27776d6b2c278333fa253af508d",
+    "beforeCropSha256": "243467dd1c1e710279c4826aaf146aaba4b25f46f693dbfb84a8b8a546a3d350",
+    "afterCropSha256": "d2f567dad6ad4e28be97a077041dbb57f46afc8a6d83f496aa7b4955cd2a3ff4",
+    "visuallyVerifiedBefore": {
+      "score": 0,
+      "tiles": [2, 2]
+    },
+    "visuallyVerifiedAfter": {
+      "score": 4,
+      "tiles": [4, 2]
+    }
+  },
+  "systemProcesses": {
+    "survived": true,
+    "SpringBoardPid": 217,
+    "backboarddPid": 226,
+    "lsdPid": 427
+  },
+  "privateEvidence": {
+    "resultJsonSha256": "6a375f6a5730ea446175f4dde45fb93fdab5474c3a891cfcbe7bd7b9498a9a43",
+    "springBoardFrameSha256": "ae89418f87142e77afd932a523f0601c9ae9460d2f4680def98c6f7a6638e13e",
+    "launchFrameSha256": "f728d4324244fcdf4b42d2706715d4442fa5999d685c676716c17130812837bf"
+  },
+  "originalServerRestored": true
+}

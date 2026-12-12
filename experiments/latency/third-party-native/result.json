@@ -1,0 +1,54 @@
+{
+  "status": "ported-control-passed",
+  "acceptance": true,
+  "stockAcceptance": false,
+  "uiscenePortAcceptance": true,
+  "privateCleanup": {
+    "scope": "failed fresh profile Service Worker CacheStorage only",
+    "allocatedBytesFreed": 1421570048,
+    "evidencePreserved": true,
+    "retainedProfilePreserved": true
+  },
+  "attempts": [
+    {
+      "name": "fresh-hosted-profile",
+      "origin": "http://127.0.0.1:18549",
+      "buildId": "e8ca751f3542f6a030b639e8e9ce9846229bec96242f367096f7b22dacfb4318",
+      "result": "runner-observer-failure-before-import",
+      "elapsedLimitMs": 600000,
+      "inputActions": 0,
+      "importAttempted": false,
+      "lastVisibleGuestUI": "SpringBoard Home",
+      "rootCause": "The runner supplied only the Home template to a shared observer that also requires Settings and General templates.",
+      "privateFailureJsonSha256": "e4cde41d6d6a7cb6ac9d1207214ec7bd49d20626d091f58934d4a5b4a4e6c318",
+      "privateFailureFrameSha256": "44b62c8de4acb1f939c7842377a53442a3b6a6bfd1ac1365e498d4b2382ba0c3"
+    },
+    {
+      "name": "retained-general-checkpoint-stock-build",
+      "origin": "http://127.0.0.1:18575",
+      "buildId": "f2de2e82a397a5e9f669cd4b77953a8a48fb4d39d86182ce72a214c89856213b",
+      "diskId": "22a305dc9c40724122e38f2e52e08491e2264079a512934f0802ac4ec12cc6e3",
+      "wallMs": 411000,
+      "restored": true,
+      "initialUI": "general",
+      "returnedHome": true,
+      "installerReady": true,
+      "queueMs": 933.805,
+      "registrationMs": 271115.18,
+      "executableVerified": true,
+      "iconVisible": true,
+      "trustedTouchEvents": 4,
+      "trustedSpringBoardIconTap": true,
+      "transientAppPid": 251,
+      "result": "launch-rejected-before-visible-app",
+      "guestReason": "UIScene life cycle is required for apps built with this SDK",
+      "processEndSignal": 5,
+      "boardVisible": false,
+      "trustedBoardMoveAttempted": false,
+      "privateFailureJsonSha256": "f47cb30d4a7d0c10e17067eef366fc2d093be6863d10634f70838cac5b55430a",
+      "privateFailureFrameSha256": "ae89418f87142e77afd932a523f0601c9ae9460d2f4680def98c6f7a6638e13e",
+      "privateGuestLogSha256": "6820467228a375f7e4a5e79518a65597f15067e8975aea5766d0bdae1a170ca3"
+    }
+  ],
+  "portedResult": "uiscene-result.json"
+}

@@ -1,0 +1,71 @@
+diff --git a/NumberTileGame/NumberTileGame/F3HAppDelegate.h b/NumberTileGame/NumberTileGame/F3HAppDelegate.h
+index 4c8b02a..2efdbbb 100644
+--- a/NumberTileGame/NumberTileGame/F3HAppDelegate.h
++++ b/NumberTileGame/NumberTileGame/F3HAppDelegate.h
+@@ -13,3 +13,9 @@
+ @property (strong, nonatomic) UIWindow *window;
+ 
+ @end
++
++@interface F3HSceneDelegate : UIResponder <UIWindowSceneDelegate>
++
++@property (strong, nonatomic) UIWindow *window;
++
++@end
+diff --git a/NumberTileGame/NumberTileGame/F3HAppDelegate.m b/NumberTileGame/NumberTileGame/F3HAppDelegate.m
+index 7e16ab1..c3321d6 100644
+--- a/NumberTileGame/NumberTileGame/F3HAppDelegate.m
++++ b/NumberTileGame/NumberTileGame/F3HAppDelegate.m
+@@ -15,6 +15,14 @@
+     // Override point for customization after application launch.
+     return YES;
+ }
++
++- (UISceneConfiguration *)application:(UIApplication *)application
++        configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession
++                                       options:(UISceneConnectionOptions *)options
++{
++  return [UISceneConfiguration configurationWithName:@"Default Configuration"
++                                         sessionRole:connectingSceneSession.role];
++}
+ 							
+ - (void)applicationWillResignActive:(UIApplication *)application
+ {
+@@ -44,3 +52,7 @@
+ }
+ 
+ @end
++
++@implementation F3HSceneDelegate
++
++@end
+diff --git a/NumberTileGame/NumberTileGame/NumberTileGame-Info.plist b/NumberTileGame/NumberTileGame/NumberTileGame-Info.plist
+index 0c5602b..b398d3b 100644
+--- a/NumberTileGame/NumberTileGame/NumberTileGame-Info.plist
++++ b/NumberTileGame/NumberTileGame/NumberTileGame-Info.plist
+@@ -28,6 +28,25 @@
+ 	<string>Main_iPhone</string>
+ 	<key>UIMainStoryboardFile~ipad</key>
+ 	<string>Main_iPad</string>
++	<key>UIApplicationSceneManifest</key>
++	<dict>
++		<key>UIApplicationSupportsMultipleScenes</key>
++		<false/>
++		<key>UISceneConfigurations</key>
++		<dict>
++			<key>UIWindowSceneSessionRoleApplication</key>
++			<array>
++				<dict>
++					<key>UISceneConfigurationName</key>
++					<string>Default Configuration</string>
++					<key>UISceneDelegateClassName</key>
++					<string>F3HSceneDelegate</string>
++					<key>UISceneStoryboardFile</key>
++					<string>Main_iPhone</string>
++				</dict>
++			</array>
++		</dict>
++	</dict>
+ 	<key>UIRequiredDeviceCapabilities</key>
+ 	<array>
+ 		<string>armv7</string>

@@ -1,0 +1,23 @@
+{
+  "status": "ready-for-guest",
+  "upstreamScreenshotSha256": "7f777340a42857a618213da0a73c5b7f35f369cecbe9fec2dd8977835646e899",
+  "boardCrop": {
+    "normalized": { "left": 0.15, "top": 0.28, "width": 0.7, "height": 0.47 },
+    "mean": 0.725968,
+    "standardDeviation": 0.174835,
+    "classifierAccepted": true
+  },
+  "acceptanceGates": [
+    "exact verified app executable hash",
+    "strict valid signature before browser launch",
+    "trusted SpringBoard icon tap",
+    "matching live NumberTileGame process",
+    "visible Play Game control",
+    "trusted Play Game tap",
+    "visible high-contrast central board or score and tile labels",
+    "trusted native swipe",
+    "changed central board crop hash",
+    "surviving SpringBoard and backboardd processes"
+  ],
+  "privateScreenshotOrCropInRepository": false
+}

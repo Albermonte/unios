@@ -1,0 +1,53 @@
+{
+  "status": "passed",
+  "xcode": "27.2 (27B52)",
+  "sdk": "iphoneos27.2 (24B8118)",
+  "configuration": "Release",
+  "sourceRevision": "7c0840a0f7bd77b01d6a36778a253f8f4b2e6529",
+  "sourceModified": false,
+  "commandOverrides": {
+    "ARCHS": "arm64",
+    "IPHONEOS_DEPLOYMENT_TARGET": "15.0",
+    "CODE_SIGN_STYLE": "Automatic",
+    "CODE_SIGN_IDENTITY": "Apple Development",
+    "DEVELOPMENT_TEAM": "<local team>",
+    "remoteProvisioningAllowed": false
+  },
+  "attempts": [
+    {
+      "status": "failed-before-compile",
+      "reason": "upstream deployment target 7.0 is below Xcode 27 minimum 15.0; manual signing rejected the existing Xcode-managed wildcard profile"
+    },
+    {
+      "status": "failed-before-compile",
+      "reason": "automatic signing requires the generic Apple Development identity selector, not a fully named identity override"
+    },
+    {
+      "status": "passed",
+      "sourceWarnings": 8,
+      "validationWarning": "launch configuration or launch storyboard recommended by current Xcode"
+    }
+  ],
+  "bundle": {
+    "identifier": "f3nghuang.NumberTileGame",
+    "displayName": "NumberTileGame",
+    "shortVersion": "1.0",
+    "buildVersion": "1.0",
+    "minimumOS": "15.0",
+    "platform": "iPhoneOS",
+    "architecture": "arm64",
+    "sizeBytesApproximate": 339968,
+    "executableSha256": "e2661e9513563d3577195be49ba5bbed305f0ca0ac89022b1a722226c3f1a396",
+    "infoPlistSha256": "012365b5669be00f74a0d70b3a194fb41b58d2707c2daf4a5e6555bca4ff548a",
+    "machoUuid": "421CA946-67B4-335A-8DE0-0B5A232A159E",
+    "cryptid": 0
+  },
+  "signature": {
+    "strictDeepVerify": true,
+    "profileType": "Xcode-managed wildcard development",
+    "getTaskAllow": true,
+    "cdhashSha256": "495f25d36f93708bac225097322adba545f5ef46",
+    "embeddedProfileSha256": "c3409c2b1a1e9ccb371e17f4718644db8054c6a1ffe904ecf3230b27851f097f"
+  },
+  "privateAppOrSigningMaterialInRepository": false
+}
