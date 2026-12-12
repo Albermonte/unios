@@ -20,8 +20,8 @@ Real iOS userspace (iPhone14,7 / 24B156) runs locally in the visitor's browser. 
 
 ## Operating Context
 
-- First boot reaches Home in about 2 to 3 minutes and downloads about 1.2 GB, which the browser keeps.
-- A tap takes 3 to 20 seconds to show a response.
+- In Chrome on an M2 Pro, an initialized boot takes about 95 seconds and resume takes about 3 seconds. The first visit downloads about 1.2 GB, which the browser keeps.
+- Opening Settings took about 12 seconds and Safari took 18. The median time between Settings screens was 2.8 seconds across 100 taps.
 - Changes stay in the visitor's browser profile. Suspend saves the session.
 - Requires desktop Chrome or Edge with cross-origin isolation.
 

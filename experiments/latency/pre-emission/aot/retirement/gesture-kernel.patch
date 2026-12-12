@@ -1,0 +1,14 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -1992,7 +1992,10 @@
+         /// (`windowOpen`).
+         fn install(cpu: *Cpu, rg: *Region, page: u64, grow: ?u32) void {
+             const st = &cpu.priv.jit;
+-            if (st.time_installs) _ = kw_host_jit_profile(&st.buf, 0, 0, 8);
++            if (st.time_installs and kw_host_jit_profile(&st.buf, 0, 0, 8) == 1) {
++                // A gesture armed this worker. The emission buffer is still unused.
++                readPrepared(st, st.caps | cap_prepared_starts);
++            }
+             defer {
+                 if (st.time_installs) _ = kw_host_jit_profile(&st.buf, 0, 0, 16);
+             }

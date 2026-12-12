@@ -66,6 +66,11 @@ export async function checkBrowser({ profiles, run, withPage, probe, build, hand
   }
   assert.ok(treatment.final.every(c => c.aotLoaded === prepared.stored && c.aotHits > 0));
   assert.ok(stale.final.every(c => c.aotLoaded === 0 && c.aotHits === 0));
+  if ('aotRetired' in treatment.final[0]) {
+    assert.ok(control.final.every(c => c.aotRetired === 0));
+    assert.ok(treatment.final.every(c => Number.isSafeInteger(c.aotRetired) && c.aotRetired > 0));
+    assert.ok(stale.final.every(c => c.aotRetired === 0));
+  }
   if ('aotCompiled' in treatment.final[0]) {
     const primary = treatment.final[0];
     const batched = 'aotBatchModules' in primary;

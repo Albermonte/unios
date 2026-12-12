@@ -117,3 +117,9 @@ If scale 2 fails the layout gate, rerun it with `artwork-scale-factor` and `disp
 - Launch snapshots and other caches written at scale 3 remain in Data. Whether FrontBoard reuses or regenerates them at scale 2 is unverified.
 - `artwork-device-subtype` stays 2532. Apple uses it to choose device-class resources, and whether any framework divides it by the new scale is unverified.
 - The MobileGestalt cache name and its SystemGroup location come from earlier iOS releases. The redirect matches the file name under any `containers/Shared/SystemGroup` directory. This is unverified on 24B156.
+
+## 2026-12-12 layout checks
+
+The [1× release run](../../../evidence/interactive/scanout/scale-one.json) drew 291 frames but failed the Home gate after 600 seconds. SpringBoard showed overlapping dock icons, blank widget areas and a shifted Settings target. Changing only the artwork scale to 2× with [artwork.patch](artwork.patch) reproduced all three problems after 293 frames in a [240-second diagnostic](../../../evidence/interactive/scanout/artwork-one.json). Neither sent a tap. The two timeouts differ, so use these runs only for layout. The [2× control](../../../evidence/interactive/scanout/scale-two-dec12-ocr.json) passed all ten destination and resolution checks. Keep 2×.
+
+Build the alternative with `sh experiments/latency/startup/build-lock.sh "$NEW_TEMP_DIR" artwork`. Serve its site and run the [shared panel replay](../scanout/README.md) with panelScale=1, HOME_TIMEOUT_MS=240000 and no SAVE_VM.

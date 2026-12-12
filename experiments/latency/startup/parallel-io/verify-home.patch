@@ -1,0 +1,24 @@
+--- a/replay.mjs
++++ b/replay.mjs
+@@ -208,6 +208,21 @@
+       (initial === 'home' || document.querySelector('canvas').dataset.resumedSession);
+   }, initial, { timeout: initial === 'home' ? homeTimeoutMs : 120_000 });
+   const firstFrameMs = await page.evaluate(screen => window.latencyProbe.firstSeen[screen], initial);
++  const guest = await page.evaluate(async () => ({
++    isolated: crossOriginIsolated,
++    resumed: Boolean(document.querySelector('canvas').dataset.resumedSession),
++    ready: /^private\/var\/idroid\/home-ready\r?\n1\r?$/m.test((await (await import('/boot.mjs')).inspectBoot()).stdout),
++  }));
++  const [worker] = browser.serviceWorkers();
++  const io = await worker.evaluate(() => ({
++    reads: globalThis.hostedDiskReads?.size,
++    prediction: globalThis.hostedBootIO,
++  }));
++  const startup = { firstFrameMs, guest, io };
++  log('startup', startup);
++  await writeFile(join(output, 'startup.json'), JSON.stringify(startup) + '\n');
++  if (initial !== 'home' || !guest.isolated || guest.resumed || !guest.ready || !io.reads ||
++      Boolean(io.prediction) !== (process.env.ARM === 'B')) throw new Error('Invalid startup or wrong disk reader');
+   const bootTasks = await inspect();
+   const start = { initial, firstFrameMs, bootTasks, url, chrome: browser.browser().version(), preparedDigest: bank?.bankSha256,
+     config: await page.evaluate(async () => (await fetch(document.documentElement.hasAttribute('data-hosted') ? '/runtime.json' : '/config')).json()) };

@@ -1,0 +1,41 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -140,6 +140,7 @@
+ pub const cap_profile_cache: u32 = 2048;
+ const cap_prepared_starts: u32 = 4096;
+ const cap_install_timing: u32 = 8192;
++pub var bank_index: u32 = 0;
+ const max_prepared = 256;
+ const prepared_slots = max_prepared * 2;
+ const profile_starts: u32 = 4;
+@@ -2354,7 +2355,12 @@
+             if (rg != null) regionExit(&e);
+             // Count before chainOut can tail-call another module. Only the last
+             // pass needs a refund, matching tier.jitStats for a single block.
+-            e.ops(&.{ W.i32_const, 0, W.i32_const, 0, 0xfe, 0x11, 0x43, 1, 0 });
++            const address = 16 + bank_index * 8;
++            e.op(W.i32_const);
++            e.sleb(address);
++            e.op(W.i32_const);
++            e.sleb(address);
++            e.ops(&.{ 0xfe, 0x11, 0x43, 1, 0 });
+             e.ops(&.{ W.i32_const, 8, W.i64_load, 0x43, 1, 0 });
+             e.get(l_jl);
+             e.op(W.i64_sub);
+--- a/src/profile_aot.zig
++++ b/src/profile_aot.zig
+@@ -21,6 +21,7 @@
+ }
+ 
+ export fn aot_translate(pc: u64) u32 {
++    if (jit.bank_index >= 256) return 0;
+     if (!initialized or pc & 3 != 0) return 0;
+     const cpu: *core.Cpu = @ptrCast(&storage);
+     cpu.priv.ops_used = 0;
+@@ -33,5 +34,6 @@
+     const len = C.emitModule(cpu, block, null, &limit) catch return 0;
+     if (limit != block.n) return 0;
+     publish(&key, key_len, &cpu.priv.jit.buf, len);
++    jit.bank_index += 1;
+     return 1;
+ }

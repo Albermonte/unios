@@ -6,7 +6,7 @@ export async function readSharedPanel(vm, stream, writer, onPower, onFrame) {
   const fields = new DataView(header.buffer);
   const ack = new DataView(new ArrayBuffer(20));
   ack.setUint32(0, ackTag, true);
-  let file, used = 0, image, rgba, pixels, bgra;
+  let file, used = 0, image, rgba, pixels;
   try {
     for await (const chunk of stream) {
       for (let offset = 0; offset < chunk.length;) {
@@ -36,21 +36,23 @@ export async function readSharedPanel(vm, stream, writer, onPower, onFrame) {
           image = new ImageData(width, height);
           rgba = new Uint8Array(image.data.buffer);
           pixels = new Uint32Array(rgba.buffer);
-          bgra = undefined;
         }
         const sequence = fields.getUint32(12, true);
         let changed = true;
         if (tag === bgraTag) {
-          bgra ??= new Uint8Array(rgba.length);
-          file.readSync(0, bgra.length, bgra);
-          const source = new Uint32Array(bgra.buffer);
-          let difference = 0;
-          for (let i = 0; i < pixels.length; i++) {
-            const bgr = source[i];
-            const rgb = 0xff000000 | ((bgr & 0xff) << 16) | (bgr & 0xff00) | ((bgr >>> 16) & 0xff);
-            difference |= rgb ^ pixels[i];
-            pixels[i] = rgb;
+          // Shared runs start on page boundaries and stay stable until the ACK.
+          let written = 0, difference = 0;
+          for (const run of file.views(0, rgba.length)) {
+            if ((run.byteOffset | run.byteLength) & 3) throw new Error('Unaligned shared panel run');
+            const source = new Uint32Array(run.buffer, run.byteOffset, run.byteLength / 4);
+            for (let i = 0; i < source.length; i++) {
+              const bgr = source[i];
+              const rgb = 0xff000000 | ((bgr & 0xff) << 16) | (bgr & 0xff00) | ((bgr >>> 16) & 0xff);
+              difference |= rgb ^ pixels[written];
+              pixels[written++] = rgb;
+            }
           }
+          if (written !== pixels.length) throw new Error('Incomplete shared panel frame');
           changed = difference !== 0;
         } else {
           file.readSync(0, rgba.length, rgba);

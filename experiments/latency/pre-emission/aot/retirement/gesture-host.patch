@@ -1,0 +1,57 @@
+--- a/translation-cache.mjs
++++ b/translation-cache.mjs
+@@ -131,7 +131,7 @@
+   'aotFreed', 'aotDisplaced', 'aotDisplacedPrepared'];
+ const stride = metrics.length + 1;
+ 
+-export function createTranslations({ scope, disk, cpu, sharedBank, retirement, enabled = true, record = () => {}, publish = () => {} }) {
++export function createTranslations({ scope, disk, cpu, sharedBank, retirement, gesture, enabled = true, record = () => {}, publish = () => {} }) {
+   if (!Number.isInteger(cpu) || cpu < 0 || cpu >= 16) throw new RangeError('Invalid translation cache CPU');
+   const stats = { cpu, ...Object.fromEntries(metrics.map(k => [k, 0])) };
+   const entries = Array(slots);
+@@ -321,8 +321,9 @@
+     memory = value;
+     return value;
+   }
++  let pendingGesture = gesture && new Int32Array(gesture);
+   function profileCap() {
+-    return enabled ? capProfileCache | 8192 | (prepared.size ? 4096 : 0) : 0;
++    return enabled ? capProfileCache | 8192 | (!gesture && prepared.size ? 4096 : 0) : 0;
+   }
+   function preparedStarts(ptr, len) {
+     if (Number(len) !== profileCapacity * 8) return 0;
+@@ -397,6 +398,10 @@
+     if (flags === 8) {
+       freed = undefined;
+       installStartTime = performance.now();
++      if (pendingGesture && Atomics.load(pendingGesture, 0)) {
++        pendingGesture = undefined;
++        return prepared.size ? 1 : 0;
++      }
+       return 0;
+     }
+     if (flags === 16) {
+@@ -526,7 +531,14 @@
+ 
+ export function translationSession({ build, disk, memory, cpus, mode }) {
+   if (!Number.isInteger(cpus) || cpus < 1 || cpus > 16) throw new RangeError('Invalid translation cache CPU count');
+-  const profile = { scope: JSON.stringify([build, disk, memory, cpus]), disk, cpu: 0, enabled: mode === '1',
++  const gesture = new SharedArrayBuffer(4);
++  function arm(event) {
++    if (!event.isTrusted || event.target?.tagName !== 'CANVAS') return;
++    Atomics.store(new Int32Array(gesture), 0, 1);
++    globalThis.removeEventListener('pointerdown', arm, true);
++  }
++  globalThis.addEventListener('pointerdown', arm, true);
++  const profile = { gesture, scope: JSON.stringify([build, disk, memory, cpus]), disk, cpu: 0, enabled: mode === '1',
+     retirement: Array.from({ length: cpus }, () => new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true })),
+     run: 'unios-translation-' + crypto.randomUUID(), counters: new SharedArrayBuffer(stride * cpus * 8) };
+   const channel = new BroadcastChannel(profile.run);
+@@ -640,5 +652,5 @@
+     return samples;
+   }
+   return { profile, stats, get storage() { return { writes, usageWrites, errors, received: received.reduce((a, b) => a + b, 0) }; },
+-    async close() { try { await stats(true); } finally { channel.close(); db?.close(); } } };
+-}
++    async close() { globalThis.removeEventListener('pointerdown', arm, true); try { await stats(true); } finally { channel.close(); db?.close(); } } };
++}

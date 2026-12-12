@@ -4,19 +4,24 @@ import { copyFile, mkdir, readFile, realpath, writeFile } from 'node:fs/promises
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
+import { parseArgs } from 'node:util';
 
-const args = process.argv.slice(2);
-const natural = args.at(-1) === '--natural-starts';
-if (natural) args.pop();
-const traceSlots = args.at(-1) === '--trace-slots';
-if (traceSlots) args.pop();
-const timed = args.at(-1) === '--time-installs';
+const policies = ['bounded-starts', 'shared-compiled', 'batched'];
+const flags = [...policies, 'time-installs', 'trace-slots', 'natural-starts', 'retirement', 'gesture', 'entries'];
+const { positionals, values } = parseArgs({
+  allowPositionals: true, options: Object.fromEntries(flags.map(name => [name, { type: 'boolean' }])),
+});
+const [site, namesFile, compiler, kernel, output] = positionals;
+const selected = policies.filter(name => values[name]);
+const policy = selected.length ? '--' + selected[0] : undefined;
+const { retirement, gesture, entries, 'time-installs': timed, 'trace-slots': traceSlots, 'natural-starts': natural } = values;
+if (entries && !retirement) throw new Error('Per-entry counters require --retirement');
+if (gesture && (!retirement || natural)) throw new Error('Gesture hints require retirement counters and prepared starts');
+if (retirement && !traceSlots) throw new Error('Retirement instrumentation needs --trace-slots');
 if ((traceSlots || natural) && !timed) throw new Error('Slot tracing and natural starts require --time-installs');
-if (timed) args.pop();
-const [site, namesFile, compiler, kernel, output, policy] = args;
 if (timed && policy !== '--batched') throw new Error('Install timing requires --batched');
-if (!output || args.length > 6 || (policy && !['--bounded-starts', '--shared-compiled', '--batched'].includes(policy))) {
-  throw new Error('Usage: stage.mjs V4_SITE V4_ASSET_NAMES_JSON COMPILER_WASM32 KERNEL_WASM32 NEW_PRIVATE_DIRECTORY [--bounded-starts|--shared-compiled|--batched [--time-installs [--trace-slots] [--natural-starts]]]');
+if (!output || positionals.length !== 5 || selected.length > 1) {
+  throw new Error('Usage: stage.mjs V4_SITE V4_ASSET_NAMES_JSON COMPILER_WASM32 KERNEL_WASM32 NEW_PRIVATE_DIRECTORY [--bounded-starts|--shared-compiled|--batched [--time-installs [--trace-slots] [--natural-starts] [--retirement [--gesture] [--entries]]]]');
 }
 const experiment = dirname(fileURLToPath(import.meta.url));
 const root = resolve(experiment, '../../../..');
@@ -44,6 +49,9 @@ if (policy === '--batched') {
   names.add('batch.mjs');
   if (timed) execFileSync('patch', ['-s', '-F', '0', '-p1', '-i', join(experiment, 'hints/install-host.patch')], { cwd: out });
   if (traceSlots) execFileSync('patch', ['-s', '-F', '0', '-p1', '-i', join(experiment, 'hints/slots.patch')], { cwd: out });
+  if (retirement) execFileSync('patch', ['-s', '-F', '0', '-p1', '-i', join(experiment, 'retirement/host.patch')], { cwd: out });
+  if (gesture) execFileSync('patch', ['-s', '-F', '0', '-p1', '-i', join(experiment, 'retirement/gesture-host.patch')], { cwd: out });
+  if (entries) execFileSync('patch', ['-s', '-F', '0', '-p1', '-i', join(experiment, 'retirement/entries-host.patch')], { cwd: out });
   if (natural) execFileSync('patch', ['-s', '-F', '0', '-p1', '-i', join(experiment, 'hints/natural.patch')], { cwd: out });
 }
 const assets = ['prepare.html', 'prepare-runtime.mjs', 'prepare.mjs', 'worker.mjs', 'compiler.mjs', 'read-pages.mjs'];

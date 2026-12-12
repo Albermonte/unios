@@ -1,0 +1,44 @@
+{
+  "attempts": 8,
+  "failed": 0,
+  "noSubmission": 0,
+  "noResponse": 0,
+  "beforeUp": 0,
+  "firstSubmissionMs": {
+    "count": 8,
+    "p50": 322.97,
+    "p95": 3573.675,
+    "p99": 3573.675,
+    "max": 3573.675
+  },
+  "responseToDestinationMs": {
+    "count": 8,
+    "p50": 467.35,
+    "p95": 509.105,
+    "p99": 509.105,
+    "max": 509.105
+  },
+  "submissionIntervalMs": {
+    "count": 26,
+    "p50": 222.13,
+    "p95": 1913.735,
+    "p99": 2320.165,
+    "max": 2320.165
+  },
+  "longestIntervalPerActionMs": {
+    "count": 8,
+    "p50": 314.095,
+    "p95": 2320.165,
+    "p99": 2320.165,
+    "max": 2320.165
+  },
+  "intervalsOver30HzBudget": 25,
+  "intervalsOver60HzBudget": 26,
+  "observerMs": {
+    "count": 34,
+    "p50": 5.855,
+    "p95": 8.945,
+    "p99": 10.105,
+    "max": 10.105
+  }
+}

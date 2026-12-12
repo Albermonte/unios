@@ -12,6 +12,14 @@ function header(tag, ...fields) {
 function panel(size, frames) {
   const file = {
     size, inPlace: true, closed: false,
+    views(offset, length) {
+      assert.equal(offset, 0);
+      const frame = frames.shift();
+      assert.equal(length, frame.length);
+      const shared = new Uint8Array(new SharedArrayBuffer(length + 8));
+      shared.set(frame, 4);
+      return [shared.subarray(4, 8), shared.subarray(8, length + 4)];
+    },
     readSync(offset, length, dest) {
       assert.equal(offset, 0);
       assert.equal(length, dest.length);
@@ -28,7 +36,7 @@ function panel(size, frames) {
   return { vm, file, start };
 }
 
-test('shared panel acknowledges every sequence and presents distinct opaque BGRA frames', async t => {
+function installImageData(t) {
   if (!globalThis.ImageData) {
     t.after(() => { delete globalThis.ImageData; });
     globalThis.ImageData = class {
@@ -37,6 +45,10 @@ test('shared panel acknowledges every sequence and presents distinct opaque BGRA
       }
     };
   }
+}
+
+test('shared panel acknowledges every sequence and presents distinct opaque BGRA frames', async t => {
+  installImageData(t);
   const { vm, file, start } = panel(8, [
     [1, 2, 3, 0, 4, 5, 6, 1],
     [1, 2, 3, 7, 4, 5, 6, 8],
@@ -68,6 +80,21 @@ test('shared panel closes on truncated or oversized frame without acknowledgemen
     const { vm, file, start } = panel(4, []);
     const frame = header('IDMB', 2, 1, 11).subarray(0, bytes);
     await assert.rejects(readSharedPanel(vm, [start, frame], { write: assert.fail }, assert.fail, assert.fail), reason);
+    assert.ok(file.closed);
+  }
+});
+
+test('BGRA rejects missing or unaligned pages before releasing the guest writer', async t => {
+  installImageData(t);
+  for (const [run, reason] of [
+    [new Uint8Array(4), /Incomplete shared panel frame/],
+    [new Uint8Array(9).subarray(1), /Unaligned shared panel run/],
+    [new Uint8Array(7), /Unaligned shared panel run/],
+  ]) {
+    const { vm, file, start } = panel(8, []);
+    file.views = () => [run];
+    await assert.rejects(readSharedPanel(vm, [start, header('IDMB', 2, 1, 1)],
+      { write: assert.fail }, assert.fail, assert.fail), reason);
     assert.ok(file.closed);
   }
 });

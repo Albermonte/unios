@@ -4,7 +4,7 @@ Real iOS in a browser tab. UniOS boots Apple's iOS userspace (iPhone14,7, build 
 
 UniOS is the iOS sibling of [Undroid](https://undroid.run), which runs Android 16 the same way. The kernel in the browser is [Unkernel](https://unkernel.dev) by [@_pi0_](https://x.com/_pi0_). The layer that lets Linux run iOS binaries is [iDroid](https://idroid.run) by [tiann](https://github.com/tiann). [SOURCES.md](SOURCES.md) lists everything UniOS builds on, with pinned revisions and licenses.
 
-On an M2 Pro, iOS reaches the Home screen in 2 to 3 minutes, and slower computers take longer. The first visit downloads about 1.2 GB, which your browser keeps for next time. A tap takes 3 to 20 seconds to show a response. This is an experiment: expect slow screens, missing features and crashes. Use desktop Chrome or Edge.
+In Chrome on an M2 Pro, iOS reached Home in about 95 seconds with an initialized disk and resumed a suspended session in about 3 seconds. The first visit downloads about 1.2 GB, which your browser keeps for next time. Opening Settings took about 12 seconds and Safari took 18. Across [100 taps between Settings and General](evidence/interactive/release-100.json), the median time to the next screen was 2.8 seconds. Use desktop Chrome or Edge. Expect slow screens, missing features and crashes.
 
 ## Roadmap
 

@@ -208,7 +208,7 @@ A cool, near-monochrome ink-on-frost palette. One cyan carries live state, and t
 ### Hierarchy
 - **Wordmark** (700, 30px, line-height 1, -0.035em, 26px below): "Un" in ink, "iOS" in liquid glass. Once per page, smaller than the headline.
 - **Headline** (600, clamp(34px, 2.8vw, 42px), 1.06, -0.035em, balanced wrap): the page h1. 32px under 520px wide.
-- **Figure** (600, 34px, 1.05, -0.035em): the large expectation numbers ("2–3 min", "3–20 s"). 26px on medium windows.
+- **Figure** (600, 34px, 1.05, -0.035em): the large expectation numbers ("1 min 35 s", "2.8 s"). 26px on medium windows.
 - **Title** (600, 19px, -0.02em): dialog heads. The cover title uses 500 at 17px.
 - **Body** (400, 15px, 1.55, -0.005em): ledes and running text, with the lede capped at 40ch.
 - **Body small** (400, 13.5px, 1.55): expectation explanations and cover notes (cover notes capped at 26ch).
@@ -270,7 +270,7 @@ Small, quiet pills that sit inside glass without competing with the phone.
 - **Internal Padding:** 22px for the expectations slide, 18px 20px for the settings slide.
 
 ### Expectation Ruler
-A numbered list inside the left slide. Each item pairs a large Figure ("2–3 min") with a short label and a body-small explanation, separated by glass-line hairlines. While booting, the first item shows a 4px meter whose caustic fill scales on X over 1s linear, plus a live 13px/600 elapsed time in caustic-text. When boot finishes, the figure turns caustic-text. The slide heading exists for screen readers only.
+A numbered list inside the left slide. Each item pairs a large Figure ("1 min 35 s") with a short label and a body-small explanation, separated by glass-line hairlines. While booting, the first item shows a 4px meter whose caustic fill scales on X over 1s linear, plus a live 13px/600 elapsed time in caustic-text. When boot finishes, the figure turns caustic-text. The slide heading exists for screen readers only.
 
 ### The Lens
 The signature object. A tall rounded rectangle concentric with the bezel (corner = phone radius plus vertical padding, 98px on wide windows) with 52px vertical and 64px horizontal padding. Its fill is a white radial glow (70% by 55% at 50% 42%, white 0.55 fading out by 70%) over a 170deg gradient from white at 0.9 down to rail grey at 0.55, with a 6px backdrop blur. The glow puts the brightest glass behind the screen. It holds the dark phone bezel and screen. When iOS reaches Home, a one-time diagonal highlight sweeps across the lens (1.6s, expo-out). The sweep is turned off for reduced motion.

@@ -1,0 +1,17 @@
+--- a/translation-cache.mjs
++++ b/translation-cache.mjs
+@@ -612,9 +612,11 @@
+     for (let attempt = 0; attempt < 8; attempt++) {
+       seq = Atomics.load(words, 0);
+       sample = Object.fromEntries(metrics.map((k, i) => [k, Number(Atomics.load(words, i + 1)) / 1000]));
+-      if (!(seq & 1n) && seq === Atomics.load(words, 0)) return {
+-        cpu, ...sample, aotRetired: Number(Atomics.load(new BigInt64Array(profile.retirement[cpu].buffer), 0)),
+-      };
++      if (!(seq & 1n) && seq === Atomics.load(words, 0)) {
++        const counters = new BigInt64Array(profile.retirement[cpu].buffer, 16, 256);
++        const byEntry = Array.from({ length: counters.length }, (_, i) => Number(Atomics.load(counters, i)));
++        return { cpu, ...sample, byEntry, aotRetired: byEntry.reduce((a, b) => a + b, 0) };
++      }
+     }
+     return undefined;
+   }

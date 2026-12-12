@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import { readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, sep } from 'node:path';
@@ -8,7 +9,9 @@ if (!expectedBuild || !['prepared', 'control'].includes(mode) || new URL(origin)
     !Number.isInteger(capabilities)) throw new Error('Usage: prepare-profile.mjs LOOPBACK_URL CLOSED_TMP_PROFILE MANIFEST CAPS TRANSLATION_BUILD [prepared|control]');
 const rel = relative(await realpath('/tmp'), await realpath(profile));
 if (!rel || rel.split(sep)[0] === '..' || isAbsolute(rel)) throw new Error('Expected private temporary Chromium profile');
-const manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
+const input = await readFile(manifestFile);
+const placementSha256 = createHash('sha256').update(input).digest('hex');
+const manifest = JSON.parse(input);
 const browser = await chromium.launchPersistentContext(profile, { executablePath: process.env.CHROMIUM || undefined });
 try {
   const page = browser.pages()[0];
@@ -56,5 +59,5 @@ try {
     }
     return result;
   }, { manifest, capabilities, expectedBuild, mode });
-  console.log(JSON.stringify({ chrome: browser.browser().version(), ...result }));
+  console.log(JSON.stringify({ chrome: browser.browser().version(), placementSha256, ...result }));
 } finally { await browser.close(); }

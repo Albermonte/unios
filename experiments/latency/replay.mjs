@@ -38,6 +38,8 @@ const threadCounters = process.env.PROFILE_PREFERENCES_THREAD === '1';
 if (threadCounters && (!cacheCounters || !process.env.PROFILE_TRIAL)) {
   throw new Error('PROFILE_PREFERENCES_THREAD requires PROFILE_CACHE_COUNTERS and PROFILE_TRIAL');
 }
+const homeTimeoutMs = Number(process.env.HOME_TIMEOUT_MS ?? 600_000);
+if (!Number.isSafeInteger(homeTimeoutMs) || homeTimeoutMs <= 0) throw new Error('Invalid Home timeout');
 const saveAtGeneral = process.env.CHECKPOINT_AT === 'general';
 if (process.env.CHECKPOINT_AT && (!saveAtGeneral || !process.env.SAVE_VM || warmActions || workload || initial !== 'home')) {
   throw new Error('CHECKPOINT_AT=general requires SAVE_VM=1 and a new Home boot with no warm actions');
@@ -95,13 +97,18 @@ async function inspect() {
 async function translationTotals() {
   const rows = await page.evaluate(() => window.unios.translationStats());
   const names = ['aotHits', 'profileHits', 'emitted', 'compiled', 'compileMs', 'generationMs'];
+  if (rows.length && rows.every(row => Number.isSafeInteger(row.aotRetired))) names.push('aotRetired');
   if (rows.length && rows.every(row => Number.isFinite(row.aotFreed))) {
     names.push('aotFreed', 'aotDisplaced', 'aotDisplacedPrepared');
   }
   if (rows.length && rows.every(row => Number.isFinite(row.installCalls))) {
     names.push('installCalls', 'installTotalMs', 'installOverBudget');
   }
-  return Object.fromEntries(names.map(name => [name, rows.reduce((sum, worker) => sum + worker[name], 0)]));
+  const totals = Object.fromEntries(names.map(name => [name, rows.reduce((sum, worker) => sum + worker[name], 0)]));
+  if (rows.length && rows.every(row => row.byEntry?.length === 256)) {
+    totals.byEntry = rows[0].byEntry.map((_, i) => rows.reduce((sum, worker) => sum + worker.byEntry[i], 0));
+  }
+  return totals;
 }
 let trial = 0;
 let reachedGeneral = false;
@@ -206,7 +213,7 @@ try {
     if (/^(Boot failed|Panel error|ikernel ended|Resume failed|Cannot (read|reattach) saved session|Saved session (incompatible|invalid))/.test(status)) throw new Error(status);
     return window.latencyProbe?.last?.screen === initial &&
       (initial === 'home' || document.querySelector('canvas').dataset.resumedSession);
-  }, initial, { timeout: initial === 'home' ? 600_000 : 120_000 });
+  }, initial, { timeout: initial === 'home' ? homeTimeoutMs : 120_000 });
   const firstFrameMs = await page.evaluate(screen => window.latencyProbe.firstSeen[screen], initial);
   const bootTasks = await inspect();
   const start = { initial, firstFrameMs, bootTasks, url, chrome: browser.browser().version(), preparedDigest: bank?.bankSha256,
@@ -276,7 +283,7 @@ try {
       new Promise(resolve => setTimeout(() => resolve({ error: 'Guest inspection timed out' }), 5000)),
     ]),
   })).catch(reason => ({ error: reason.message }));
-  await writeFile(join(output, 'failure.json'), JSON.stringify(failure) + '\n');
+  await writeFile(join(output, 'failure.json'), JSON.stringify({ ...failure, homeTimeoutMs }) + '\n');
   throw error;
 } finally {
   try {

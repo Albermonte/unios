@@ -1,0 +1,85 @@
+--- a/disk-storage.mjs
++++ b/disk-storage.mjs
+@@ -264,6 +264,52 @@
+     }
+   }
+ 
++  // Keep speculative decodes outside the demand LRU. Never start a download for a prediction.
++  const tried = new Set(), prepared = new Map();
++  const stats = globalThis.hostedBootIO = { issued: 0, ready: 0, joined: 0, failed: 0, evicted: 0 };
++  let active = 0;
++  async function localPage(k) {
++    const bytes = pending.get(k);
++    if (bytes) return unpack(await bytes, numbers[k]);
++    const hit = await cache.match(chunkKey(numbers[k]));
++    if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), numbers[k]);
++  }
++
++  function prepare(k) {
++    for (let next = k + 1; next <= k + 2 && next < index.boot && active < 2; next++) {
++      if (tried.has(next) || (!pending.has(next) && !stored.has(numbers[next]))) continue;
++      tried.add(next);
++      active++;
++      stats.issued++;
++      const page = localPage(next).catch(() => undefined).then(bytes => {
++        active--;
++        if (!bytes) stats.failed++;
++        if (prepared.has(next)) {
++          if (bytes) prepared.set(next, bytes);
++          else prepared.delete(next);
++        }
++        return bytes;
++      });
++      prepared.set(next, page);
++      if (prepared.size > 16) {
++        prepared.delete(prepared.keys().next().value);
++        stats.evicted++;
++      }
++    }
++  }
++
++  async function demand(k, readAheadEnabled) {
++    if (pending.has(k) || stored.has(numbers[k])) {
++      if (readAheadEnabled) readAhead(k);
++      const page = await localPage(k);
++      if (page) return page;
++      stored.delete(numbers[k]);
++    }
++    const bytes = pending.get(k) ?? download(k, readAheadEnabled ? spanEnd(k) : k + 1);
++    if (readAheadEnabled) readAhead(k);
++    return unpack(await bytes, numbers[k]);
++  }
++
+   return {
+     index,
+     root,
+@@ -278,15 +324,21 @@
+     },
+     async read(number, readAheadEnabled) {
+       const k = positions.get(number);
+-      if (!pending.has(k) && stored.has(number)) {
+-        if (readAheadEnabled) readAhead(k);
+-        const hit = await cache.match(chunkKey(number));
+-        if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), number);
+-        stored.delete(number);
++      if (!readAheadEnabled || k >= index.boot) return demand(k, readAheadEnabled);
++      const page = prepared.get(k);
++      if (!page && tried.has(k)) return demand(k, true);
++      prepared.delete(k);
++      tried.add(k);
++      const hit = page instanceof Promise ? await page : page;
++      if (hit) {
++        if (page === hit) stats.ready++;
++        else stats.joined++;
++        readAhead(k);
+       }
+-      const bytes = pending.get(k) ?? download(k, readAheadEnabled ? spanEnd(k) : k + 1);
+-      if (readAheadEnabled) readAhead(k);
+-      return unpack(await bytes, number);
++      const result = hit ?? await demand(k, true);
++      // Send the requested bytes before spending worker time on more decodes.
++      setTimeout(() => prepare(k), 0);
++      return result;
+     },
+   };
+ }

@@ -24,10 +24,11 @@ for (const name of files.filter(name => /^\d+\.json$/.test(name)).sort((a, b) =>
     responseMs: tap.firstContentChangeMs, completedMs: tap.downToFrameMs };
   if (tap.translationsBefore && tap.translationsAfter) {
     if (!actions.length && Number.isFinite(tap.translationsBefore.aotDisplaced)) {
-      beforeFirstTouch = Object.fromEntries(['aotHits', 'aotFreed', 'aotDisplaced', 'aotDisplacedPrepared',
+      beforeFirstTouch = Object.fromEntries(['aotHits', 'aotRetired', 'aotFreed', 'aotDisplaced', 'aotDisplacedPrepared',
         'compiled', 'installCalls', 'installTotalMs', 'installOverBudget'].map(k => [k, tap.translationsBefore[k]]));
     }
     action.translationDelta = Object.fromEntries(Object.entries(tap.translationsAfter)
+      .filter(([key]) => key !== 'byEntry')
       .map(([key, after]) => [key, after - tap.translationsBefore[key]]));
   }
   actions.push(action);
@@ -59,7 +60,7 @@ if (files.includes('translations.json')) {
   if (Array.isArray(workers)) {
     const metrics = ['emitted', 'compiled', 'instantiated', 'loaded', 'hits', 'prewarmedHits', 'compileMs',
       'lookupMs', 'prewarmMs', 'preparedStarts', 'aotHits', 'aotCompiled', 'aotReceived', 'aotModuleUses', 'aotCompileMs',
-      'aotBatchInstances', 'aotBatchBytes', 'aotFreed', 'aotDisplaced', 'aotDisplacedPrepared',
+      'aotBatchInstances', 'aotBatchBytes', 'aotRetired', 'aotFreed', 'aotDisplaced', 'aotDisplacedPrepared',
       'profileHits', 'profileErrors', 'generationMs', 'installCalls', 'installTotalMs', 'installOverBudget'];
     result.translations = Object.fromEntries(metrics.filter(key => workers.length && workers.every(w => Number.isFinite(w[key])))
       .map(key => [key, workers.reduce((sum, w) => sum + w[key], 0)]));
@@ -67,7 +68,7 @@ if (files.includes('translations.json')) {
       result.translations.installMaxMs = Math.max(...workers.map(w => w.installMaxMs));
     }
     if (workers.some(w => 'aotLoaded' in w)) {
-      const fields = ['cpu', 'aotLoaded', 'preparedStarts', 'aotHits', 'aotCapabilities', 'aotBatchModules',
+      const fields = ['cpu', 'aotLoaded', 'preparedStarts', 'aotHits', 'aotRetired', 'aotCapabilities', 'aotBatchModules',
         'aotBatchEntries', 'aotStandaloneModules', 'aotBatchInstances', 'aotCompiled', 'aotReceived'];
       result.preparedWorkers = workers.map(worker => Object.fromEntries(fields.map(key => [key, worker[key]])));
     }

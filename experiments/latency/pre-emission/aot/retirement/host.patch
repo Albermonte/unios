@@ -1,0 +1,51 @@
+--- a/batch.mjs
++++ b/batch.mjs
+@@ -1,7 +1,8 @@
+ const magic = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0]);
+ const typePayload = Uint8Array.from([2, 96, 4, 126, 126, 126, 126, 1, 126, 96, 3, 126, 126, 126, 1, 126]);
+-const importPayload = Uint8Array.from([2, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 3, 0, 128, 128, 4,
+-  3, 101, 110, 118, 5, 116, 97, 98, 108, 101, 1, 112, 0, 0]);
++const importPayload = Uint8Array.from([3, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 3, 0, 128, 128, 4,
++  3, 101, 110, 118, 5, 116, 97, 98, 108, 101, 1, 112, 0, 0,
++  3, 101, 110, 118, 1, 99, 2, 3, 1, 1]);
+ const functionPayload = Uint8Array.from([1, 0]);
+ const exportPayload = Uint8Array.from([1, 1, 102, 0, 0]);
+ const profileMagic = Uint8Array.from([75, 87, 80, 82, 79, 70, 49, 0]);
+--- a/translation-cache.mjs
++++ b/translation-cache.mjs
+@@ -131,7 +131,7 @@
+   'aotFreed', 'aotDisplaced', 'aotDisplacedPrepared'];
+ const stride = metrics.length + 1;
+ 
+-export function createTranslations({ scope, disk, cpu, sharedBank, enabled = true, record = () => {}, publish = () => {} }) {
++export function createTranslations({ scope, disk, cpu, sharedBank, retirement, enabled = true, record = () => {}, publish = () => {} }) {
+   if (!Number.isInteger(cpu) || cpu < 0 || cpu >= 16) throw new RangeError('Invalid translation cache CPU');
+   const stats = { cpu, ...Object.fromEntries(metrics.map(k => [k, 0])) };
+   const entries = Array(slots);
+@@ -294,6 +294,7 @@
+ 
+   function instance(module, imports) {
+     const start = performance.now();
++    if (retirement) imports = { ...imports, env: { ...imports.env, c: retirement[cpu] } };
+     const before = batchInstances.created;
+     const instance = module instanceof WebAssembly.Module ? new WebAssembly.Instance(module, imports) : batchInstances.instantiate(module, imports);
+     stats.instantiated += module instanceof WebAssembly.Module ? 1 : batchInstances.created - before;
+@@ -526,6 +527,7 @@
+ export function translationSession({ build, disk, memory, cpus, mode }) {
+   if (!Number.isInteger(cpus) || cpus < 1 || cpus > 16) throw new RangeError('Invalid translation cache CPU count');
+   const profile = { scope: JSON.stringify([build, disk, memory, cpus]), disk, cpu: 0, enabled: mode === '1',
++    retirement: Array.from({ length: cpus }, () => new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true })),
+     run: 'unios-translation-' + crypto.randomUUID(), counters: new SharedArrayBuffer(stride * cpus * 8) };
+   const channel = new BroadcastChannel(profile.run);
+   const pending = new Map();
+@@ -610,7 +612,9 @@
+     for (let attempt = 0; attempt < 8; attempt++) {
+       seq = Atomics.load(words, 0);
+       sample = Object.fromEntries(metrics.map((k, i) => [k, Number(Atomics.load(words, i + 1)) / 1000]));
+-      if (!(seq & 1n) && seq === Atomics.load(words, 0)) return { cpu, ...sample };
++      if (!(seq & 1n) && seq === Atomics.load(words, 0)) return {
++        cpu, ...sample, aotRetired: Number(Atomics.load(new BigInt64Array(profile.retirement[cpu].buffer), 0)),
++      };
+     }
+     return undefined;
+   }

@@ -1,0 +1,67 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -2287,7 +2287,7 @@
+             // kernel was lowered (memory64 and table64 lowering go together).
+             const table_len = 14; // the entry below
+             const mem_len: u8 = if (e.shared) 0x12 else 0x0f;
+-            e.ops(&.{ 0x02, mem_len + (if (e.table) @as(u8, table_len) else 0), if (e.table) 0x02 else 0x01 });
++            e.ops(&.{ 0x02, mem_len + 10 + (if (e.table) @as(u8, table_len) else 0), if (e.table) 0x03 else 0x02 });
+             e.ops(&.{ 0x03, 'e', 'n', 'v', 0x06, 'm', 'e', 'm', 'o', 'r', 'y', 0x02 });
+             if (e.shared)
+                 e.ops(&.{ if (e.mem32) 0x03 else 0x07, 0x00, 0x80, 0x80, if (e.mem32) 0x04 else 0x10 })
+@@ -2297,6 +2297,8 @@
+                 e.ops(&.{ 0x03, 'e', 'n', 'v', 0x05, 't', 'a', 'b', 'l', 'e', 0x01, 0x70 });
+                 e.ops(&.{ if (e.mem32) 0x00 else 0x04, 0x00 });
+             }
++            // env.c is a private per-worker shared page. Memory zero stays unchanged.
++            e.ops(&.{ 3, 'e', 'n', 'v', 1, 'c', 2, 3, 1, 1 });
+             // functions: f (type 0), then the helpers (type 1)
+             e.ops(&.{ 0x03, @intCast(1 + nfn), @intCast(nfn), 0x00 });
+             for (1..nfn) |_| e.op(0x01);
+@@ -2322,6 +2324,13 @@
+             e.close();
+ 
+             e.use = &use;
++            // The caller charged this block before entry. Save the original budget
++            // after the CPU-zero warmup return and before any self-loop.
++            e.ops(&.{ W.i32_const, 8 });
++            e.get(l_jl);
++            e.k64(b.ninsn);
++            e.op(W.i64_add);
++            e.ops(&.{ W.i64_store, 0x43, 1, 0 });
+             I.prologue(&e, use);
+             e.open(W.block, W.void_t); // exit
+             if (rg) |r| emitMembers(&e, cpu, r) else {
+@@ -2343,6 +2352,32 @@
+             e.get(I.l_npc);
+             e.mem(W.i64_store, 3, 32 * 8);
+             if (rg != null) regionExit(&e);
++            // Count before chainOut can tail-call another module. Only the last
++            // pass needs a refund, matching tier.jitStats for a single block.
++            e.ops(&.{ W.i32_const, 0, W.i32_const, 0, 0xfe, 0x11, 0x43, 1, 0 });
++            e.ops(&.{ W.i32_const, 8, W.i64_load, 0x43, 1, 0 });
++            e.get(l_jl);
++            e.op(W.i64_sub);
++            e.op(W.i64_add);
++            e.k64(b.ninsn);
++            e.get(I.l_code);
++            e.op(W.i64_sub);
++            e.k64(0);
++            e.get(I.l_code);
++            e.k64(code_done);
++            e.op(W.i64_lt_u);
++            e.op(W.select);
++            e.op(W.i64_sub);
++            e.k64(b.ninsn - 1 + code_side);
++            e.get(I.l_code);
++            e.op(W.i64_sub);
++            e.k64(0);
++            e.get(I.l_code);
++            e.k64(code_side);
++            e.op(W.i64_ge_u);
++            e.op(W.select);
++            e.op(W.i64_sub);
++            e.ops(&.{ 0xfe, 0x18, 0x43, 1, 0 });
+             e.chainOut(if (rg == null) b.ninsn else null);
+             e.get(l_jl);
+             e.k64(8);

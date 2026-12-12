@@ -1,0 +1,13 @@
+--- a/kernel/iokit.cpp
++++ b/kernel/iokit.cpp
+@@ -439,7 +439,9 @@
+     const size_t words = value.s.size() / 4;
+     const bool scale = (n.name == "chosen" && key == "display-scale") || (n.name == "product" && key == "artwork-scale-factor");
+     if (scale && words == 1 && data_u32(value, 0) == kNativePanelScale) {
+-      set_data_u32(value, 0, g_panel_scale);
++      // Keep the known working artwork set when testing a one-pixel-per-point panel.
++      const bool use_2x = key == "artwork-scale-factor" && g_panel_scale == 1;
++      set_data_u32(value, 0, use_2x ? 2 : g_panel_scale);
+     } else if (n.name == "product" && key == "display-corner-radius" && words == 2 && data_u32(value, 1) == kNativePanelScale) {
+       set_data_u32(value, 0, scaled_pixels(data_u32(value, 0)));
+       set_data_u32(value, 1, g_panel_scale);

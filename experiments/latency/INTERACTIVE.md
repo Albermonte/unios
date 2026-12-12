@@ -1,5 +1,20 @@
 # Interactive iOS engineering log
 
+## 2026-12-12, afternoon
+
+Rechecked iDroid `bb5e85dd` and Unkernel `60e46a0e`. Both heads were unchanged. The new runs use the deployed disk layout, Chrome 158 on M2 Pro, six vCPUs, 2.5 GiB and the normal guest clock. The release control reached Home in 96.66 s and Settings in 11.75 s. All eight warm navigations succeeded. Median completion was 2,608 ms. The two existing 100-action runs remain the release acceptance evidence.
+
+- [Shared pixel views](scanout/README.md) eliminate the browser BGRA staging copy. Three fresh restores per build reached General within 3.10 s. The median scroll rate was 9.19 FPS versus 8.70 FPS. Warm navigation regressed and a control scroll beat all three treatments. Keep the existing transport.
+- [Decoded chaining](compiler/hot-dispatch/README.md) passed six Wasm64 configurations and all 28 Linux smoke cases. It saved 6.15% CPU on dispatch but cost 1.07% on lookup and won only three of eight warm gestures against the rebuilt control.
+- [Prepared execution](pre-emission/aot/retirement/README.md) now measures guest instructions across self-loops, exits and transfers between modules. Deferring promotion until touch nearly doubled prepared execution during 16 warm windows, from 63.20 million to 125.04 million instructions. The median paired completion change was +2 ms. Neither treatment met the latency targets. Keep all instrumented builds local.
+- [Ranked preparation](pre-emission/aot/retirement/validation.json) kept the 64 most executed starts from a training boot. Two independent validation boots completed all 16 warm actions. The smaller bank used 94,898 bytes versus 332,681. Settings launch regressed by 2.16 s.
+- [Disk predecoding](startup/parallel-io/README.md) helped one initialized boot by 6.38 s but cost 1.52 s in reverse order. No change to the default disk reader.
+- [Display scale](display/README.md) failed the 1× layout gate with both artwork scales. SpringBoard drew the dock icons on top of each other and shifted Settings. No taps were attempted.
+
+The [original compiler comparison](pre-emission/aot/retirement/abba.json) then ran four boots in full, compact, compact, full order. The compact bank saved 71.2% of profile and Wasm payload bytes, but took 46 ms longer at the median of 16 paired differences. All 32 gestures passed. These small runs do not supersede either 100-action release test.
+
+The largest remaining gap is time before the first visible change. The next measurement should separate main-thread work from background work in the compact bank. Use `node experiments/latency/compiler/counters/generic.mjs "$PROFILE_OUTPUT" Preferences-main` on a fresh warm General capture with the selected-thread counters described below. Keep the release kernel for the control.
+
 ## 2026-12-12
 
 The second check found [five more iDroid commits](https://github.com/tiann/iDroid/compare/ac184562454323426cbbaac285577d56ba3e5501...bb5e85dde574eee6d9bfb25d044f6c4ae754efa7), bringing the total to 81 since yesterday and 173 since the pin. The latest updates cover IOSurface layout, Qualcomm GPU passes, macOS startup and signal delivery, Android settings and GPU documentation. Unkernel remained at 60e46a0.

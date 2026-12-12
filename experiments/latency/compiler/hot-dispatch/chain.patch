@@ -1,0 +1,334 @@
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -1124,6 +1124,13 @@
+ 
+     /// The block at `pc`, decoded by `D` if no trusted copy is cached.
+     pub inline fn lookupIn(self: *Cpu, comptime D: type, pc: u64) D.LookupError!*Block {
++        if (self.lookupTrusted(pc)) |b| return b;
++        return self.lookupSlow(D, blockSet(pc), pc);
++    }
++
++    /// The cached block at `pc` if it is trusted as it stands: no decode,
++    /// no revalidation, no fault.
++    pub inline fn lookupTrusted(self: *Cpu, pc: u64) ?*Block {
+         const set = blockSet(pc);
+         // A generation is unique to one fill, so a block whose tgen equals
+         // either entry of pc's exec-TLB set was validated under that live
+@@ -1135,7 +1142,7 @@
+         if (b0.pc == pc and (b0.tgen == g0 or b0.tgen == g1)) return b0;
+         const b1 = &self.priv.blocks[set + 1];
+         if (b1.pc == pc and (b1.tgen == g0 or b1.tgen == g1)) return b1;
+-        return self.lookupSlow(D, set, pc);
++        return null;
+     }
+ 
+     noinline fn lookupSlow(self: *Cpu, comptime D: type, set: usize, pc: u64) D.LookupError!*Block {
+--- a/src/a64/opexec.zig
++++ b/src/a64/opexec.zig
+@@ -19,9 +19,11 @@
+ const decode = @import("decode.zig");
+ const tier = @import("tier.zig");
+ const kwemu = @import("../emu/kwemu.zig");
++const jc = @import("../emu/jitcore.zig");
+ const Op = ops.Op;
+ const H = ops.H;
+ const Cpu = kwemu.Cpu;
++const Block = kwemu.Block;
+ const Regs = c.Regs;
+ 
+ /// How an op left the block.
+@@ -44,9 +46,10 @@
+     side,
+ };
+ 
+-/// How `runOps` ended: the op that did not continue, and the budget left
+-/// after the self-loop passes it charged.
+-pub const Exit = struct { next: Next, op: [*]const Op, left: u64 };
++/// How `runOps` ended: the op that did not continue, the block it belongs
++/// to (the last block entered), the budget left, and the instructions of
++/// that block's further self-loop passes (charged in `left`).
++pub const Exit = struct { next: Next, op: [*]const Op, blk: *Block, left: u64, passes: u64 };
+ 
+ const ones: u64 = std.math.maxInt(u64);
+ 
+@@ -692,15 +695,27 @@
+     return @as(*const u64, @ptrCast(o)).*;
+ }
+ 
+-/// Run the ops from `o0` until one does not return .cont. A block of `n`
+-/// instructions that branches back to its own start (pc0) runs again
+-/// here, each pass charged to `left0` while it covers the pass, no
++/// Run the ops of block `b0` from `o0` until one does not return .cont.
++/// `left0` is the budget left with `b0` charged in full; its further
++/// self-loop passes may spend `cap0` of it while each pass fits, no
+ /// interrupt is pending and no other CPU invalidated code (the poll at
+-/// every block end); anything that could invalidate the block itself (a
+-/// store into decoded code, IC IVAU) ends it with .stop.
+-pub fn runOps(o0: [*]const Op, x: [*]u64, cpu: *Cpu, end_pc: u64, pc0: u64, n: u64, left0: u64) Exit {
++/// every block end). Anything that could invalidate the block itself (a
++/// store into decoded code, IC IVAU) ends it with .stop. At a terminator
++/// or a taken side exit, after the same poll, the next block runs here as
++/// `run` would run it when the block table trusts it as it stands, it fits
++/// the budget and it stays interpreted (no compiled code, no compile due):
++/// it is charged in full and counts towards the compile threshold
++/// (`jc.Jit.ready`), and its own self-loop passes get the cap `run` gives.
++/// Anything else returns to `run`.
++pub fn runOps(o0: [*]const Op, x: [*]u64, cpu: *Cpu, b0: *Block, left0: u64, cap0: u64) Exit {
+     @setEvalBranchQuota(10000);
++    var cur = b0;
++    var first: [*]const Op = cpu.opArena(Op) + cpu.opIndex(cur.op);
++    var end_pc = cur.end_pc;
+     var left = left0;
++    // `left` when cur's first pass began; its passes may spend down to `floor`.
++    var entry = left0;
++    var floor = left0 - cap0;
+     var o = o0;
+     var w = word(o);
+     // One central dispatch (a plain loop around the switch); see kwemu.md.
+@@ -720,20 +735,60 @@
+             },
+         };
+         if (r != .cont) {
+-            if (r == .done and x[ops.zr] == pc0 and left >= n and tier.quiet(cpu)) {
+-                left -= n;
+-                x[ops.zr] = 0;
+-                o = o0;
+-                w = word(o);
+-                continue;
++            if (r == .done or r == .side) {
++                const to = x[ops.zr];
++                const n: u64 = cur.ninsn;
++                if (tier.quiet(cpu)) {
++                    if (to == cur.pc) {
++                        if (r == .done and left - floor >= n) {
++                            left -= n;
++                            x[ops.zr] = 0;
++                            o = first;
++                            w = word(o);
++                            continue;
++                        }
++                    } else if (cpu.lookupTrusted(to)) |nb| {
++                        // A side exit after k + 1 instructions refunds the rest.
++                        var rest = left;
++                        if (r == .side) {
++                            const at: u64 = (@intFromPtr(o) - @intFromPtr(first)) / @sizeOf(Op);
++                            rest += n - (at + 1);
++                        }
++                        const k: u64 = nb.ninsn;
++                        if (k <= rest and interpNext(nb)) {
++                            if (jc.enabled and entry != left) jc.loopDone(cur, entry - left);
++                            if (kwemu.stats_on) tier.chained(cpu, cur, entry - left, nb);
++                            left = rest - k;
++                            if (jc.enabled and nb.jx.st != jc.never) nb.jx.st -= @intCast(k);
++                            const cap: u64 = if (jc.enabled and nb.jx.st != jc.never) @min(left, nb.jx.st) else left;
++                            entry = left;
++                            floor = left - cap;
++                            cur = nb;
++                            first = cpu.opArena(Op) + cpu.opIndex(nb.op);
++                            end_pc = nb.end_pc;
++                            x[ops.zr] = 0;
++                            o = first;
++                            w = word(o);
++                            continue;
++                        }
++                    }
++                }
+             }
+-            return .{ .next = r, .op = o, .left = left };
++            return .{ .next = r, .op = o, .blk = cur, .left = left, .passes = entry - left };
+         }
+         o += 1;
+         w = word(o);
+     }
+ }
+ 
++/// Whether `run` would run the next pass of `b` interpreted without
++/// compiling it first (jc.Jit.ready: neither compiled nor due).
++inline fn interpNext(b: *const Block) bool {
++    if (!jc.enabled) return true;
++    const state = b.jx.st;
++    return state == jc.never or (state < jc.compiled and state > b.ninsn);
++}
++
+ comptime {
+     std.debug.assert(@import("builtin").cpu.arch.endian() == .little); // word() field layout
+ }
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -395,10 +395,14 @@
+             }
+         }
+         x[ops.zr] = 0; // XZR while the ops run (compiled code left pc there)
+-        // Self-loop passes that fit `cap` run inside runOps.
+-        const r = opexec.runOps(o, x, cpu, blk.end_pc, blk.pc, blk.ninsn, cap);
+-        const passes = cap - r.left;
+-        left -= passes;
++        // Self-loop passes that fit `cap` run inside runOps, and so do the
++        // blocks after this one that the table trusts and that stay
++        // interpreted: r names the block that ran last.
++        const r = opexec.runOps(o, x, cpu, blk, left, cap);
++        left = r.left;
++        blk = r.blk;
++        first = arena + cpu.opIndex(blk.op);
++        const passes = r.passes;
+         if (jc.enabled and passes != 0) jc.loopDone(blk, passes);
+         if (kwemu.stats_on and jc.enabled) countdownHist(cpu, blk, passes);
+         if (r.next == .done or r.next == .side) {
+@@ -439,6 +443,15 @@
+         if (irq) |p| if (p.* != 0) return stopEvent(cpu, .interrupt, .decoded, blk.pc);
+         _ = epochCheck(cpu);
+     }
++}
++
++/// -Dkwemu-stats: runOps leaves `from` after `passes` further self-loop
++/// instructions and runs `to` next: what `run` counts for each block.
++pub fn chained(cpu: *Cpu, from: *const Block, passes: u64, to: *const Block) void {
++    if (jc.enabled) countdownHist(cpu, from, passes);
++    kwemu.count(cpu, "blocks", 1);
++    kwemu.count(cpu, "block_insns", to.ninsn);
++    axReason(cpu, if (jc.enabled and to.jx.st != jc.never) Ax.countdown else Ax.never);
+ }
+ 
+ /// -Dkwemu-stats: a pass of b (and `passes` further self-loop instructions)
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -854,8 +854,139 @@
+     try t.expectEqual(@as(u64, 0), m.cpu.priv.a64.stop_block);
+     bell.* = 0;
+     m.cpu.irq_pending = null;
++}
++
++/// Two pages of blocks that run one after another: a side exit, a call
++/// into another page, a self-loop there, a return and a followed branch
++/// back. x3 counts the outer passes down to the SVC.
++fn chainProgram(m: *Machine) void {
++    m.code(0x20000, &.{
++        A.addi(4, 4, 2),
++        A.subsi(5, 5, 1),
++        A.bcond(1, -2), // b.ne to its own block's start: a self-loop
++        A.movz(5, 3, 0),
++        A.ret,
++    });
++    m.code(0x10000, &.{
++        A.addi(0, 0, 1),
++        A.subsi(3, 3, 1),
++        A.bcond(0, 6), // b.eq to the SVC: a side exit
++        A.bl(0x3ffd), // 0x20000
++        A.addi(1, 1, 1),
++        A.b(-5),
++        A.nop,
++        A.nop,
++        A.svc,
++    });
+ }
+ 
++fn chainStart(m: *Machine) void {
++    m.regs = .{};
++    m.regs.x[3] = 6;
++    m.regs.x[5] = 3;
++    m.regs.pc = 0x10000;
++}
++
++test "a64 tier: blocks run one after another keep every budget, side-exit refund and self-loop exact" {
++    var tm = try Machine.init(t.allocator);
++    defer tm.deinit();
++    var rm = try Machine.init(t.allocator);
++    defer rm.deinit();
++    chainProgram(&tm);
++    chainProgram(&rm);
++    // With the JIT: blocks that stay interpreted, that count down while
++    // they follow each other, and the unit tests' eager threshold.
++    const thresholds = [_]u32{ jc.never, 7, 40, 1 };
++    for (thresholds[0..if (jc.enabled) thresholds.len else 1]) |th| {
++        if (jc.enabled) {
++            tm.cpu.resetCache();
++            tm.cpu.priv.jit.threshold = th;
++        }
++        // Every budget twice: the first run decodes, later ones find the
++        // blocks cached and stay inside runOps.
++        for (0..2) |_| for (1..160) |budget| {
++            chainStart(&tm);
++            chainStart(&rm);
++            const ic_t = tm.cpu.icount;
++            const ic_r = rm.cpu.icount;
++            const et = tm.run(budget);
++            const er = rm.runRef(budget);
++            if (et != er or tm.cpu.icount - ic_t != rm.cpu.icount - ic_r or tm.cpu.budget != rm.cpu.budget or
++                !std.mem.eql(u8, std.mem.asBytes(&tm.regs), std.mem.asBytes(&rm.regs)))
++            {
++                std.debug.print("threshold {d} budget {d}: tier {d} icount {d} pc 0x{x}, reference {d} icount {d} pc 0x{x}\n", .{
++                    th, budget, et, tm.cpu.icount - ic_t, tm.regs.pc, er, rm.cpu.icount - ic_r, rm.regs.pc,
++                });
++                return error.TestUnexpectedResult;
++            }
++        };
++        // The whole program: six outer passes, each calling the self-loop.
++        chainStart(&tm);
++        try expectEv(&tm, mach.EV_SYSCALL, tm.run(100000));
++        try t.expectEqual(@as(u64, 6), tm.regs.x[0]);
++        try t.expectEqual(@as(u64, 5), tm.regs.x[1]);
++        try t.expectEqual(@as(u64, 5 * 3 * 2), tm.regs.x[4]);
++        try t.expectEqual(@as(u64, 0x10024), tm.regs.pc);
++    }
++}
++
++test "a64 tier: an interrupt raised by a block stops kw_run before the block that follows it" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    // Decoded blocks only (compiled code polls at its own exits).
++    if (jc.enabled) m.cpu.priv.jit.threshold = jc.never;
++    m.mapData(0x40000, 1);
++    const bell: *volatile u32 = @ptrCast(@alignCast(m.at(0x40000).ptr));
++    // A rings the doorbell and branches to B on another page; B returns.
++    m.code(0x20000, &.{ A.addi(1, 1, 1), A.b(-0x4001) }); // b 0x10000
++    m.code(0x10000, &.{ A.addi(0, 0, 1), A.strw(5, 6, 0), A.b(0x3ffe) }); // b 0x20000
++    m.regs.x[6] = 0x40000;
++    // Warm up with a silent doorbell (x5 = 0): both blocks cached.
++    m.cpu.irq_pending = bell;
++    try expectEv(&m, mach.EV_BUDGET, m.run(1000));
++    m.regs.x[0] = 0;
++    m.regs.x[1] = 0;
++    m.regs.x[5] = 1;
++    m.regs.pc = 0x10000;
++    const ic = m.cpu.icount;
++    try expectEv(&m, mach.EV_INTERRUPT, m.run(1000));
++    try t.expectEqual(ic + 3, m.cpu.icount);
++    try t.expectEqual(@as(u64, 0x20000), m.regs.pc);
++    try t.expectEqual(@as(u64, 1), m.regs.x[0]);
++    try t.expectEqual(@as(u64, 0), m.regs.x[1]);
++    if (!@import("run.zig").use_ref) {
++        try t.expectEqual(@intFromEnum(tier.StopTier.decoded), m.cpu.priv.a64.stop_tier);
++        try t.expectEqual(@as(u64, 0x10000), m.cpu.priv.a64.stop_block);
++    }
++    bell.* = 0;
++    m.cpu.irq_pending = null;
++}
++
++test "a64 tier: blocks run one after another inside runOps still reach the compile threshold" {
++    if (!jc.enabled) return error.SkipZigTest;
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    // A and B on two pages branch to each other: after the first pass
++    // neither returns to `run` until it is due to compile.
++    m.code(0x20000, &.{ A.addi(1, 1, 1), A.addi(2, 2, 1), A.b(-0x4002) }); // b 0x10000
++    m.code(0x10000, &.{ A.addi(0, 0, 1), A.b(0x3fff) }); // b 0x20000
++    m.cpu.priv.jit.threshold = 200;
++    m.regs.pc = 0x10000;
++    // 39 passes of five instructions: A counted 78 of 200, B 117.
++    try expectEv(&m, mach.EV_BUDGET, m.run(39 * 5));
++    const a = m.cpu.lookupTrusted(0x10000).?;
++    const b = m.cpu.lookupTrusted(0x20000).?;
++    try t.expectEqual(@as(u32, 200 - 39 * 2), a.jx.st);
++    try t.expectEqual(@as(u32, 200 - 39 * 3), b.jx.st);
++    // Run on: both compile once due, and the loop keeps its count.
++    try expectEv(&m, mach.EV_BUDGET, m.run(1000 * 5));
++    try t.expect(m.cpu.lookupTrusted(0x10000).?.jx.st >= jc.compiled);
++    try t.expect(m.cpu.lookupTrusted(0x20000).?.jx.st >= jc.compiled);
++    try t.expectEqual(@as(u64, 1039), m.regs.x[0]);
++    try t.expectEqual(@as(u64, 1039), m.regs.x[1]);
++    try t.expectEqual(@as(u64, 0x10000), m.regs.pc);
++}
++
+ test "a64 tier: an interrupt stop inside a compiled region names the member that ran last" {
+     var m = try Machine.init(t.allocator);
+     defer m.deinit();

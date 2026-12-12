@@ -8,7 +8,7 @@ const settingsKey = 'unios-settings';
 const nextBootKey = 'unios-next-boot';
 const settingChoices = { cpus: ['2', '4', '6'], memory: ['1536', '2560'], panelScale: ['1', '2', '3'] };
 const settingDefaults = { cpus: '6', memory: '2560', panelScale: '2' };
-const expectedBootSeconds = 150;
+const expectedBootSeconds = 95;
 let opening = false, running = false, runtime, bootStarted;
 
 const message = text => { el('notice').textContent = text; };
@@ -207,17 +207,18 @@ async function runDisk(operation) {
     if (downloaded !== undefined) showDownloaded();
     hideCover();
     for (const b of speed.querySelectorAll('button')) b.disabled = b.value === 'auto';
+    if (canvas.dataset.resumedSession && known) {
+      clearTimeout(readyTimer);
+      stopBootClock('Resumed in ' + clock((performance.now() - bootStarted) / 1000));
+      stopDownload();
+      progress('Resumed your saved session.');
+    }
   }, { once: true });
 
   let ended = false;
   async function checkReady() {
     if (ended) return;
-    if (canvas.dataset.resumedSession && storageValue(localStorage, receipt)) {
-      stopBootClock('Resumed in ' + clock((performance.now() - bootStarted) / 1000));
-      stopDownload();
-      progress('Resumed your saved session.');
-      return;
-    }
+    if (canvas.dataset.resumedSession && known) return;
     try {
       if (sampleFrame(Number(options.get('panelScale'))).home && /^private\/var\/idroid\/home-ready\r?\n1\r?$/m.test((await inspectBoot()).stdout)) {
         stopBootClock('Home in ' + clock((performance.now() - bootStarted) / 1000));
@@ -229,9 +230,9 @@ async function runDisk(operation) {
         }
       }
     } catch (error) { console.warn('Readiness check:', error.message); }
-    if (!ended) setTimeout(checkReady, 4000);
+    if (!ended) readyTimer = setTimeout(checkReady, 4000);
   }
-  setTimeout(checkReady, 4000);
+  let readyTimer = setTimeout(checkReady, 4000);
   let translations;
   try {
     const config = { ...runtime, memoryMiB, diskId: disk.id, diskURL: disk.url };
@@ -251,6 +252,7 @@ async function runDisk(operation) {
     await translations?.close().catch(error => console.warn('Translation cache flush failed', error));
     stopDownload();
     ended = true;
+    clearTimeout(readyTimer);
     running = false;
     clearInterval(clockTimer);
     for (const b of speed.querySelectorAll('button')) b.disabled = true;
