@@ -23,6 +23,7 @@ node experiments/latency/daemons/prune-daemons.mjs --restore --data "$DATA"
 | `com.apple.PerfPowerServices` | power and performance logging only | 735 samples in first General, 3,484 in a 70 s first-boot window |
 | `com.apple.bluetoothd` | the guest has no Bluetooth controller | 188 samples in first General |
 | `com.apple.heard` | reconnect loop to a pruned `audioaccessoryd` | iDroid #361 |
+| `com.apple.audiomxd` | no audio hardware in the browser guest | burned 1.5–1.9 vCPUs on M4 iOS 24B156 during idle and Settings taps; pruning it (with `iconservicesagent` settled) cut Back 3.66 s → 2.44 s and General 4.46 s → 3.56 s |
 
 IconServices is not on the list. It renders the Home Screen icons, so wait for its first-boot work to finish instead of disabling it. `--label` adds other jobs. The tool reads binary and XML override files and keeps their existing entries. It writes XML. Beside the file, `disabled.plist.unios-prune.json` records each label it set and the label's previous value. `--restore` reverts only those labels: an entry someone else added later survives, and the file is removed only if the pruner created it and nothing else remains in it.
 

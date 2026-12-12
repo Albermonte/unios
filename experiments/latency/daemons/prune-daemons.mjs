@@ -6,7 +6,7 @@
 // tool set and each label's previous value, so --restore undoes only its own changes.
 //
 // Usage: prune-daemons.mjs (--dry-run | --apply | --restore) --data DIR [--label LABEL]...
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -15,6 +15,7 @@ export const DEFAULT_LABELS = {
   'com.apple.PerfPowerServices': 'power logging; 735 samples in the first-General profile, 3,484 between 140 and 210 s of first boot',
   'com.apple.bluetoothd': 'no Bluetooth controller in the guest; 188 samples in the first-General profile',
   'com.apple.heard': 'reconnects without pause to a pruned audioaccessoryd (iDroid PR #361 disables it)',
+  'com.apple.audiomxd': 'no audio hardware in the browser guest; burned 1.5-1.9 vCPUs on M4 iOS 24B156 during idle and Settings taps',
 }
 
 export const OVERRIDES = 'db/com.apple.xpc.launchd/disabled.plist'
@@ -181,7 +182,7 @@ function main(argv) {
   console.log(`${mode === 'apply' ? 'wrote' : 'would write'} ${p.file}`)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
     main(process.argv.slice(2))
   } catch (e) {

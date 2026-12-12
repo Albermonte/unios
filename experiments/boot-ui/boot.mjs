@@ -456,7 +456,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
           'for f in private/var/idroid/home-ready private/var/tmp/unios-mach-client.log private/var/tmp/unios-mach-service.log; do if test -f "$f"; then echo "$f"; tail -5 "$f"; fi; done',
           'for f in private/var/log/com.apple.xpc.launchd/launchd.log; do if test -f "$f"; then echo "$f"; tail -12 "$f"; fi; done',
           'ls -l private/var/mobile/Library/SpringBoard/IconState.plist 2>/dev/null',
-          'for name in lsd SpringBoard backboardd Preferences; do for pid in $(pidof "$name"); do echo "TASK $name $pid"; awk \'{print "state", $3, "user_ticks", $14, "sys_ticks", $15, "minor_faults", $10, "major_faults", $12, "threads", $20}\' /proc/"$pid"/stat; grep -E "^(rchar|wchar|read_bytes|write_bytes):" /proc/"$pid"/io; done; done',
+          'for name in lsd SpringBoard backboardd Preferences iconservicesagent; do for pid in $(pidof "$name"); do echo "TASK $name $pid"; awk \'{print "state", $3, "user_ticks", $14, "sys_ticks", $15, "minor_faults", $10, "major_faults", $12, "threads", $20}\' /proc/"$pid"/stat; grep -E "^(rchar|wchar|read_bytes|write_bytes):" /proc/"$pid"/io; done; done',
           'echo PROCESSES; ps -o pid,ppid,comm | tail -250',
           'grep -E "^(MemAvailable|MemFree|SwapFree|SwapTotal):" /proc/meminfo',
         ].join('; '), 'inspect', root], { timeout: 30000 });

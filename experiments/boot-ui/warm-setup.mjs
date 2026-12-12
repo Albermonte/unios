@@ -13,6 +13,36 @@ function difference(left, right) {
   return changed / left.length;
 }
 
+export function iconServicesTicks(stdout) {
+  let total = null;
+  const re = /^TASK iconservicesagent \d+\r?\nstate \S+ user_ticks (\d+) sys_ticks (\d+)/gm;
+  for (const m of (stdout || '').matchAll(re)) {
+    total = (total ?? 0) + Number(m[1]) + Number(m[2]);
+  }
+  return total;
+}
+
+// Wait for iconservicesagent's post-boot icon cache pass to go idle before
+// checkpointing so resumed sessions do not compete with it during taps.
+export async function waitForIconServicesQuiet(inspectBoot, { pollMs = 2000, quietPolls = 2, maxWaitMs = 90_000 } = {}) {
+  const first = iconServicesTicks((await inspectBoot()).stdout);
+  if (first === null) return;
+  let previous = first;
+  let quiet = 0;
+  const deadline = performance.now() + maxWaitMs;
+  while (performance.now() < deadline) {
+    await sleep(pollMs);
+    const current = iconServicesTicks((await inspectBoot()).stdout);
+    if (current === null) return;
+    if (current === previous) {
+      if (++quiet >= quietPolls) return;
+    } else {
+      quiet = 0;
+      previous = current;
+    }
+  }
+}
+
 export async function warmSettings({ scale, tap, goHome, inspectBoot }) {
   const canvas = document.querySelector('canvas');
   const width = 96, height = 112;
@@ -72,6 +102,7 @@ export async function warmSettings({ scale, tap, goHome, inspectBoot }) {
       await sleep(500);
       if (sampleFrame(scale).home) {
         if (await preferences() !== pid) throw new Error('Settings did not stay resident after returning Home');
+        await waitForIconServicesQuiet(inspectBoot);
         return;
       }
     }

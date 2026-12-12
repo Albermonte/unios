@@ -21,7 +21,7 @@ function data() {
 const overrides = d => parsePlist(readFileSync(join(d, OVERRIDES)))
 
 test('the default list holds the evidence-backed daemons and no essential one', () => {
-  assert.deepEqual(labels.sort(), ['com.apple.PerfPowerServices', 'com.apple.bluetoothd', 'com.apple.heard'])
+  assert.deepEqual(labels.sort(), ['com.apple.PerfPowerServices', 'com.apple.audiomxd', 'com.apple.bluetoothd', 'com.apple.heard'])
   for (const essential of ['com.apple.backboardd', 'com.apple.SpringBoard', 'com.apple.runningboardd', 'com.apple.iconservices'])
     assert.ok(!labels.some(l => l.startsWith(essential)))
 })
