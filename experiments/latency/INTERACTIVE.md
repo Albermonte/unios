@@ -2,7 +2,9 @@
 
 ## 2026-12-12
 
-Verified the remote heads and the ancestry of both runtime pins. [iDroid](https://github.com/tiann/iDroid/compare/af4437796e318682e0c789e52fd98a85ca2c5f87...ac184562454323426cbbaac285577d56ba3e5501) advanced 76 commits since the last check, 168 since the hosted pin. [Unkernel](https://github.com/pithings/unkernel/compare/e33fa0cd7c874eda0f3d586eb58832b14ccea7b1...60e46a0ea1a9971d8fed50cc9666614ad649a1ab) stayed at 60e46a0, 19 commits past the pin. Its half widening and split-page vector load changes already have a [local comparison](compiler/upstream/README.md).
+The second check found [five more iDroid commits](https://github.com/tiann/iDroid/compare/ac184562454323426cbbaac285577d56ba3e5501...bb5e85dde574eee6d9bfb25d044f6c4ae754efa7), bringing the total to 81 since yesterday and 173 since the pin. The latest updates cover IOSurface layout, Qualcomm GPU passes, macOS startup and signal delivery, Android settings and GPU documentation. Unkernel remained at 60e46a0.
+
+The [upstream IOSurface test](graphics/README.md) passed 34 checks with JIT off and on. [Unkernel](https://github.com/pithings/unkernel/compare/e33fa0cd7c874eda0f3d586eb58832b14ccea7b1...60e46a0ea1a9971d8fed50cc9666614ad649a1ab) stayed 19 commits past the pin. Its half widening and split-page vector load changes already have a [local comparison](compiler/upstream/README.md).
 
 The [iDroid lock change](https://github.com/tiann/iDroid/commit/b24bdd0df56bf7e1cae026dce3a6fb6b9b635498) removes the thread ID query and diagnostic owner writes from ordinary lock acquisition and release. A timeout still reports the waiter, but loses the holder's ID. The [backport](startup/lock.patch) produced the identical upstream header on the release source. From the project root run `sh experiments/latency/startup/build-lock.sh /tmp/unios-lock-new` with a fresh path. It builds a private site with fresh runtime and translation identities. The stripped ELF SHA-256 is `ff740709fea469f72dc4500af0793605be6309617394b11510f6027174e4c864`.
 
@@ -13,6 +15,18 @@ The [residency comparison](compiler/residency/README.md) retains the [earlier ti
 The [AOT trials](pre-emission/aot/batch/README.md) exposed two measurement problems. A stale build ID made one control load zero modules. Changing CPU layout moved the offsets encoded in the prepared translations. Replays now check the prepared identity, loaded count and bank digest. Refreshing eight starts per reset raised warm hits from 45 to 525 but made seven of eight gestures slower. That policy stays off. The timed installation calls stayed below 50 ms, but those timers omit code gathering and deferred browser compilation.
 
 Run `node experiments/latency/summarize.mjs "$OUTPUT" "$LABEL" 100` on a private replay directory. The warm latency gate checks for trusted full-speed touches, alternating destinations and visible responses. It rejects incomplete runs, any recorded failure and equality at a strict threshold. A missed destination counts as infinite latency in the ordered sample. An unattempted action is counted separately. Both [cold-start navigation](../../evidence/interactive/release-100.json) and [restored navigation](../../evidence/interactive/release-restore-100.json) pass 100/100 destinations and fail the latency gate.
+
+The [rotating cache](compiler/rotate/README.md) preserved half the decoded operations on each refill. It won 12/16 paired completions. Median first response improved by 405 ms in one run order and regressed by 192 ms in the other. The pooled p95 completion regressed. Neither cache rotation nor the [AOT batching trial](pre-emission/aot/batch/README.md) warrants a release kernel change.
+
+The [slot traces](pre-emission/aot/batch/README.md) recorded 953 prepared frees before the first touch on 1,000 installs. Refreshing hints increased warm installs but only 28/484 directly replaced live code. The normal threshold needed 34 prepared installs and gave the lowest median completion of these three runs. All three still took seconds. The next experiment should count executed instructions per prepared entry before it is freed. Start with `python3 experiments/latency/pre-emission/aot/prepare-sources.py "$NEW_TEMP_SOURCE" --time-installs` and instrument slot retirement in `src/emu/jitcore.zig`. Preserve the existing CPU layout and compare the bank digest before running firmware.
+
+### Frame timing
+
+Run `node experiments/latency/frame-gaps.mjs "$OUTPUT"` on the private replay directory. Each interval spans two canvas submissions within one gesture. The first interval starts at the first submission after pointer down. The last ends on the first verified destination frame. The report counts failed gestures and missing responses separately. A gap can include application work, a static screen or missed updates. It cannot tell how many physical display refreshes dropped.
+
+On the [initialized 100-action run](../../evidence/interactive/release-100-frames.json), 351 of 354 intervals exceeded 33.33 ms. The median first submission came after 265 ms, while the first visible content change took 2,440 ms. A canvas update alone often showed no response to the gesture. After the first change the median remaining wait was 434 ms. The canvas observer itself took 6.0 ms median.
+
+On the [restored run](../../evidence/interactive/release-restore-100-frames.json), 355 of 368 intervals exceeded 33.33 ms. The median first submission came after 330 ms and visible change took 2,238 ms. Only one gesture across both runs changed content before pointer up. Continue timing from trusted pointer down through the verified destination.
 
 ## 2026-12-11
 

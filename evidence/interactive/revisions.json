@@ -25,7 +25,7 @@
   },
   "iDroid": {
     "origin": "https://github.com/tiann/iDroid.git",
-    "head": "ac184562454323426cbbaac285577d56ba3e5501"
+    "head": "bb5e85dde574eee6d9bfb25d044f6c4ae754efa7"
   },
   "llvm": {
     "origin": "https://github.com/llvm/llvm-project.git",

@@ -1,5 +1,18 @@
 # Hardware graphics experiments
 
+## Upstream IOSurface layout
+
+[iDroid bb5e85d](https://github.com/tiann/iDroid/commit/bb5e85dde574eee6d9bfb25d044f6c4ae754efa7) reads the GPU host's linear row alignment from device info v3 at byte 1108. The experimental [device record](webgpu-device-record.mjs) already writes 256 there. The upstream layout code handles explicit strides, plane offsets, tightly sized last rows and allocations too small for 256-byte alignment.
+
+The [ARM64 fixture](iosurface-layout.json) passed all 34 assertions under the release Wasm kernel with JIT off and on. Both runs printed identical output. This checks upstream layout arithmetic in a Linux guest via the Node SDK. The fixture supplies the alignment, so it does not test device discovery or prove accelerated iOS composition. The release iDroid pin remains unchanged.
+
+Run from the repository root with a local checkout containing that commit, the matching Unkernel SDK and the NDK 29.0.14206865 compiler.
+
+```sh
+node experiments/latency/graphics/iosurface-layout.mjs "$IDROID_SOURCE" \
+  "$PRIVATE_SDK/node.mjs" .build/site "$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang++"
+```
+
 ## Signed iPhoneOS Metal draw through browser WebGPU
 
 Set `IDROID_SOURCE`, `REIMS_SOURCE` and `METAL2VULKAN_SOURCE` to the corresponding Git checkout paths. The build scripts use pinned revisions. Set `PRIVATE_SITE` to the local hosted firmware site and `PRIVATE_SDK` to its matching SDK directory. Keep generated libraries, bundles and profiles private.

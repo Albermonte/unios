@@ -1,0 +1,19 @@
+{
+  "revision": "bb5e85dde574eee6d9bfb25d044f6c4ae754efa7",
+  "kernel": "14a003075a5055c2d71144f404af56819427cc580b3418e32b3ab773f0a4f75a",
+  "fixture": "215ac6420a9b95ccff9bcc9b5b3fe5a11848f968ab954ef433c7814c9a61ff31",
+  "results": [
+    {
+      "jit": false,
+      "compiled": 0,
+      "passed": 34,
+      "outputSha256": "4dca1ed887ab97c6281b52df3b276671cd30b749639acb5e7c4c55297970f781"
+    },
+    {
+      "jit": true,
+      "compiled": 5,
+      "passed": 34,
+      "outputSha256": "4dca1ed887ab97c6281b52df3b276671cd30b749639acb5e7c4c55297970f781"
+    }
+  ]
+}
