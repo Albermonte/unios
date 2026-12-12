@@ -215,6 +215,15 @@ export async function inspectBoot() {
   lastInspection = await inspectGuest();
   return lastInspection;
 }
+let inspectImportedApp, inspectGuestInstaller;
+export async function inspectAppImport(app) {
+  if (!inspectImportedApp) throw new Error('Guest app diagnostics unavailable');
+  return inspectImportedApp(app);
+}
+export async function inspectInstaller(dump = false) {
+  if (!inspectGuestInstaller) throw new Error('Guest app diagnostics unavailable');
+  return inspectGuestInstaller(dump);
+}
 export async function inspectExecution() {
   if (!activeVM || !new URLSearchParams(location.search).has('diagnostics')) return undefined;
   const { cpus, jit, cpuLimit } = await activeVM.stats();
@@ -228,6 +237,7 @@ export async function readLaunchProfile() {
   return {
     hz: report.hz, durationMs: report.durationMs, totals: report.totals,
     processes: report.comms,
+    mainThreadSamples: report.mainThreadSamples,
     rows: report.rows.filter(r => r.timeSamples || r.kernelSamples)
       .map(r => [r.pid, r.comm, r.pc, r.timeSamples, r.kernelSamples]),
   };
@@ -355,6 +365,8 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
     if (options.has('setup')) initializingVM = vm;
     if (options.has('adaptiveClock') && typeof vm.setGuestClockRate === 'function') clockOnTouch = vm;
     syncButton.disabled = false;
+    const appFile = document.querySelector('#app-bundle');
+    const appButton = document.querySelector('#choose-app');
     let panel, ended, saving, restoreError, suspended = false;
     try {
       if (saved && !options.has('adaptiveClock') && typeof vm.setGuestClockRate === 'function') {
@@ -396,17 +408,58 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
         suspendButton.textContent = 'Suspend';
         suspendButton.onclick = () => {
           suspendButton.disabled = true;
+          if (appButton) appButton.disabled = true;
           status.textContent = 'Saving guest memory…';
           saving = store.save(vm, { sessionId: child.sessionId, root }).then(() => {
             suspended = true;
           }, error => {
             appendLog('Suspend failed: ' + error.message + '\n');
             updatePanelStatus();
+            saving = undefined;
             suspendButton.disabled = false;
+            if (appButton) appButton.disabled = false;
           });
         };
       }
       appendLog('Started ikernel, pid ' + child.pid + ', root ' + root + ', guest program /sbin/launchd\n');
+      if (appFile && appButton) {
+        if (diagnostics) {
+          inspectImportedApp = async app => {
+            const { inspectAppBundle } = await import('./app-bundle.mjs');
+            return inspectAppBundle(vm, root, app);
+          };
+          inspectGuestInstaller = async dump => {
+            const { inspectAppInstaller } = await import('./app-bundle.mjs');
+            return inspectAppInstaller(vm, root, dump);
+          };
+        }
+        appButton.disabled = false;
+        appButton.onclick = () => appFile.click();
+        appFile.onchange = async () => {
+          if (!appFile.files.length || saving || appButton.disabled) return;
+          appButton.disabled = true;
+          const canSuspend = !suspendButton.disabled;
+          suspendButton.disabled = true;
+          const notice = document.querySelector('#app-result');
+          try {
+            delete notice.dataset.ticket;
+            delete notice.dataset.wake;
+            notice.textContent = 'Copying the app to iOS…';
+            const { queueAppBundle } = await import('./app-bundle.mjs');
+            const { ticket, wake } = await queueAppBundle(vm, root, appFile.files);
+            notice.dataset.ticket = ticket;
+            notice.dataset.wake = wake;
+            notice.textContent = 'Queued for the iOS app installer.';
+          } catch (error) { notice.textContent = error.message; }
+          finally {
+            appFile.value = '';
+            if (vm === activeVM && !saving) {
+              appButton.disabled = false;
+              if (canSuspend) suspendButton.disabled = false;
+            }
+          }
+        };
+      }
       status.textContent = 'Waiting for iDroid panel on port 27042...';
       panel = followPanel(vm, connection.signal, options.has('sharedPanel')).catch(e => {
         status.textContent = 'Panel error: ' + e.message;
@@ -426,6 +479,10 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
       restoreError = error;
     } finally {
       connection.abort();
+      if (appButton) appButton.disabled = true;
+      if (appFile) appFile.onchange = null;
+      inspectImportedApp = undefined;
+      inspectGuestInstaller = undefined;
       inspectGuest = undefined;
       initializingVM = undefined;
       activeVM = undefined;
