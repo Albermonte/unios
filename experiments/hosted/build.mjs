@@ -12,7 +12,7 @@ const runtime = process.argv[2] || process.env.UNIOS_RUNTIME;
 if (!runtime) throw new Error('Supply the local runtime directory or set UNIOS_RUNTIME.');
 const out = join(root, '.build/site');
 const files = new Map();
-for (const name of ['index.html', 'hosted.mjs', 'site.css', '_headers', 'sources.html', 'sw.mjs',
+for (const name of ['index.html', 'hosted.mjs', 'site.css', '_headers', 'sources.html', 'sw.mjs', 'og.png',
   'translation-cache.mjs', 'disk.mjs', 'disk-range.mjs', 'disk-storage.mjs', 'disk-zstd.mjs', 'import-folder.mjs']) {
   files.set(name, join(here, name));
 }

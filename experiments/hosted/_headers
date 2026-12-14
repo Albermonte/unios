@@ -5,3 +5,6 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Cache-Control: no-cache
+
+/og.png
+  ! Cross-Origin-Resource-Policy

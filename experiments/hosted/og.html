@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UniOS social card</title>
+<style>
+@font-face {
+  font-family: "Onest"; font-style: normal; font-weight: 100 900;
+  src: url("./fonts/onest-latin.woff2") format("woff2");
+}
+:root {
+  --bench: #edf1f5;
+  --ink: #0b1b2b;
+  --ink-2: #44566a;
+  --rail: #c7d3df;
+  --rail-edge: #aebccb;
+  --glass-edge: rgba(255, 255, 255, 0.95);
+  --shadow: 11, 27, 43;
+  --lens: linear-gradient(170deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.35) 45%, rgba(199, 211, 223, 0.55));
+  --glass-type: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.3) 60%, rgba(255, 255, 255, 0.6));
+  --glass-type-rim: rgba(11, 27, 43, 0.3);
+  --bezel: 8px;
+  --radius: 36px;
+  --pad-x: 44px;
+  --pad-y: 35px;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1200px; height: 630px; overflow: hidden; }
+body {
+  position: relative; background: var(--bench); color: var(--ink);
+  font-family: "Onest", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.rail {
+  position: absolute; left: 0; right: 0; top: 62%; height: 12px;
+  background: linear-gradient(var(--rail-edge), var(--rail) 30%, var(--rail) 70%, var(--rail-edge));
+  box-shadow: 0 6px 10px -6px rgba(var(--shadow), 0.35);
+}
+.above, .below { position: absolute; left: 88px; width: 620px; }
+.above { bottom: calc(38% + 52px); }
+.below { top: calc(62% + 12px + 36px); }
+.wordmark { display: flex; font: 700 46px/1 "Onest"; letter-spacing: -0.035em; margin-bottom: 34px; }
+.glass-type {
+  position: relative; color: transparent;
+  background: var(--glass-type);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-stroke: 1.5px var(--glass-type-rim);
+  filter: drop-shadow(0 4px 5px rgba(var(--shadow), 0.22));
+}
+.glass-type::before {
+  content: attr(data-text); position: absolute; inset: 0; color: transparent;
+  -webkit-text-stroke: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0 18%, rgba(255, 255, 255, 0) 40%);
+  -webkit-background-clip: text; background-clip: text;
+}
+h1 { font-size: 84px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
+.lede { font-size: 24px; line-height: 1.45; letter-spacing: -0.01em; color: var(--ink-2); max-width: 540px; text-wrap: balance; }
+.lens {
+  position: absolute; top: 35px; right: 88px; padding: var(--pad-y) var(--pad-x);
+  border-radius: calc(var(--radius) + var(--pad-y)); overflow: hidden;
+  background: radial-gradient(70% 55% at 50% 42%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%), var(--lens);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 2px 0 var(--glass-edge), inset 0 -18px 40px -20px rgba(var(--shadow), 0.25), 0 30px 60px -28px rgba(var(--shadow), 0.55);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.phone {
+  padding: var(--bezel); border-radius: var(--radius); background: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 40px -18px rgba(var(--shadow), 0.6);
+}
+.screen {
+  display: block; width: 218px; aspect-ratio: 390 / 844; object-fit: cover;
+  border-radius: calc(var(--radius) - var(--bezel)); background: #000;
+}
+</style>
+</head>
+<body>
+<div class="rail"></div>
+<div class="above">
+  <p class="wordmark"><span>Un</span><span class="glass-type" data-text="iOS">iOS</span></p>
+  <h1>iOS in your<br>browser</h1>
+</div>
+<div class="below">
+  <p class="lede">Apple's iOS userspace on a Linux kernel compiled to WebAssembly. Nothing to install.</p>
+</div>
+<div class="lens"><div class="phone"><img class="screen" src="./og-screen.png" alt=""></div></div>
+</body>
+</html>
