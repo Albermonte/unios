@@ -273,6 +273,8 @@ export async function inspectLaunch() {
   `], { timeout: 10000 });
 }
 
+const daemonsWithoutHardware = ['com.apple.audiomxd', 'com.apple.heard'];
+
 async function mountGuest(vm) {
   const prep = await vm.exec('/bin/sh', ['-ec', `
     mkdir -p /ios /scratch
@@ -283,11 +285,17 @@ async function mountGuest(vm) {
     if test -s /ios/root/sbin/launchd; then root=/ios/root; fi
     test -s "$root/sbin/launchd" || { echo 'Missing /sbin/launchd in firmware root' >&2; exit 1; }
     rm -f "$root/private/var/idroid/home-ready"
+    overrides="$root/private/var/db/com.apple.xpc.launchd/disabled.plist"
+    if test -f "$overrides" && grep -q '</dict>' "$overrides"; then
+      for label in "$@"; do
+        grep -q "<key>$label</key>" "$overrides" || sed -i "s|</dict>|<key>$label</key><true/></dict>|" "$overrides"
+      done
+    fi
     cp /tools/ikernel /tmp/ikernel
     chmod 755 /tmp/ikernel
     ip link set lo up
     echo "$root"
-  `], { timeout: 60000 });
+  `, 'mount-guest', ...daemonsWithoutHardware], { timeout: 60000 });
   if (prep.exitCode !== 0 || prep.signal) throw new Error('Firmware setup: ' + JSON.stringify(prep));
   return prep.stdout.trim();
 }
