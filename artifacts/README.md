@@ -45,4 +45,4 @@ wasm-opt "$LAB/clock-build/kernel/vmlinux" -g --memory64-lowering --table64-lowe
 
 We repeated this build from clean source exports in a second build directory. Both the Wasm64 kernel (SHA-256 `7376e03c248f1b0df455e3473763652e1ca836901a6d7bf729eea9e8c77d6737`) and the lowered memory32 kernel matched the tested binaries byte for byte.
 
-The hosted build uses `hosted-ikernel.gz` for the iDroid executable with runtime panel scaling, the kqueue wake fix, the A15 timebase, directed pthread condition handoff and bounded AppleSMC key enumeration. The stripped ELF is 1,299,224 bytes and has SHA-256 `cd36f821dc761cc773a97cec37dc7920c670aef7b4d1a1a2f5aa88dc185bf5fc`. [Build recipe and source pins](../experiments/hosted/source-README.md)
+The hosted build uses `hosted-ikernel.gz` for the iDroid executable with runtime panel scaling, the kqueue wake fix, the A15 timebase, directed pthread condition handoff, bounded AppleSMC key enumeration and the HID queue wakeup fence. The stripped ELF is 1,299,536 bytes and has SHA-256 `4fd370b9b22f1c1766fb8e3e84000e7ac3cf4356a4289e508a2488aedf40561f`. [Build recipe and source pins](../experiments/hosted/source-README.md)
