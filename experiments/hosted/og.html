@@ -9,16 +9,17 @@
   src: url("./fonts/onest-latin.woff2") format("woff2");
 }
 :root {
-  --bench: #edf1f5;
-  --ink: #0b1b2b;
-  --ink-2: #44566a;
-  --rail: #c7d3df;
-  --rail-edge: #aebccb;
-  --glass-edge: rgba(255, 255, 255, 0.95);
-  --shadow: 11, 27, 43;
-  --lens: linear-gradient(170deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.35) 45%, rgba(199, 211, 223, 0.55));
-  --glass-type: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.3) 60%, rgba(255, 255, 255, 0.6));
-  --glass-type-rim: rgba(11, 27, 43, 0.3);
+  --bench: #0a1420;
+  --ink: #e8eef5;
+  --ink-2: #d8e1ea;
+  --rail: #1d2e42;
+  --rail-edge: #2a4058;
+  --glass-edge: rgba(255, 255, 255, 0.18);
+  --shadow: 0, 0, 0;
+  --lens: linear-gradient(170deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 45%, rgba(63, 197, 216, 0.08));
+  --glass-type: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.66) 60%, rgba(255, 255, 255, 0.86));
+  --glass-type-rim: rgba(255, 255, 255, 0.9);
+  --bezel-ink: #02070d;
   --bezel: 8px;
   --radius: 36px;
   --pad-x: 44px;
@@ -39,13 +40,13 @@ body {
 .above, .below { position: absolute; left: 88px; width: 620px; }
 .above { bottom: calc(38% + 52px); }
 .below { top: calc(62% + 12px + 36px); }
-.wordmark { display: flex; font: 700 46px/1 "Onest"; letter-spacing: -0.035em; margin-bottom: 34px; }
+.wordmark { display: flex; font: 700 58px/1 "Onest"; letter-spacing: -0.035em; margin-bottom: 30px; }
 .glass-type {
   position: relative; color: transparent;
   background: var(--glass-type);
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-stroke: 1.5px var(--glass-type-rim);
-  filter: drop-shadow(0 4px 5px rgba(var(--shadow), 0.22));
+  filter: drop-shadow(0 2px 1px rgba(var(--shadow), 0.2)) drop-shadow(0 10px 12px rgba(var(--shadow), 0.22));
 }
 .glass-type::before {
   content: attr(data-text); position: absolute; inset: 0; color: transparent;
@@ -64,7 +65,7 @@ h1 { font-size: 84px; line-height: 1; font-weight: 600; letter-spacing: -0.04em;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 .phone {
-  padding: var(--bezel); border-radius: var(--radius); background: var(--ink);
+  padding: var(--bezel); border-radius: var(--radius); background: var(--bezel-ink);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 40px -18px rgba(var(--shadow), 0.6);
 }
 .screen {
