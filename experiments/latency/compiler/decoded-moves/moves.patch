@@ -1,0 +1,186 @@
+diff --git a/src/a64/ops.zig b/src/a64/ops.zig
+index 5409089..8510476 100644
+--- a/src/a64/ops.zig
++++ b/src/a64/ops.zig
+@@ -208,6 +208,52 @@ pub const H = enum(u8) {
+     /// anything else: the reference interpreter on the raw word (d..g as a
+     /// u32), pc = imm
+     generic,
++    // ---- move pairs (last: `pair_base`) ----
++    /// The block decoder gives an op of a `pair_members` kind the kind
++    /// `pair(own, next)` when the next op of the block has one too, so
++    /// `runOps` runs both under one dispatch. The fields keep their meaning
++    /// for the op's own kind (`canonical`); the next op is unchanged, and
++    /// may itself head a pair with the op after it. Readers that switch on
++    /// kinds (the JIT, statistics) use `canonical`.
++    movi_movi,
++    movi_mov,
++    movi_add_i,
++    mov_movi,
++    mov_mov,
++    mov_add_i,
++    add_i_movi,
++    add_i_mov,
++    add_i_add_i,
++
++    pub const pair_members = [_]H{ .movi, .mov, .add_i };
++    pub const pair_base = @intFromEnum(H.movi_movi);
++
++    inline fn member(h: H) ?u8 {
++        return switch (h) {
++            .movi => 0,
++            .mov => 1,
++            .add_i => 2,
++            else => null,
++        };
++    }
++    /// The pair kind of an op of kind `own` followed by one of kind `next`.
++    pub fn pair(own: H, next: H) ?H {
++        const i = member(own) orelse return null;
++        const j = member(next.canonical()) orelse return null;
++        return @enumFromInt(pair_base + pair_members.len * i + j);
++    }
++    pub inline fn isPair(h: H) bool {
++        return @intFromEnum(h) >= pair_base;
++    }
++    /// The kind an op's fields encode.
++    pub inline fn canonical(h: H) H {
++        if (!h.isPair()) return h;
++        return pair_members[(@intFromEnum(h) - pair_base) / pair_members.len];
++    }
++    /// The kind of the op after a pair-kind op.
++    pub inline fn pairNext(h: H) H {
++        return pair_members[(@intFromEnum(h) - pair_base) % pair_members.len];
++    }
+ };
+ 
+ /// One decoded instruction (16 bytes; ops.zig's fields above).
+@@ -231,6 +277,7 @@ pub const Op = extern struct {
+ comptime {
+     std.debug.assert(@sizeOf(Op) == 16 and @alignOf(Op) == 8);
+     std.debug.assert(@typeInfo(H).@"enum".fields.len <= 192); // kwemu.max_ops
++    std.debug.assert(@typeInfo(H).@"enum".fields.len == H.pair_base + H.pair_members.len * H.pair_members.len);
+ }
+ 
+ /// One decoded instruction: the op's first 8 bytes (h, a..g) as one
+diff --git a/src/a64/opexec.zig b/src/a64/opexec.zig
+index 1f25340..c212ce3 100644
+--- a/src/a64/opexec.zig
++++ b/src/a64/opexec.zig
+@@ -678,6 +678,7 @@ pub inline fn doOp(comptime h: H, w: u64, o: [*]const Op, x: [*]u64, cpu: *Cpu,
+             return .done;
+         },
+         .generic => return execGeneric(cpu, x, @truncate(w >> 32), imm),
++        .movi_movi, .movi_mov, .movi_add_i, .mov_movi, .mov_mov, .mov_add_i, .add_i_movi, .add_i_mov, .add_i_add_i => comptime unreachable,
+     }
+ }
+ 
+@@ -692,6 +693,14 @@ inline fn word(o: [*]const Op) u64 {
+     return @as(*const u64, @ptrCast(o)).*;
+ }
+ 
++inline fn countOp(cpu: *Cpu, comptime h: H) void {
++    if (kwemu.stats_on) {
++        cpu.priv.stats.op_hist[@intFromEnum(h)] += 1;
++        const g = &cpu.priv.stats.jit.hb_gen;
++        if (h != .goto) g[@intCast(g[tier.Ax.cur])] += 1;
++    }
++}
++
+ /// Run the ops from `o0` until one does not return .cont. A block of `n`
+ /// instructions that branches back to its own start (pc0) runs again
+ /// here, each pass charged to `left0` while it covers the pass, no
+@@ -711,12 +720,17 @@ pub fn runOps(o0: [*]const Op, x: [*]u64, cpu: *Cpu, end_pc: u64, pc0: u64, n: u
+     while (true) {
+         const r: Next = switch (@as(H, @enumFromInt(@as(u8, @truncate(w))))) {
+             inline else => |h| blk: {
+-                if (kwemu.stats_on) {
+-                    cpu.priv.stats.op_hist[@intFromEnum(h)] += 1;
+-                    const g = &cpu.priv.stats.jit.hb_gen;
+-                    if (h != .goto) g[@intCast(g[tier.Ax.cur])] += 1;
++                if (comptime h.isPair()) {
++                    countOp(cpu, comptime h.canonical());
++                    _ = doOp(comptime h.canonical(), w, o, x, cpu, end_pc);
++                    o += 1;
++                    w = word(o);
++                    countOp(cpu, comptime h.pairNext());
++                    break :blk doOp(comptime h.pairNext(), w, o, x, cpu, end_pc);
++                } else {
++                    countOp(cpu, h);
++                    break :blk doOp(h, w, o, x, cpu, end_pc);
+                 }
+-                break :blk doOp(h, w, o, x, cpu, end_pc);
+             },
+         };
+         if (r != .cont) {
+diff --git a/src/a64/tier.zig b/src/a64/tier.zig
+index 7ee0493..8c256a1 100644
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -102,6 +102,9 @@ pub const Blocks = struct {
+                     }
+                 }
+             }
++            if (n > 0) {
++                if (ops.H.pair(o[n - 1].h, d.h())) |paired| o[n - 1].h = paired;
++            }
+             // Two 8-byte stores (assigning an Op stores it byte by byte).
+             const slot: *[2]u64 = @ptrCast(&o[n]);
+             slot.* = .{ d.lo, d.imm };
+@@ -686,7 +689,7 @@ noinline fn jitStats(cpu: *Cpu, entry: *const Block, b: *const Block, extra: u64
+     } else {
+         st.insns += charged - (b.ninsn - code);
+         st.handbacks += 1;
+-        st.hb[@intFromEnum(cpu.opArena(Op)[cpu.opIndex(b.op + code)].h)] += 1;
++        st.hb[@intFromEnum(cpu.opArena(Op)[cpu.opIndex(b.op + code)].h.canonical())] += 1;
+     }
+     return jit.C.countExit(cpu, b, code);
+ }
+diff --git a/src/a64/jit/alu.zig b/src/a64/jit/alu.zig
+index 39319fb..79b788e 100644
+--- a/src/a64/jit/alu.zig
++++ b/src/a64/jit/alu.zig
+@@ -62,6 +62,12 @@ const W = jc.W;
+ pub const kinds = [_]ops.H{
+     .nop,       .movi,   .movk,    .mov,     .add_i,     .adds_i, .logic_i, .ands_i, .addsub_r,
+     .addsubs_r, .add_rr, .adds_rr, .logic_r, .logic_ror, .ands_r, .csel,    .ccmp,   .adc,
++} ++ pairs;
++
++const pairs = blk: {
++    var t: [ops.H.pair_members.len * ops.H.pair_members.len]ops.H = undefined;
++    for (&t, 0..) |*h, i| h.* = @enumFromInt(ops.H.pair_base + i);
++    break :blk t;
+ };
+ 
+ // The lazy-flag locals (common.zig: l_alu + 0..7).
+@@ -110,7 +116,7 @@ pub fn supported(o: Op) bool {
+ 
+ pub fn usage(o: Op) Use {
+     const flags: Use = .{ .flags_write = true };
+-    return switch (o.h) {
++    return switch (o.h.canonical()) {
+         .nop => .{},
+         .movi => cm.wr(o.a),
+         .movk => cm.rd(o.a).with(cm.wr(o.a)),
+@@ -568,7 +574,7 @@ fn ror(e: *Emit, slot: u8, n: u8, w: bool) void {
+ }
+ 
+ pub fn emit(e: *Emit, o: Op, at: At) void {
+-    switch (o.h) {
++    switch (o.h.canonical()) {
+         .nop => {},
+         .movi => {
+             e.k64(o.imm);
+diff --git a/src/a64/jit/kindtest.zig b/src/a64/jit/kindtest.zig
+index be0cc86..aeb595c 100644
+--- a/src/a64/jit/kindtest.zig
++++ b/src/a64/jit/kindtest.zig
+@@ -227,7 +227,7 @@ pub fn kind(comptime h: ops.H, gen: Gen, opt: Opt) !void {
+             var u: usize = 0;
+             while (u < o.len and jit.supported(o[u])) u += 1;
+             for (o, 0..) |x, k| {
+-                if (x.h != h) continue;
++                if (x.h.canonical() != h) continue;
+                 seen += 1;
+                 if (jc.enabled and b.jx.st >= jc.compiled and k < u) translated += 1;
+             }

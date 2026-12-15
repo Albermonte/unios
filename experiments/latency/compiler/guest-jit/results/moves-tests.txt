@@ -1,0 +1,26 @@
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-nosimd unit (wasm64+jit): 192 passed, 2 skipped, 0 failed; host: 72407 compiles, 72407 frees, 0 compile failures, 0 left installed, 11047 ms compiling 217417 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-chain unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72268 compiles, 72268 frees, 0 compile failures, 0 left installed, 8931 ms compiling 200586 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-nofma unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72294 compiles, 72294 frees, 0 compile failures, 0 left installed, 9013 ms compiling 199869 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64 unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72294 compiles, 72294 frees, 0 compile failures, 0 left installed, 14108 ms compiling 196880 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-v2-notail unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72273 compiles, 72273 frees, 0 compile failures, 0 left installed, 17689 ms compiling 200184 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-v2 unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72210 compiles, 72210 frees, 0 compile failures, 0 left installed, 14913 ms compiling 203364 KiB
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+ok   a64 lockstep          hello         ()
+ok   a64 lockstep          inttest       ()
+ok   a64 lockstep          simdmovetest  ()
+ok   a64 lockstep          cryptotest    ()
+ok   a64 lockstep          atomictest    ()
+ok   a64 lockstep          lsetest       ()
+ok   a64 lockstep          simdtest      ()
+ok   a64 lockstep          fptest        ()
+ok   a64 lockstep          simdfptest    ()
+ok   a64 lockstep          dottest       ()
+ok   a64 lockstep          bench         ()
+ok   a64 lockstep          kbench        ()
+skipped a64 wasm32+jit: /tmp/tests/vendor/toolchain/binaryen/bin/wasm-opt not found (set WASM_OPT)

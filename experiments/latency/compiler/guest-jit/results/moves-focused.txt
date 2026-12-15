@@ -1,0 +1,30 @@
+ok   wasm64+jit tests_a64_wasm.test_0
+ok   wasm64+jit a64.tier_tests.test.a64 tier: adjacent moves decode as pairs
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs keep every budget, entry, side exit, fault and register exact
+ok   wasm64+jit a64.jit.emit.test_0
+a64-v2 unit (wasm64+jit): 4 passed, 0 skipped, 0 failed; host: 17 compiles, 17 frees, 0 compile failures, 0 left installed, 2 ms compiling 40 KiB
+ok   wasm64+jit tests_a64_wasm.test_0
+ok   wasm64+jit a64.tier_tests.test.a64 tier: adjacent moves decode as pairs
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs keep every budget, entry, side exit, fault and register exact
+ok   wasm64+jit a64.jit.emit.test_0
+a64-nofma unit (wasm64+jit): 4 passed, 0 skipped, 0 failed; host: 17 compiles, 17 frees, 0 compile failures, 0 left installed, 1 ms compiling 26 KiB
+ok   wasm64+jit tests_a64_wasm.test_0
+ok   wasm64+jit a64.tier_tests.test.a64 tier: adjacent moves decode as pairs
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs keep every budget, entry, side exit, fault and register exact
+ok   wasm64+jit a64.jit.emit.test_0
+a64-nosimd unit (wasm64+jit): 4 passed, 0 skipped, 0 failed; host: 17 compiles, 17 frees, 0 compile failures, 0 left installed, 1 ms compiling 26 KiB
+ok   wasm64+jit tests_a64_wasm.test_0
+ok   wasm64+jit a64.tier_tests.test.a64 tier: adjacent moves decode as pairs
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs keep every budget, entry, side exit, fault and register exact
+ok   wasm64+jit a64.jit.emit.test_0
+a64 unit (wasm64+jit): 4 passed, 0 skipped, 0 failed; host: 17 compiles, 17 frees, 0 compile failures, 0 left installed, 2 ms compiling 26 KiB
+ok   wasm64+jit tests_a64_wasm.test_0
+ok   wasm64+jit a64.tier_tests.test.a64 tier: adjacent moves decode as pairs
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs keep every budget, entry, side exit, fault and register exact
+ok   wasm64+jit a64.jit.emit.test_0
+a64-v2-notail unit (wasm64+jit): 4 passed, 0 skipped, 0 failed; host: 17 compiles, 17 frees, 0 compile failures, 0 left installed, 3 ms compiling 51 KiB
+ok   wasm64+jit tests_a64_wasm.test_0
+ok   wasm64+jit a64.tier_tests.test.a64 tier: adjacent moves decode as pairs
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs keep every budget, entry, side exit, fault and register exact
+ok   wasm64+jit a64.jit.emit.test_0
+a64-chain unit (wasm64+jit): 4 passed, 0 skipped, 0 failed; host: 17 compiles, 17 frees, 0 compile failures, 0 left installed, 1 ms compiling 23 KiB

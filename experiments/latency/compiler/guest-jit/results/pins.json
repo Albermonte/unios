@@ -1,0 +1,44 @@
+{
+  "base": {
+    "archive": "987ac04fca9ab6c54dbbf7828d019ca123c9aa783195459b43881020aa025c3e",
+    "kernel": "3f40cc3ee8f1396c348085d1b016921062bc95473cbb1ed00fc667d85551636a",
+    "buildId": "377438813693b5ee5610a323729111b0e1cd5cc9fdde14820aa1dd0ed664ae92"
+  },
+  "upstream": {
+    "archive": "c472ed7fff47a1dffffac7afa8efb338931789db0f2b62a4ff4daebe17b961e2",
+    "kernel": "14690ba7d50bc4454839399981d23fb2b2e17bdfab24b32a17be5c55c51b71ef",
+    "buildId": "3f243cfa85ac6a35eafbd9be6a2e29f474e539a603c15e0af9f9ae500907cf90"
+  },
+  "fp": {
+    "archive": "41943405ee27ef61e4d1e862f2910da0cde1f43912adae8e4d569055c2d33c0f",
+    "kernel": "7b8ad2e6a05ddb7e51c26dcc263a531e76d4c74fade40c7836608801b2a7837e",
+    "buildId": "edec9f4bb039e752be296ac6b23dd87b1b3109d016c95a6b23a9fab2d56d4e0e"
+  },
+  "moves": {
+    "archive": "5fe44bd502a08fd612ba4cd0f41606a42e0781a7b6ae2c5561baaecf41122764",
+    "kernel": "fe1dfefdf70eca7b2a9e67090c55cecb554517d09d42b242a8a58ef0b3bf5620",
+    "buildId": "5bb8ef832ae733466dd93b7109932a7607a42d5509378140793f6f1873286212"
+  },
+  "retention": {
+    "archive": "da7dd4aeabcfda1598aab6c446d83693aaca7e236bf496034610885f7f24201e",
+    "kernel": "da3ae510942d96bb3b744a637bffd27248ce7a34b05d1e6abb486f968e3c9047",
+    "buildId": "75678db55e1fed52ed449b6d7c52addb91d2da659122dd9ac7363f26f030fa10"
+  },
+  "stats": {
+    "archive": "4bf8e1c8e7ca91159c217024972cbfb341a1826abb498467e32bb32f15ddbfe0",
+    "kernel": "aa29edb5e5a2d88dd24ae8d7a4d2aa4943679fafa1616d287e5376537839a35f",
+    "buildId": "cbd5d32dfb115df005ddb0a8e207575f43f1a74c83f2c1f7db2957da4105db99"
+  },
+  "release": {
+    "ikernel": "4fd370b9b22f1c1766fb8e3e84000e7ac3cf4356a4289e508a2488aedf40561f",
+    "base.cpio": "789b41840003ffb31c7d0581c3148325773a4fc69f9bdcca74cc0529e51cb43f",
+    "sdk/web.mjs": "7c7ac1d7ec3f8aa4012428e0aeb964df601c5e78832e7710580066af824ed501",
+    "kernel.wasm": "14a003075a5055c2d71144f404af56819427cc580b3418e32b3ab773f0a4f75a"
+  },
+  "config": "402ec0c0ed8edd6bd5ee5f6c0a9be4c31d5b6acbb9d2466fb24eb9efb886c138",
+  "move-stats": {
+    "archive": "efd24b83d896df92b22defde8a6a951f1356ac9e4b5127bbc670ed5e72e6542b",
+    "kernel": "a61c58f6f5fa73dcc3c92d943c3fe34bc6133a28072b6472f062f13d0354d29c",
+    "buildId": "13289b71f235cda66dd7e20e774135de2d1f634bf5e3ab81b404433637339e8f"
+  }
+}

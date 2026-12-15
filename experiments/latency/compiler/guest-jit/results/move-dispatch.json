@@ -1,0 +1,24 @@
+{
+  "mode": "move-stats",
+  "cpus": 6,
+  "canonical": 503528476,
+  "members": {
+    "movi": 37179231,
+    "mov": 52360692,
+    "add_i": 47231030
+  },
+  "pairs": {
+    "movi+movi": 1590430,
+    "movi+mov": 1004559,
+    "movi+add_i": 11698150,
+    "mov+movi": 4134400,
+    "mov+mov": 9171917,
+    "mov+add_i": 747056,
+    "add_i+movi": 2061949,
+    "add_i+mov": 6117120,
+    "add_i+add_i": 2901950
+  },
+  "saved": 39427531,
+  "dispatches": 464100945,
+  "savedFraction": 0.07830248512102024
+}

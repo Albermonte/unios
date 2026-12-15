@@ -1,0 +1,67 @@
+{
+  "cpus": [
+    {
+      "slowLookups": 2408034,
+      "revalidated": 1700806,
+      "decoded": 596836,
+      "nurseryResets": 33,
+      "conflicts": 339895,
+      "recovered": 109231,
+      "saved": 243373
+    },
+    {
+      "slowLookups": 2663190,
+      "revalidated": 1828294,
+      "decoded": 737263,
+      "nurseryResets": 38,
+      "conflicts": 437246,
+      "recovered": 96238,
+      "saved": 285365
+    },
+    {
+      "slowLookups": 5807793,
+      "revalidated": 3444079,
+      "decoded": 2095388,
+      "nurseryResets": 91,
+      "conflicts": 1340399,
+      "recovered": 267724,
+      "saved": 865411
+    },
+    {
+      "slowLookups": 1073148,
+      "revalidated": 735828,
+      "decoded": 305937,
+      "nurseryResets": 18,
+      "conflicts": 178482,
+      "recovered": 30397,
+      "saved": 96583
+    },
+    {
+      "slowLookups": 1672035,
+      "revalidated": 1228789,
+      "decoded": 387789,
+      "nurseryResets": 22,
+      "conflicts": 224709,
+      "recovered": 54860,
+      "saved": 143842
+    },
+    {
+      "slowLookups": 2245426,
+      "revalidated": 1619351,
+      "decoded": 541442,
+      "nurseryResets": 30,
+      "conflicts": 339617,
+      "recovered": 83386,
+      "saved": 210375
+    }
+  ],
+  "totals": {
+    "slowLookups": 15869626,
+    "revalidated": 10557147,
+    "decoded": 4664655,
+    "nurseryResets": 232,
+    "conflicts": 2860348,
+    "recovered": 641836,
+    "saved": 1844949
+  }
+}

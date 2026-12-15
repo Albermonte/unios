@@ -1,0 +1,20 @@
+a64-v2 unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 72193 compiles, 72193 frees, 0 compile failures, 0 left installed, 11856 ms compiling 203324 KiB
+a64-chain unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 72251 compiles, 72251 frees, 0 compile failures, 0 left installed, 11874 ms compiling 200563 KiB
+a64-nosimd unit (wasm64+jit): 189 passed, 2 skipped, 0 failed; host: 72390 compiles, 72390 frees, 0 compile failures, 0 left installed, 14324 ms compiling 217391 KiB
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+ok   a64 lockstep          hello         ()
+ok   a64 lockstep          inttest       ()
+ok   a64 lockstep          simdmovetest  ()
+ok   a64 lockstep          cryptotest    ()
+ok   a64 lockstep          atomictest    ()
+ok   a64 lockstep          lsetest       ()
+ok   a64 lockstep          simdtest      ()
+ok   a64 lockstep          fptest        ()
+ok   a64 lockstep          simdfptest    ()
+ok   a64 lockstep          dottest       ()
+ok   a64 lockstep          bench         ()
+ok   a64 lockstep          kbench        ()
+skipped a64 wasm32+jit: ./vendor/toolchain/binaryen/bin/wasm-opt not found (set WASM_OPT)
+a64 unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 72277 compiles, 72277 frees, 0 compile failures, 0 left installed, 21666 ms compiling 196854 KiB
+a64-nofma unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 72277 compiles, 72277 frees, 0 compile failures, 0 left installed, 16494 ms compiling 199843 KiB
+a64-v2-notail unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 72256 compiles, 72256 frees, 0 compile failures, 0 left installed, 9443 ms compiling 200132 KiB

@@ -1,0 +1,204 @@
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -147,7 +147,20 @@
+ /// compiled (`tenure`). A full nursery is reset without touching compiled
+ /// code (`resetNursery`); the tenured part is a ring whose oldest blocks
+ /// make room (their code is dropped).
+-const nops = 448 * 1024 - dtlb_extra_ops;
++const nops = 448 * 1024 - dtlb_extra_ops - @sizeOf(HeatTable) / @sizeOf(Slot);
++
++const Heat = extern struct {
++    pc: u64,
++    host: u64,
++    threshold: u32,
++    left: u32, // zero means empty
++};
++const HeatTable = [if (jc.enabled) 2048 else 0]Heat;
++
++fn heatIndex(pc: u64) usize {
++    return @intCast((pc *% 0x9e37_79b9_7f4a_7c15) >> 53);
++}
++
+ /// Ops given up for the data TLBs beyond 1024 entries each, the fill log and
+ /// the write-TLB reverse map (544.5 KiB), in steps of 1024 ops: 35K, so that
+ /// KW_CPU_SIZE stays. The nursery shrinks by as much.
+@@ -331,7 +344,10 @@
+     /// (`staleMarks`): checked, and of those, marks dropped.
+     pub const miss_checks = cd_hist + cd_n;
+     pub const mark_drops = miss_checks + 1;
+-    pub const end = mark_drops + 1;
++    pub const heat_saved = mark_drops + 1;
++    pub const heat_restored = heat_saved + 1;
++    pub const heat_progress = heat_restored + 1;
++    pub const end = heat_progress + 1;
+ };
+ 
+ pub inline fn gx(cpu: *Cpu, i: usize, n: u64) void {
+@@ -367,3 +383,4 @@
+     /// Per set: the way the next new block replaces.
+     victim: [nsets]u8,
++    heat: HeatTable,
+     ops: [nops]Slot,
+@@ -871,7 +888,11 @@
+     pub fn resetCache(self: *Cpu) void {
+         count(self, "resets", 1);
+         if (stats_on) for (&self.priv.blocks) |*b| a64_tier.axLost(self, b, true);
+-        if (jc.enabled) jc.releaseAll(self);
++        if (jc.enabled) {
++            jc.releaseAll(self);
++            const heat: [*]volatile Heat = &self.priv.heat;
++            for (0..self.priv.heat.len) |i| heat[i].left = 0;
++        }
+         // Volatile stores: no memset import in the wasm object.
+         const bs: [*]volatile Block = &self.priv.blocks;
+         for (0..nblocks) |i| {
+@@ -1136,6 +1157,29 @@
+         const b1 = &self.priv.blocks[set + 1];
+         if (b1.pc == pc and (b1.tgen == g0 or b1.tgen == g1)) return b1;
+         return self.lookupSlow(D, set, pc);
++    }
++
++    // One compiled way leaves the other way to all counting blocks in
++    // this set. Take the incoming countdown before saving its replacement
++    // in case both hash to the same entry. No decoded state survives here.
++    fn swapHeat(self: *Cpu, pc: u64, host: u64, b: *const Block, peer: *const Block) u32 {
++        const threshold = self.priv.jit.threshold;
++        var left = jc.never;
++        const entry = &self.priv.heat[heatIndex(pc)];
++        if (entry.left != 0 and entry.pc == pc) {
++            if (entry.host == host and entry.threshold == threshold) {
++                left = entry.left;
++                gx(self, Gx.heat_restored, 1);
++                gx(self, Gx.heat_progress, threshold - left);
++            }
++            entry.left = 0;
++        }
++        const s = b.jx.st;
++        if (peer.jx.st >= jc.compiled and s != jc.never and s < threshold) {
++            self.priv.heat[heatIndex(b.pc)] = .{ .pc = b.pc, .host = b.host, .threshold = threshold, .left = s };
++            gx(self, Gx.heat_saved, 1);
++        }
++        return left;
+     }
+ 
+     noinline fn lookupSlow(self: *Cpu, comptime D: type, set: usize, pc: u64) D.LookupError!*Block {
+@@ -1167,11 +1211,15 @@
+         const heat: u32 = if (jc.enabled and b.pc == pc and b.host == host and b.jx.st < jc.compiled) b.jx.st else jc.never;
+         if (stats_on) a64_tier.axDecode(self, b, pc, host);
+         if (stats_on and heat == jc.never) a64_tier.axLost(self, b, false);
++        const countdown = if (jc.enabled and b.pc != pc and b.pc != std.math.maxInt(u64))
++            self.swapHeat(pc, host, b, &self.priv.blocks[set + (1 - way)])
++        else
++            heat;
+         if (jc.enabled) jc.drop(self, b); // its code belongs to the old contents
+         D.decode(self, b, pc, host);
+         b.tgen = gen;
+         b.jx = if (jc.enabled) jc.newBlock(self) else .{};
+-        if (jc.enabled and heat != jc.never) b.jx.st = heat;
++        if (jc.enabled and countdown != jc.never) b.jx.st = countdown;
+         self.markCode(host & ~page_mask, b.mask);
+         return b;
+     }
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -916,7 +916,100 @@
+     try t.expectEqual(@as(u64, 40 * n), m.regs.x[0]);
+     try t.expect(m.cpu.priv.ops_used < 41 * n);
+ }
++
++const HeatConflict = struct {
++    const home = 0x100000;
++    const first = 0x110004;
++    // Same block set as home and first, same heat index as first.
++    const second = 0xa952a14;
++    const threshold: u32 = 12;
++
++    fn start(m: *Machine) !void {
++        for ([_]u64{ home, first, second }) |pc| {
++            try t.expectEqual(kwemu.blockSet(home), kwemu.blockSet(pc));
++            m.map(pc & ~@as(u64, 4095), m.frame(), R | X);
++            put(m, pc, 1);
++        }
++        m.cpu.priv.jit.threshold = 1;
++        try t.expect(try pass(m, home, 1) >= jc.compiled);
++        m.cpu.priv.jit.threshold = threshold;
++    }
++
++    fn put(m: *Machine, pc: u64, imm: u32) void {
++        const words = [_]u32{ A.addi(0, 0, imm), A.svc };
++        @memcpy(m.at(pc)[0..8], std.mem.sliceAsBytes(&words));
++    }
++
++    fn pass(m: *Machine, pc: u64, want: u64) !u32 {
++        m.regs.pc = pc;
++        m.regs.x[0] = 0;
++        const before = m.cpu.icount;
++        try expectEv(m, mach.EV_SYSCALL, m.run(2));
++        try t.expectEqual(before + 2, m.cpu.icount);
++        try t.expectEqual(pc + 8, m.regs.pc);
++        try t.expectEqual(want, m.regs.x[0]);
++        return (try m.cpu.lookupIn(tier.Blocks, pc)).jx.st;
++    }
++};
+ 
++test "a64 tier: a compiled neighbor displaces two countdowns through a nursery reset" {
++    if (!jc.enabled) return error.SkipZigTest;
++    const H = HeatConflict;
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    try H.start(&m);
++    for (1..6) |i| {
++        const left = H.threshold - 2 * @as(u32, @intCast(i));
++        try t.expectEqual(left, try H.pass(&m, H.first, 1));
++        if (i == 2) m.cpu.resetNursery();
++        try t.expectEqual(left, try H.pass(&m, H.second, 1));
++    }
++    try t.expect(try H.pass(&m, H.first, 1) >= jc.compiled);
++    try t.expect((try m.cpu.lookupIn(tier.Blocks, H.home)).jx.st >= jc.compiled);
++    if (kwemu.stats_on) {
++        const hb = &m.cpu.priv.stats.jit.hb;
++        try t.expectEqual(@as(u64, 10), hb[kwemu.Gx.base + kwemu.Gx.heat_saved]);
++        try t.expectEqual(@as(u64, 9), hb[kwemu.Gx.base + kwemu.Gx.heat_restored]);
++        try t.expectEqual(@as(u64, 50), hb[kwemu.Gx.base + kwemu.Gx.heat_progress]);
++    }
++}
++
++test "a64 tier: a displaced countdown never supplies ops or follows a remap" {
++    if (!jc.enabled) return error.SkipZigTest;
++    const H = HeatConflict;
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    try H.start(&m);
++    _ = try H.pass(&m, H.first, 1);
++    _ = try H.pass(&m, H.second, 1);
++    H.put(&m, H.first, 7);
++    try t.expectEqual(H.threshold - 4, try H.pass(&m, H.first, 7));
++    _ = try H.pass(&m, H.second, 1);
++    m.unmap(H.first);
++    try t.expectError(error.PageFault, m.cpu.lookupIn(tier.Blocks, H.first));
++    m.map(H.first & ~@as(u64, 4095), m.frame(), R | X);
++    H.put(&m, H.first, 9);
++    try t.expectEqual(H.threshold - 2, try H.pass(&m, H.first, 9));
++}
++
++test "a64 tier: displaced countdowns respect host cost changes and full resets" {
++    if (!jc.enabled) return error.SkipZigTest;
++    const H = HeatConflict;
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    try H.start(&m);
++    _ = try H.pass(&m, H.first, 1);
++    _ = try H.pass(&m, H.second, 1);
++    const other = try m.newCpu();
++    defer m.freeCpu(other);
++    try t.expectEqual(jc.never, (try other.lookupIn(tier.Blocks, H.first)).jx.st);
++    for (&other.priv.heat) |*entry| try t.expectEqual(@as(u32, 0), entry.left);
++    m.cpu.priv.jit.threshold *= 2;
++    try t.expectEqual(2 * H.threshold - 2, try H.pass(&m, H.first, 1));
++    m.cpu.resetCache();
++    for (&m.cpu.priv.heat) |*entry| try t.expectEqual(@as(u32, 0), entry.left);
++}
++
+ // ---- randomized block fuzz -------------------------------------------------------
+ 
+ const code_va: u64 = 0x10000;

@@ -1,4 +1,15 @@
 # Interactive iOS engineering log
+
+## 2026-12-15, guest compiler and restored Settings
+
+[Updated Unkernel and iDroid revisions, builds and raw measurements](compiler/guest-jit/README.md). Two initialized boots on the updated ABI 7 JIT reached Home in 86.93 and 88.70 s. The same Linux build with the earlier JIT took 99.58 and 99.78 s. Adding [paired moves](compiler/decoded-moves/README.md) removed 7.83% of decoded dispatches in one warm General interval but gave up the startup improvement. [Recovering evicted blocks](compiler/guest-jit/results/recovery.json) rescued 641,836 blocks in a separate interval that still decoded 4,664,655.
+
+Two fresh Chrome restores per build completed all 400 alternating Back and General actions. [Paired moves on the updated JIT vs release](compiler/guest-jit/results/paired-restored-combined.json) won 126/200 matched completions. Median paired change was -114 ms. The candidate still took 3199 ms at the median and 4154 ms at p95. Its two restores took 4.67 and 6.79 s. The second 100-action comparison was nearly even. Keep the current release.
+
+[FP conversions](compiler/fp-hot/README.md) saved 18.22% on the compiled conversion fixture but lost five of eight warm comparisons on the completed boot. A separate boot under high host load missed the launch. [Retaining displaced countdowns](compiler/heat-retention/README.md) increased compilation churn and lost all 12 compiled fixture comparisons. No firmware run for that policy.
+
+Next, isolate paired dispatch from the Linux and JIT update over long sessions. Use the [restore recipe](compiler/guest-jit/README.md#restored-navigation) with the upstream and moves B checkpoints, alternating the order. The three most frequent pairs accounted for 26,987,187 of 39,427,531 saved dispatches. Measure a three-pair decoder against both builds to check whether reducing decoder work recovers cold startup.
+
 ## 2026-12-12, guest execution
 
 Chrome 158, iPhone14,7 24B156, 2560 MiB, six vCPUs, 1x, 780x1688, syncLayers enabled. A [selected-thread diagnostic](compiler/pair-miss/README.md) counted 203 decoded and 43 compiled Settings leader samples around warm General. The diagnostic included five kernel samples and one other user sample. Profiling overhead precludes a speed claim.

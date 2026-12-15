@@ -1,0 +1,10 @@
+{
+  "mode": "stats",
+  "cpus": 6,
+  "canonical": 784437018,
+  "members": {
+    "movi": 57165272,
+    "mov": 74671061,
+    "add_i": 70460662
+  }
+}

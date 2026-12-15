@@ -1,0 +1,67 @@
+--- a/src/a64/fparith.zig
++++ b/src/a64/fparith.zig
+@@ -1065,3 +1065,64 @@
+     }
+     std.mem.doNotOptimizeAway(sink);
+ }
++
++fn expectConvertSame(comptime To: type, comptime From: type, a: From, rnd: Rounding, fpcr: u32) !void {
++    var expected_flags: u32 = c.FPSR_QC | DZC;
++    var actual_flags = expected_flags;
++    const expected = convertSlow(To, From, a, rnd, fpcr, &expected_flags);
++    const actual = convert(To, From, a, rnd, fpcr, &actual_flags);
++    if (expected != actual or expected_flags != actual_flags) {
++        std.debug.print("convert {s}->{s}, input 0x{x}, mode {s}, FPCR 0x{x}, result 0x{x}/0x{x}, FPSR 0x{x}/0x{x}\n", .{
++            @typeName(From), @typeName(To), a, @tagName(rnd), fpcr, actual, expected, actual_flags, expected_flags,
++        });
++        return error.TestUnexpectedResult;
++    }
++}
++
++test "a64 fparith: packed conversions match the general converter" {
++    const modes = [_]Rounding{ .tieeven, .posinf, .neginf, .zero, .tieaway, .odd };
++    for (0..16) |flags| {
++        const fpcr: u32 = (@as(u32, @intCast(flags & 7)) << 24) |
++            (if (flags & 8 != 0) c.FPCR_FZ16 else @as(u32, 0));
++        for (modes) |rnd| {
++            for (0..65536) |raw| {
++                const h: u16 = @intCast(raw);
++                try expectConvertSame(u32, u16, h, rnd, fpcr);
++                try expectConvertSame(u64, u16, h, rnd, fpcr);
++            }
++
++            inline for (.{ .{ u16, u32 }, .{ u16, u64 }, .{ u32, u64 } }) |pair| {
++                const To = pair[0];
++                const From = pair[1];
++                const pf = P(From);
++                const pt = P(To);
++                const shift = pf.mb - pt.mb;
++                const tie: From = @as(From, 1) << (shift - 1);
++                const remainders = [_]From{ 0, 1, tie - 1, tie, tie + 1, 2 * tie - 1 };
++                for (0..@as(usize, pf.emaxf) + 1) |exponent| {
++                    const ex = @as(From, @intCast(exponent)) << pf.mb;
++                    for ([_]From{ 0, 1, pt.mmask - 1, pt.mmask }) |kept| {
++                        for (remainders) |rem| {
++                            const a = ex | (kept << shift) | rem;
++                            try expectConvertSame(To, From, a, rnd, fpcr);
++                            try expectConvertSame(To, From, a | pf.sign, rnd, fpcr);
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    var prng = std.Random.DefaultPrng.init(0xfc47);
++    const r = prng.random();
++    for (0..100_000) |_| {
++        const rnd = modes[r.uintLessThan(usize, modes.len)];
++        const fpcr = r.int(u32) & c.FPCR_MASK;
++        const s = rndFp(u32, r);
++        const d = rndFp(u64, r);
++        try expectConvertSame(u64, u32, s, rnd, fpcr);
++        try expectConvertSame(u16, u32, s, rnd, fpcr);
++        try expectConvertSame(u16, u64, d, rnd, fpcr);
++        try expectConvertSame(u32, u64, d, rnd, fpcr);
++    }
++}

@@ -1,0 +1,56 @@
+--- a/src/a64/fparith.zig
++++ b/src/a64/fparith.zig
+@@ -687,6 +687,53 @@
+ /// use the alternative format under FPCR.AHP and are never flushed.
+ pub fn convert(comptime To: type, comptime From: type, a: From, rnd: Rounding, fpcr: u32, fl: *u32) To {
+     comptime std.debug.assert(To != From);
++    const pf = P(From);
++    const pt = P(To);
++    const mag = a & ~pf.sign;
++    const negative = a != mag;
++    const sign: To = if (negative) pt.sign else 0;
++    if (pt.mb > pf.mb) {
++        if (mag < pf.min_normal) {
++            if (mag == 0) return sign;
++            if (From != u16 and fpcr & c.FPCR_FZ != 0) {
++                fl.* |= IDC;
++                return sign;
++            }
++            // A source subnormal fits exactly as a destination normal.
++            const u = unpack(From, a);
++            const exponent: To = @intCast(u.e + pt.bias);
++            const fraction: To = @truncate(u.m >> pt.extra);
++            return sign | (exponent << pt.mb) | (fraction & pt.mmask);
++        }
++        if (mag < pf.inf or (From == u16 and fpcr & c.FPCR_AHP != 0)) {
++            const bias_delta: To = @as(To, pt.bias - pf.bias) << pt.mb;
++            return sign | ((@as(To, mag) << (pt.mb - pf.mb)) + bias_delta);
++        }
++    } else {
++        if (mag == 0) return sign;
++        const shift = pf.mb - pt.mb;
++        const bias_delta: From = @as(From, pf.bias - pt.bias) << pt.mb;
++        const lower: From = (bias_delta + pt.min_normal) << shift;
++        const upper: From = (bias_delta + pt.inf - 1) << shift;
++        // Through the exact largest IEEE normal, rounding cannot leave the normal range.
++        if (mag -% lower <= upper - lower) {
++            const rem = mag & ((@as(From, 1) << shift) - 1);
++            var result: To = @intCast((mag >> shift) - bias_delta);
++            if (rem != 0) {
++                fl.* |= IXC;
++                // Incrementing the packed fraction also carries into the exponent.
++                result += @intFromBool(roundUp(rnd, negative, result, rem, 1 << (shift - 1)));
++                result |= @intFromBool(rnd == .odd);
++            }
++            return sign | result;
++        }
++    }
++
++    return convertSlow(To, From, a, rnd, fpcr, fl);
++}
++
++noinline fn convertSlow(comptime To: type, comptime From: type, a: From, rnd: Rounding, fpcr: u32, fl: *u32) To {
++    @branchHint(.cold);
+     const ahp = fpcr & c.FPCR_AHP != 0;
+     const from_ahp = From == u16 and ahp;
+     const to_ahp = To == u16 and ahp;

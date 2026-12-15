@@ -1,0 +1,13 @@
+--- a/src/a64/opexec.zig
++++ b/src/a64/opexec.zig
+@@ -721,6 +721,10 @@
+         const r: Next = switch (@as(H, @enumFromInt(@as(u8, @truncate(w))))) {
+             inline else => |h| blk: {
+                 if (comptime h.isPair()) {
++                    if (kwemu.stats_on) {
++                        comptime std.debug.assert(H.pair_base == 90 and @intFromEnum(h) < 99);
++                        cpu.priv.stats.op_hist[@intFromEnum(h)] += 1;
++                    }
+                     countOp(cpu, comptime h.canonical());
+                     _ = doOp(comptime h.canonical(), w, o, x, cpu, end_pc);
+                     o += 1;
