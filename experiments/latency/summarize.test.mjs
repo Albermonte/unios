@@ -37,6 +37,18 @@ test('warm gate requires complete, trusted, full-clock navigation and strict lat
   assert.equal(summary().warmLatencyPassed, false);
   await record(95);
   assert.equal(summary().warmLatencyPassed, true);
+  await writeFile(join(dir, 'ready.json'), JSON.stringify({ clockDriftMs: 1 }));
+  assert.equal(summary().clockInterrupted, true);
+  for (let i = 1; i <= 100; i++) await record(i, { clockDriftMs: -2 });
+  assert.equal(summary().warmLatencyPassed, true);
+  for (const clockDriftMs of [-1000, 331000, null]) {
+    await record(9, { clockDriftMs });
+    const interrupted = summary();
+    assert.equal(interrupted.runFailed, true);
+    assert.equal(interrupted.warmLatencyPassed, false);
+    assert.equal(interrupted.warmSucceeded, 100);
+  }
+  await record(9, { clockDriftMs: 0 });
   await writeFile(join(dir, 'failure.json'), '{}');
   assert.equal(summary().warmLatencyPassed, false);
 });

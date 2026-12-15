@@ -1,0 +1,24 @@
+--- a/src/a64/opexec.zig
++++ b/src/a64/opexec.zig
+@@ -126,6 +126,9 @@
+ 
+ inline fn ld(comptime T: type, cpu: *Cpu, va: u64) ?T {
+     if (cpu.readFast(va, @sizeOf(T))) |hst| return Cpu.hostRead(T, hst);
++    return checkedLoad(T, cpu, va);
++}
++inline fn checkedLoad(comptime T: type, cpu: *Cpu, va: u64) ?T {
+     const v = ldSlow(T, cpu, va);
+     if (cpu.priv.a64.fault != 0) {
+         cpu.priv.a64.fault = 0;
+@@ -158,8 +161,9 @@
+ inline fn ld2(comptime T: type, cpu: *Cpu, va: u64) ?Two {
+     if (cpu.readFast(va, 2 * @sizeOf(T))) |hst|
+         return .{ .a = Cpu.hostRead(T, hst), .b = Cpu.hostRead(T, hst + @sizeOf(T)) };
+-    const a = ld(T, cpu, va) orelse return null;
+-    const b = ld(T, cpu, va +% @sizeOf(T)) orelse return null;
++    // Cpu.load in ldSlow already checks each address against the TLB.
++    const a = checkedLoad(T, cpu, va) orelse return null;
++    const b = checkedLoad(T, cpu, va +% @sizeOf(T)) orelse return null;
+     return .{ .a = a, .b = b };
+ }
+ /// Store the low T of v[0..n] at va, va + size, ..., all or nothing.

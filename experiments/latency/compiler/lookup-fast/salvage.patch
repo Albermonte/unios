@@ -1,0 +1,332 @@
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -147,7 +147,7 @@
+ /// compiled (`tenure`). A full nursery is reset without touching compiled
+ /// code (`resetNursery`); the tenured part is a ring whose oldest blocks
+ /// make room (their code is dropped).
+-const nops = 448 * 1024 - dtlb_extra_ops;
++const nops = 448 * 1024 - dtlb_extra_ops - salvage_ops;
+ /// Ops given up for the data TLBs beyond 1024 entries each, the fill log and
+ /// the write-TLB reverse map (544.5 KiB), in steps of 1024 ops: 35K, so that
+ /// KW_CPU_SIZE stays. The nursery shrinks by as much.
+@@ -155,6 +155,16 @@
+     const extra: usize = 2 * (dtlb_n - 1024) * @sizeOf(Tlb) + @sizeOf(DLog) + @sizeOf(WRmap);
+     break :blk (extra + 16 * 1024 - 1) / (16 * 1024) * 1024;
+ };
++/// Salvage buffer: block records evicted from the table by a conflict
++/// while their ops stay in the nursery (`salvageKeep`). A later miss on the
++/// same pc revalidates the record against memory and puts it back instead
++/// of decoding the block again (`lookupSlow`). Direct mapped by a hash that
++/// differs from `blockSet`, so blocks that share a table set spread out.
++const salvage_bits = 11;
++const nsalvage = 1 << salvage_bits;
++/// Ops given up for the salvage buffer, in steps of 1024 ops, so that
++/// KW_CPU_SIZE stays. The nursery shrinks by as much.
++const salvage_ops = (nsalvage * @sizeOf(Block) + 16 * 1024 - 1) / (16 * 1024) * 1024;
+ /// The tenured ring's size in ops (the nursery has the rest, 285K): it holds
+ /// the compiled set of one run of a Bun-based program, and a smaller
+ /// nursery made npm slower (a64/performance.md, Tenured ring).
+@@ -331,7 +341,11 @@
+     /// (`staleMarks`): checked, and of those, marks dropped.
+     pub const miss_checks = cd_hist + cd_n;
+     pub const mark_drops = miss_checks + 1;
+-    pub const end = mark_drops + 1;
++    /// Table misses served from the salvage buffer, and evicted blocks
++    /// it kept (`salvageKeep`).
++    pub const salvaged = mark_drops + 1;
++    pub const salvage_kept = salvaged + 1;
++    pub const end = salvage_kept + 1;
+ };
+ 
+ pub inline fn gx(cpu: *Cpu, i: usize, n: u64) void {
+@@ -366,6 +380,9 @@
+     blocks: [nblocks]Block,
+     /// Per set: the way the next new block replaces.
+     victim: [nsets]u8,
++    /// Evicted blocks whose ops are still in the nursery (`nsalvage`);
++    /// pc = maxInt(u64): empty.
++    salvage: [nsalvage]Block,
+     ops: [nops]Slot,
+     /// JIT tier bookkeeping (-Dkwemu-jit); empty otherwise.
+     jit: jc.State,
+@@ -392,6 +409,11 @@
+ pub inline fn blockSet(pc: u64) usize {
+     return @intCast((((pc >> 1) ^ (pc >> 15)) & (nsets - 1)) * 2);
+ }
++/// Entry of pc in the salvage buffer: a multiplicative hash of every pc
++/// bit, unlike `blockSet`.
++pub inline fn salvageIndex(pc: u64) usize {
++    return @intCast(((pc >> 2) *% 0x9e37_79b9_7f4a_7c15) >> (64 - salvage_bits));
++}
+ 
+ pub const Cpu = extern struct {
+     phys_base: u64,
+@@ -879,11 +901,18 @@
+             bs[i].tgen = no_tgen;
+         }
+         self.clearMarks();
++        self.clearSalvage();
+         self.priv.ops_used = 0;
+         self.priv.ten_head = self.priv.nursery;
+         self.priv.ten_tail = self.priv.nursery;
+     }
+ 
++    /// Forget every salvaged block (its ops are about to be discarded).
++    fn clearSalvage(self: *Cpu) void {
++        const ss: [*]volatile Block = &self.priv.salvage;
++        for (0..nsalvage) |i| ss[i].pc = std.math.maxInt(u64);
++    }
++
+     fn clearMarks(self: *Cpu) void {
+         const ms: [*]volatile Mark = &self.priv.marks;
+         for (0..nmarks) |i| {
+@@ -930,6 +959,7 @@
+             if (m.mask != 0) self.rmapFlag(m.key & ~page_mask);
+         }
+         if (rmap_check) self.rmapCheck();
++        self.clearSalvage();
+         self.priv.ops_used = 0;
+     }
+ 
+@@ -1151,7 +1181,6 @@
+                 return b;
+             }
+         }
+-        count(self, "decoded", 1);
+         const v = &self.priv.victim[set / 2];
+         // Reuse a way that already holds this pc (stale copy), else the victim.
+         const way: usize = if (self.priv.blocks[set].pc == pc) 0 else if (self.priv.blocks[set + 1].pc == pc) 1 else blk: {
+@@ -1160,13 +1189,33 @@
+             break :blk w;
+         };
+         const b = &self.priv.blocks[set + way];
++        // An evicted copy of this block whose ops are still in the nursery:
++        // the same checks as a revalidation (pc, host, raw words) put it
++        // back with its compile countdown, and the way's block takes its
++        // place in the salvage buffer.
++        const s = &self.priv.salvage[salvageIndex(pc)];
++        if (s.pc == pc and s.host == host and s.op < self.priv.ops_used and D.validate(self, s)) {
++            const back = s.*;
++            s.pc = std.math.maxInt(u64);
++            gx(self, Gx.salvaged, 1);
++            const kept = self.salvageKeep(b, pc, host);
++            if (stats_on and !kept) a64_tier.axLost(self, b, false);
++            if (jc.enabled) jc.drop(self, b);
++            b.* = back;
++            b.tgen = gen;
++            if (jc.enabled) b.jx.hits = 0;
++            self.markCode(host & ~page_mask, b.mask);
++            return b;
++        }
++        count(self, "decoded", 1);
+         if (self.priv.ops_used + D.max_slots > self.priv.nursery) self.resetNursery();
+         // The same pc and host decoded again (after a reset discarded its
+         // ops, or with new contents): it goes on counting towards the
+         // compile threshold.
+         const heat: u32 = if (jc.enabled and b.pc == pc and b.host == host and b.jx.st < jc.compiled) b.jx.st else jc.never;
++        const kept = self.salvageKeep(b, pc, host);
+         if (stats_on) a64_tier.axDecode(self, b, pc, host);
+-        if (stats_on and heat == jc.never) a64_tier.axLost(self, b, false);
++        if (stats_on and heat == jc.never and !kept) a64_tier.axLost(self, b, false);
+         if (jc.enabled) jc.drop(self, b); // its code belongs to the old contents
+         D.decode(self, b, pc, host);
+         b.tgen = gen;
+@@ -1176,6 +1225,19 @@
+         return b;
+     }
+ 
++    /// Way `b` is about to receive pc at host: keep its block in the
++    /// salvage buffer if it is another block (another pc, or the same pc
++    /// at another host) whose ops are in the nursery. Tenured ops (compiled
++    /// blocks) and discarded ones are numbered at or past `ops_used`. True
++    /// if kept.
++    inline fn salvageKeep(self: *Cpu, b: *const Block, pc: u64, host: u64) bool {
++        if (b.pc == std.math.maxInt(u64) or b.op >= self.priv.ops_used) return false;
++        if (b.pc == pc and b.host == host) return false;
++        self.priv.salvage[salvageIndex(b.pc)] = b.*;
++        gx(self, Gx.salvage_kept, 1);
++        return true;
++    }
++
+     /// The op arena as `T` (a 16-byte op type of some ISA).
+     pub inline fn opArena(self: *Cpu, comptime T: type) [*]T {
+         comptime std.debug.assert(@sizeOf(T) == @sizeOf(Slot) and @alignOf(T) <= @alignOf(Slot));
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -915,6 +915,176 @@
+     try expectEv(&m, mach.EV_SYSCALL, m.run(1 << 40));
+     try t.expectEqual(@as(u64, 40 * n), m.regs.x[0]);
+     try t.expect(m.cpu.priv.ops_used < 41 * n);
++}
++
++// ---- salvage buffer ----------------------------------------------------------------
++
++/// Three blocks whose pcs share a block-table set (pc bits 2 and 16, 3 and
++/// 17 cancel in `blockSet`) on pages in different exec-TLB sets, so only
++/// the table conflicts.
++const Salv = struct {
++    const pcs = [_]u64{ 0x100000, 0x110004, 0x120008 };
++
++    /// `add x0, x0, #k + 1; svc` at pcs[k].
++    fn programs(m: *Machine) void {
++        for (pcs, 0..) |pc, k| {
++            var w = [_]u32{A.nop} ** 4;
++            const at = (pc & 0xfff) / 4;
++            w[at] = A.addi(0, 0, @intCast(k + 1));
++            w[at + 1] = A.svc;
++            m.code(pc & ~@as(u64, 0xfff), w[0 .. at + 2]);
++        }
++    }
++    fn put(m: *Machine, pc: u64, imm: u32) void {
++        const w = [_]u32{ A.addi(0, 0, imm), A.svc };
++        @memcpy(m.at(pc)[0..8], std.mem.sliceAsBytes(&w));
++    }
++    fn go(m: *Machine, pc: u64) !u64 {
++        m.regs.x[0] = 0;
++        m.regs.pc = pc;
++        try expectEv(m, mach.EV_SYSCALL, m.run(100));
++        return m.regs.x[0];
++    }
++    fn cached(m: *Machine, pc: u64) ?*kwemu.Block {
++        const set = kwemu.blockSet(pc);
++        for (m.cpu.priv.blocks[set..][0..2]) |*b| if (b.pc == pc) return b;
++        return null;
++    }
++    fn evicted(m: *Machine) u64 {
++        for (pcs) |pc| if (cached(m, pc) == null) return pc;
++        unreachable;
++    }
++    /// Counting blocks that do not compile during the test.
++    const threshold: u32 = 1 << 20;
++    fn init() !Machine {
++        var m = try Machine.init(t.allocator);
++        if (jc.enabled) m.cpu.priv.jit.threshold = threshold;
++        programs(&m);
++        return m;
++    }
++};
++
++test "a64 tier: blocks that a set conflict evicted come back from the salvage buffer" {
++    try t.expectEqual(kwemu.blockSet(Salv.pcs[0]), kwemu.blockSet(Salv.pcs[1]));
++    try t.expectEqual(kwemu.blockSet(Salv.pcs[0]), kwemu.blockSet(Salv.pcs[2]));
++    try t.expect(kwemu.salvageIndex(Salv.pcs[0]) != kwemu.salvageIndex(Salv.pcs[1]));
++    try t.expect(kwemu.salvageIndex(Salv.pcs[0]) != kwemu.salvageIndex(Salv.pcs[2]));
++    try t.expect(kwemu.salvageIndex(Salv.pcs[1]) != kwemu.salvageIndex(Salv.pcs[2]));
++    var m = try Salv.init();
++    defer m.deinit();
++    for (Salv.pcs, 1..) |pc, k| try t.expectEqual(@as(u64, k), try Salv.go(&m, pc));
++    const used = m.cpu.priv.ops_used;
++    var misses: usize = 0;
++    for (0..20) |_| for (Salv.pcs, 1..) |pc, k| {
++        if (Salv.cached(&m, pc) == null) misses += 1;
++        try t.expectEqual(@as(u64, k), try Salv.go(&m, pc));
++        const b = Salv.cached(&m, pc).?;
++        // Its decode and, with the JIT, its countdown progress came back.
++        if (jc.enabled) try t.expect(b.jx.st < Salv.threshold);
++    };
++    try t.expect(misses >= 20);
++    try t.expectEqual(used, m.cpu.priv.ops_used);
++}
++
++test "a64 tier: a salvaged block is checked against memory: rewritten, remapped, nursery reset" {
++    var m = try Salv.init();
++    defer m.deinit();
++    for (Salv.pcs, 1..) |pc, k| try t.expectEqual(@as(u64, k), try Salv.go(&m, pc));
++    // Rewritten without a flush (a writer kwemu does not track): the
++    // salvaged copy no longer matches, the block is decoded again.
++    const e = Salv.evicted(&m);
++    Salv.put(&m, e, 40);
++    var used = m.cpu.priv.ops_used;
++    try t.expectEqual(@as(u64, 40), try Salv.go(&m, e));
++    try t.expect(m.cpu.priv.ops_used > used);
++    // Remapped to a frame with other code.
++    const f = Salv.evicted(&m);
++    const pa = m.frame();
++    @memcpy(m.bytes(pa), m.at(f & ~@as(u64, 0xfff))[0..4096]);
++    m.map(f & ~@as(u64, 0xfff), pa, R | X);
++    Salv.put(&m, f, 50);
++    used = m.cpu.priv.ops_used;
++    try t.expectEqual(@as(u64, 50), try Salv.go(&m, f));
++    try t.expect(m.cpu.priv.ops_used > used);
++    // A nursery reset discards the ops the salvage buffer points to.
++    m.cpu.resetNursery();
++    for (m.cpu.priv.salvage) |s| try t.expectEqual(std.math.maxInt(u64), s.pc);
++    for (0..3) |_| for (Salv.pcs) |pc| {
++        const want: u64 = if (pc == e) 40 else if (pc == f) 50 else for (Salv.pcs, 1..) |q, k| {
++            if (q == pc) break k;
++        } else unreachable;
++        try t.expectEqual(want, try Salv.go(&m, pc));
++    };
++}
++
++test "a64 tier: one pc at two hosts in turn (two address spaces) runs the code of the current one" {
++    var m = try Salv.init();
++    defer m.deinit();
++    const pc = Salv.pcs[0];
++    const page = pc & ~@as(u64, 0xfff);
++    const one = m.paOf(page);
++    const two = m.frame();
++    @memcpy(m.bytes(two), m.bytes(one));
++    m.map(page, two, R | X);
++    Salv.put(&m, pc, 2);
++    m.map(page, one, R | X);
++    try t.expectEqual(@as(u64, 1), try Salv.go(&m, pc));
++    m.map(page, two, R | X);
++    try t.expectEqual(@as(u64, 2), try Salv.go(&m, pc));
++    const used = m.cpu.priv.ops_used;
++    for (0..10) |_| {
++        m.map(page, one, R | X);
++        try t.expectEqual(@as(u64, 1), try Salv.go(&m, pc));
++        m.map(page, two, R | X);
++        try t.expectEqual(@as(u64, 2), try Salv.go(&m, pc));
++    }
++    try t.expectEqual(used, m.cpu.priv.ops_used);
++    // The copy kept for the other host is checked too.
++    @memcpy(m.bytes(one)[0..8], std.mem.sliceAsBytes(&[_]u32{ A.addi(0, 0, 7), A.svc }));
++    m.map(page, one, R | X);
++    try t.expectEqual(@as(u64, 7), try Salv.go(&m, pc));
++}
++
++test "a64 tier: blocks in one set calling each other match the reference loop at every budget" {
++    // A: add #1, b B; B: add #2, b C; C: subs x1, b.ne A, svc. Each block
++    // branches to another page, so every pass looks the next one up, and
++    // the three share a table set.
++    const a = Salv.pcs[0];
++    const b = Salv.pcs[1];
++    const cc = Salv.pcs[2];
++    const off = struct {
++        fn f(from: u64, to: u64) i32 {
++            return @intCast(@divExact(@as(i64, @bitCast(to -% from)), 4));
++        }
++    }.f;
++    var ms: [2]Machine = .{ try Salv.init(), try Salv.init() };
++    defer for (&ms) |*mm| mm.deinit();
++    for (&ms) |*mm| {
++        @memcpy(mm.at(a)[0..8], std.mem.sliceAsBytes(&[_]u32{ A.addi(0, 0, 1), A.b(off(a + 4, b)) }));
++        @memcpy(mm.at(b)[0..8], std.mem.sliceAsBytes(&[_]u32{ A.addi(0, 0, 2), A.b(off(b + 4, cc)) }));
++        @memcpy(mm.at(cc)[0..12], std.mem.sliceAsBytes(&[_]u32{ A.subsi(1, 1, 1), A.bcond(1, off(cc + 4, a)), A.svc }));
++    }
++    for (1..23) |budget| {
++        for (&ms) |*mm| {
++            mm.regs = .{};
++            mm.regs.x[1] = 25;
++            mm.regs.pc = a;
++        }
++        var steps: usize = 0;
++        while (true) : (steps += 1) {
++            const ev = ms[0].run(budget);
++            const ev_ref = ms[1].runRef(budget);
++            try t.expectEqual(ev_ref, ev);
++            try t.expectEqualSlices(u64, &ms[1].regs.x, &ms[0].regs.x);
++            try t.expectEqual(ms[1].regs.pc, ms[0].regs.pc);
++            try t.expectEqual(ms[1].regs.nzcv, ms[0].regs.nzcv);
++            try t.expectEqual(ms[1].cpu.budget, ms[0].cpu.budget);
++            if (ev == mach.EV_SYSCALL) break;
++            try t.expectEqual(@as(u32, mach.EV_BUDGET), ev);
++            try t.expect(steps < 1000);
++        }
++        try t.expectEqual(@as(u64, 75), ms[0].regs.x[0]);
++    }
+ }
+ 
+ // ---- randomized block fuzz -------------------------------------------------------

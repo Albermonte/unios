@@ -1,0 +1,44 @@
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+ok   a64 lockstep          hello         ()
+ok   a64 lockstep          inttest       ()
+ok   a64 lockstep          simdmovetest  ()
+ok   a64 lockstep          cryptotest    ()
+ok   a64 lockstep          atomictest    ()
+ok   a64 lockstep          lsetest       ()
+ok   a64 lockstep          simdtest      ()
+ok   a64 lockstep          fptest        ()
+ok   a64 lockstep          simdfptest    ()
+ok   a64 lockstep          dottest       ()
+ok   a64 lockstep          bench         ()
+ok   a64 lockstep          kbench        ()
+skipped a64 wasm32+jit: /work/vendor/toolchain/binaryen/bin/wasm-opt not found (set WASM_OPT)
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory preserves signed loads, order and base aliases
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory falls back at page boundaries and preserves precise faults
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped stores hand back on a marked code page
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped zero products preserve signs and exceptional factors
+a64-v2-notail unit (wasm64+jit): 189 passed, 1 skipped, 0 failed; host: 74869 compiles, 74869 frees, 0 compile failures, 0 left installed, 10529 ms compiling 234784 KiB
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory preserves signed loads, order and base aliases
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory falls back at page boundaries and preserves precise faults
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped stores hand back on a marked code page
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped zero products preserve signs and exceptional factors
+a64-v2 unit (wasm64+jit): 189 passed, 1 skipped, 0 failed; host: 74759 compiles, 74759 frees, 0 compile failures, 0 left installed, 10273 ms compiling 231752 KiB
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory preserves signed loads, order and base aliases
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory falls back at page boundaries and preserves precise faults
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped stores hand back on a marked code page
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped zero products preserve signs and exceptional factors
+a64-chain unit (wasm64+jit): 189 passed, 1 skipped, 0 failed; host: 74772 compiles, 74772 frees, 0 compile failures, 0 left installed, 9707 ms compiling 227567 KiB
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory preserves signed loads, order and base aliases
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory falls back at page boundaries and preserves precise faults
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped stores hand back on a marked code page
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped zero products preserve signs and exceptional factors
+a64-nosimd unit (wasm64+jit): 189 passed, 1 skipped, 0 failed; host: 75054 compiles, 75054 frees, 0 compile failures, 0 left installed, 11380 ms compiling 253064 KiB
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory preserves signed loads, order and base aliases
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory falls back at page boundaries and preserves precise faults
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped stores hand back on a marked code page
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped zero products preserve signs and exceptional factors
+a64 unit (wasm64+jit): 189 passed, 1 skipped, 0 failed; host: 74886 compiles, 74886 frees, 0 compile failures, 0 left installed, 10135 ms compiling 231445 KiB
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory preserves signed loads, order and base aliases
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped memory falls back at page boundaries and preserves precise faults
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped stores hand back on a marked code page
+ok   wasm64+jit a64.jit.tests.test.a64 jit: grouped zero products preserve signs and exceptional factors
+a64-nofma unit (wasm64+jit): 189 passed, 1 skipped, 0 failed; host: 74886 compiles, 74886 frees, 0 compile failures, 0 left installed, 9961 ms compiling 234491 KiB

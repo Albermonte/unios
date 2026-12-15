@@ -1,5 +1,7 @@
 // Runs inside the panel page. All timestamps share the page's monotonic clock.
 export async function observePanel(reference) {
+  // A sleeping host can pause Chromium's monotonic clock between two frames.
+  const wallOrigin = Date.now() - performance.now();
   const width = 240, height = 520;
   const target = new OffscreenCanvas(width, height);
   const context = target.getContext('2d', { willReadFrequently: true });
@@ -51,6 +53,7 @@ export async function observePanel(reference) {
   }
 
   const probe = window.latencyProbe = { frames: [], input: [], last: null, firstSeen: {}, recording: false };
+  probe.clockDriftMs = () => Math.round(Date.now() - performance.now() - wallOrigin);
   let latestPixels, touchPixels;
   function different(a, b) {
     if (!a) return false;

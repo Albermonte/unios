@@ -1,0 +1,9 @@
+a64-chain unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 74763 compiles, 74763 frees, 0 compile failures, 0 left installed, 8502 ms compiling 227567 KiB
+a64 unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 74877 compiles, 74877 frees, 0 compile failures, 0 left installed, 8883 ms compiling 231448 KiB
+a64-nosimd unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 75049 compiles, 75049 frees, 0 compile failures, 0 left installed, 14246 ms compiling 253151 KiB
+a64-v2 unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 74752 compiles, 74752 frees, 0 compile failures, 0 left installed, 11255 ms compiling 231765 KiB
+a64-v2-notail unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 74860 compiles, 74860 frees, 0 compile failures, 0 left installed, 9829 ms compiling 234787 KiB
+a64-nofma unit (wasm64+jit): 190 passed, 1 skipped, 0 failed; host: 74877 compiles, 74877 frees, 0 compile failures, 0 left installed, 10911 ms compiling 234495 KiB
+a64-unit native ReleaseSafe (-Dkwemu-jit=true -Dkwemu-atomics=true): 247 pass, 10 skip (257 total)
+a64-unit native ReleaseSafe (-Dkwemu-jit=false): 247 pass, 10 skip (257 total)
+a64-unit native ReleaseSafe (-Dkwemu-stats=true -Dkwemu-jit=true -Dkwemu-atomics=true): 247 pass, 10 skip (257 total)

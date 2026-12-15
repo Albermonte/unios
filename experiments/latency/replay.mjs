@@ -164,7 +164,8 @@ async function tap(source, destination, setting, warm = false) {
   const observed = await page.evaluate(() => {
     const p = window.latencyProbe;
     p.recording = false;
-    return { frames: p.frames, input: p.input, final: p.last, power: document.querySelector('canvas').dataset.power };
+    return { frames: p.frames, input: p.input, final: p.last, clockDriftMs: p.clockDriftMs(),
+      power: document.querySelector('canvas').dataset.power };
   });
   if (profileThisTap) await captureProfile('cpu-after');
   const translationsAfter = translationsBefore ? await translationTotals() : undefined;
@@ -217,6 +218,7 @@ try {
   const firstFrameMs = await page.evaluate(screen => window.latencyProbe.firstSeen[screen], initial);
   const bootTasks = await inspect();
   const start = { initial, firstFrameMs, bootTasks, url, chrome: browser.browser().version(), preparedDigest: bank?.bankSha256,
+    clockDriftMs: await page.evaluate(() => window.latencyProbe.clockDriftMs()),
     config: await page.evaluate(async () => (await fetch(document.documentElement.hasAttribute('data-hosted') ? '/runtime.json' : '/config')).json()) };
   await writeFile(join(output, 'ready.json'), JSON.stringify(start) + '\n');
   log('ready', start);

@@ -5,7 +5,8 @@ case ${2:-lock} in
   lock) patch=experiments/latency/startup/lock.patch ;;
   bgra) patch=experiments/latency/scanout/bgra.patch ;;
   artwork) patch=experiments/latency/display/artwork.patch ;;
-  *) echo "Expected lock, bgra or artwork" >&2; exit 2 ;;
+  ipc) patch=experiments/latency/guest-runtime/compact-ipc.patch ;;
+  *) echo "Expected lock, bgra, artwork or ipc" >&2; exit 2 ;;
 esac
 ndk=${ANDROID_NDK_HOME:-$HOME/Library/Android/sdk/ndk/29.0.14206865}
 bin=${NDK_LLVM_BIN:-$ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin}

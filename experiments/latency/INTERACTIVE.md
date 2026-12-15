@@ -1,4 +1,15 @@
 # Interactive iOS engineering log
+## 2026-12-12, guest execution
+
+Chrome 158, iPhone14,7 24B156, 2560 MiB, six vCPUs, 1x, 780x1688, syncLayers enabled. A [selected-thread diagnostic](compiler/pair-miss/README.md) counted 203 decoded and 43 compiled Settings leader samples around warm General. The diagnostic included five kernel samples and one other user sample. Profiling overhead precludes a speed claim.
+
+- [Sharing adjacent JIT memory checks](compiler/jit-hot/README.md) reduced emitted bytes. Only 4/10 warm completions after cold boot and 1/10 after restore improved.
+- [Reusing evicted decoded blocks](compiler/lookup-fast/README.md) reduced thread CPU on deliberately conflicting code. Two uninterrupted cold-start pairs gave only 20 ms median paired improvement over 20 warm actions. The restored treatment reached General in 2.64 s and completed 10/10 actions.
+- [Packing Mach messages](guest-runtime/README.md) passed the allocator tests and reached all eight destinations but lost seven paired comparisons. The [paired-load interpreter change](compiler/pair-miss/README.md) regressed on both fixtures.
+
+One diagnostic lacked a sampler. A separate cold series had a wall-clock discontinuity. Both are retained. The replay now measures wall time against browser monotonic time from page initialization and marks a run failed if drift reaches one second or samples are missing in a drift-enabled run. Historical summaries lack this check. No candidate replaced release code.
+
+Next, measure actual recovered blocks per vCPU. Apply the [counter recipe](compiler/counters/README.md) to the [reuse source](compiler/lookup-fast/README.md), keeping statistics builds separate from timing builds. Compare hb[137] and hb[138] against conflict misses and nursery resets on trial 4. Check whether saves survive long enough to make compilation worthwhile before increasing capacity.
 
 ## 2026-12-12, afternoon
 

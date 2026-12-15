@@ -1,0 +1,362 @@
+diff --git a/src/a64/jit/emit.zig b/src/a64/jit/emit.zig
+--- a/src/a64/jit/emit.zig
++++ b/src/a64/jit/emit.zig
+@@ -188,9 +188,12 @@
+     switch (family(o.h)) {
+         .alu => alu.emit(e, o, at),
+         .bits => bits.emit(e, o, at),
+-        .mem => mem.emit(e, o, at),
++        .mem => {
++            const group_offset = mem.groupAddress(e, o, at);
++            mem.emit(e, o, at, group_offset);
++        },
+         .branch => branch.emit(e, o, at),
+-        .none => if (fast) |f| gen.emit(e, f, at) else if (aok) atomic.emit(e, aa.?, at) else if (zl) |l| mem.emit(e, l, at) else if (vok) vec.emit(e, vv.?, at) else if (cok) crc.emit(e, cc.?, at) else if (e.table) generic(e, o, at) else e.handBack(at.k, at.pc),
++        .none => if (fast) |f| gen.emit(e, f, at) else if (aok) atomic.emit(e, aa.?, at) else if (zl) |l| mem.emit(e, l, at, null) else if (vok) vec.emit(e, vv.?, at) else if (cok) crc.emit(e, cc.?, at) else if (e.table) generic(e, o, at) else e.handBack(at.k, at.pc),
+     }
+ }
+ 
+diff --git a/src/a64/jit/mem.zig b/src/a64/jit/mem.zig
+--- a/src/a64/jit/mem.zig
++++ b/src/a64/jit/mem.zig
+@@ -7,7 +7,8 @@
+ //! The rule: compute the address into
+ //! cm.l_va, check the data TLB inline (`e.tlbCheck`: tag == vpn of the
+ //! access's last byte, so a pair or a Q access checks its whole range
+-//! once), and on a miss hand the op back BEFORE it executes (no register,
++//! once). Nearby immediate accesses of one kind can share a check, below.
++//! On a miss hand the op back BEFORE it executes (no register,
+ //! no writeback, no store done): faults, page straddles (also an access
+ //! that wraps past 2^64), stores into pages holding decoded code
+ //! (code_flag), and an LDP/STP Q whose 32 bytes cross a page end all go
+@@ -41,9 +42,12 @@
+ };
+ 
+ /// This family's part of the module's emission state (`e.x.mem`).
+-pub const Ext = struct {};
+-
+-/// The host address of a pair or Q access (i64), kept for its other parts.
++pub const Ext = struct {
++    group_end: usize = 0,
++    group_start: i64 = 0,
++};
++
++/// The checked host address of a multi-part access or a group (i64).
+ const l_host: u32 = cm.l_mem;
+ 
+ /// Bytes of one element of kind h (one register of a pair, a Q half: 8).
+@@ -209,7 +213,82 @@
+ 
+ // ---- emission -----------------------------------------------------------------
+ 
+-pub fn emit(e: *Emit, o: Op, at: At) void {
++const Fixed = enum {
++    load,
++    load_pair,
++    store,
++    store_pair,
++
++    fn isStore(f: Fixed) bool {
++        return f == .store or f == .store_pair;
++    }
++
++    fn isPair(f: Fixed) bool {
++        return f == .load_pair or f == .store_pair;
++    }
++
++    fn bytes(f: Fixed, h: H) i64 {
++        return @intCast(width(h) * (if (f.isPair()) @as(u64, 2) else 1));
++    }
++
++    fn writesBase(f: Fixed, o: Op) bool {
++        return !f.isStore() and (o.a == o.b or (f.isPair() and o.c == o.b));
++    }
++};
++
++fn fixed(h: H) ?Fixed {
++    return switch (h) {
++        .ldr8_i, .ldr16_i, .ldr32_i, .ldr64_i => .load,
++        .ldp32, .ldp64 => .load_pair,
++        .str8_i, .str16_i, .str32_i, .str64_i => .store,
++        .stp32, .stp64 => .store_pair,
++        else => null,
++    };
++}
++
++/// Push the group's checked host base and return this access's Wasm offset.
++/// A miss hands back the first op before any effect. The interpreter then
++/// handles each access in order, even when only a later one crosses a page.
++pub fn groupAddress(e: *Emit, o: Op, at: At) ?u64 {
++    const off: i64 = @bitCast(o.imm);
++    if (at.k >= e.x.mem.group_end) {
++        const first = fixed(o.h) orelse return null;
++        if (o.b == ops.zr or first.writesBase(o)) return null;
++
++        var lo = off;
++        var hi = off + first.bytes(o.h);
++        var end = at.k + 1;
++        const member = e.x.member;
++        while (end < member.len) {
++            const next = member[end];
++            const f = fixed(next.h) orelse break;
++            if (next.b != o.b or f.isStore() != first.isStore()) break;
++            const next_off: i64 = @bitCast(next.imm);
++            const next_lo = @min(lo, next_off);
++            const next_hi = @max(hi, next_off + f.bytes(next.h));
++            if (next_hi - next_lo > 64) break;
++            lo = next_lo;
++            hi = next_hi;
++            end += 1;
++            if (f.writesBase(next)) break;
++        }
++        if (end == at.k + 1) return null;
++
++        vaImm(e, o.b, @bitCast(lo));
++        // No op in the group can call out, refill the TLB, or mark code.
++        // The write check still rejects pages marked as code on this CPU.
++        e.tlbCheck(at.k, at.pc, if (first.isStore()) jc.tlb_w_off else jc.tlb_r_off, @intCast(hi - lo));
++        if (e.mem32) e.op(W.i64_ext_u);
++        e.set(l_host);
++        e.x.mem.group_end = end;
++        e.x.mem.group_start = lo;
++    }
++
++    host(e);
++    return @intCast(off - e.x.mem.group_start);
++}
++
++pub fn emit(e: *Emit, o: Op, at: At, group_offset: ?u64) void {
+     const r_off = jc.tlb_r_off;
+     const w_off = jc.tlb_w_off;
+     const size = width(o.h);
+@@ -219,13 +298,15 @@
+                 .ldr8_w, .ldr16_w, .ldr32_w, .ldr64_w => true,
+                 else => false,
+             };
+-            switch (o.h) {
+-                .ldr8_r, .ldr16_r, .ldr32_r, .ldr64_r => vaReg(e, o.b, o.c, o.e, o.f, o.imm),
+-                else => if (wb) vaIndex(e, o, o.f) else vaImm(e, o.b, o.imm),
+-            }
+-            e.tlbCheck(at.k, at.pc, r_off, size);
++            if (group_offset == null) {
++                switch (o.h) {
++                    .ldr8_r, .ldr16_r, .ldr32_r, .ldr64_r => vaReg(e, o.b, o.c, o.e, o.f, o.imm),
++                    else => if (wb) vaIndex(e, o, o.f) else vaImm(e, o.b, o.imm),
++                }
++                e.tlbCheck(at.k, at.pc, r_off, size);
++            }
+             const signed = o.d != 0;
+-            e.mem(loadOp(size, signed), 0, 0);
++            e.mem(loadOp(size, signed), 0, group_offset orelse 0);
+             if (signed and o.g & 1 != 0) {
+                 e.k64(0xffff_ffff);
+                 e.op(W.i64_and);
+@@ -239,38 +320,46 @@
+                 .str8_w, .str16_w, .str32_w, .str64_w => true,
+                 else => false,
+             };
+-            switch (o.h) {
+-                .str8_r, .str16_r, .str32_r, .str64_r => vaReg(e, o.b, o.c, o.e, o.f, o.imm),
+-                else => if (wb) vaIndex(e, o, o.f) else vaImm(e, o.b, o.imm),
+-            }
+-            e.tlbCheck(at.k, at.pc, w_off, size);
++            if (group_offset == null) {
++                switch (o.h) {
++                    .str8_r, .str16_r, .str32_r, .str64_r => vaReg(e, o.b, o.c, o.e, o.f, o.imm),
++                    else => if (wb) vaIndex(e, o, o.f) else vaImm(e, o.b, o.imm),
++                }
++                e.tlbCheck(at.k, at.pc, w_off, size);
++            }
+             cm.get(e, o.a);
+-            e.mem(storeOp(size), 0, 0);
++            e.mem(storeOp(size), 0, group_offset orelse 0);
+             if (wb) writeback(e, o);
+         },
+         .ldp32, .ldp64, .ldp32_w, .ldp64_w => {
+             const wb = o.h == .ldp32_w or o.h == .ldp64_w;
+-            if (wb) vaIndex(e, o, o.e) else vaImm(e, o.b, o.imm);
+-            e.tlbCheck(at.k, at.pc, r_off, 2 * size);
+-            keepHost(e);
++            if (group_offset == null) {
++                if (wb) vaIndex(e, o, o.e) else vaImm(e, o.b, o.imm);
++                e.tlbCheck(at.k, at.pc, r_off, 2 * size);
++                keepHost(e);
++            }
++            const off = group_offset orelse 0;
+             const signed = o.d != 0; // LDPSW
+-            e.mem(loadOp(size, signed), 0, 0);
++            e.mem(loadOp(size, signed), 0, off);
+             cm.set(e, o.a);
+             host(e);
+-            e.mem(loadOp(size, signed), 0, size);
++            e.mem(loadOp(size, signed), 0, off + size);
+             cm.set(e, o.c); // after Rt: Rt2 wins when they are equal
+             if (wb and o.b != o.a and o.b != o.c) writeback(e, o);
+         },
+         .stp32, .stp64, .stp32_w, .stp64_w => {
+             const wb = o.h == .stp32_w or o.h == .stp64_w;
+-            if (wb) vaIndex(e, o, o.e) else vaImm(e, o.b, o.imm);
+-            e.tlbCheck(at.k, at.pc, w_off, 2 * size);
+-            keepHost(e);
++            if (group_offset == null) {
++                if (wb) vaIndex(e, o, o.e) else vaImm(e, o.b, o.imm);
++                e.tlbCheck(at.k, at.pc, w_off, 2 * size);
++                keepHost(e);
++            }
++            const off = group_offset orelse 0;
+             cm.get(e, o.a);
+-            e.mem(storeOp(size), 0, 0);
++            e.mem(storeOp(size), 0, off);
+             host(e);
+             cm.get(e, o.c);
+-            e.mem(storeOp(size), 0, size);
++            e.mem(storeOp(size), 0, off + size);
+             if (wb) writeback(e, o);
+         },
+         .ldr_v => {
+@@ -376,7 +465,8 @@
+ }
+ 
+ pub fn beginMember(e: *Emit, o: []const Op) void {
+-    _ = .{ e, o };
++    _ = o;
++    e.x.mem = .{};
+ }
+ 
+ pub fn sync(e: *Emit) void {
+diff --git a/src/a64/jit/tests.zig b/src/a64/jit/tests.zig
+--- a/src/a64/jit/tests.zig
++++ b/src/a64/jit/tests.zig
+@@ -86,6 +86,132 @@
+         const st = jitStats(&m);
+         try t.expect(st.compiles >= 1);
+         try t.expect(st.handbacks >= 1);
++    }
++}
++
++test "a64 jit: grouped memory preserves signed loads, order and base aliases" {
++    const data: u64 = 0x40000;
++    const loads = [_]u32{
++        0xa941_0520, // ldp x0, x1, [x9, #16]
++        0x38df_f122, // ldursb w2, [x9, #-1]
++        0xf940_0129, // ldr x9, [x9] (ends the group)
++        0xf940_0523, // ldr x3, [x9, #8] (new base)
++        svc,
++    };
++    const stores = [_]u32{
++        0xa901_07e0, // stp x0, x1, [sp, #16]
++        0xb81f_c3e2, // stur w2, [sp, #-4]
++        0xf900_0be3, // str x3, [sp, #16] (overwrites the first store)
++        svc,
++    };
++    for ([_][]const u32{ &loads, &stores }) |words| {
++        for (1..words.len + 1) |budget| {
++            var jit = try Machine.init(t.allocator);
++            defer jit.deinit();
++            var ref = try Machine.init(t.allocator);
++            defer ref.deinit();
++            for ([_]*Machine{ &jit, &ref }) |m| {
++                m.mapData(data, 1);
++                m.code(0x10000, words);
++                m.regs.sp = data + 0x100;
++                m.regs.x[9] = data + 0x100;
++                m.regs.x[0] = 0x1122_3344_5566_7788;
++                m.regs.x[1] = 0x8877_6655_4433_2211;
++                m.regs.x[2] = 0xff00_ff00;
++                m.regs.x[3] = 0x7654_3210;
++                m.at(data + 0xff)[0] = 0x80;
++                std.mem.writeInt(u64, m.at(data + 0x100)[0..8], data + 0x200, .little);
++                std.mem.writeInt(u64, m.at(data + 0x208)[0..8], 42, .little);
++                try m.cpu.probe(data, .read);
++                try m.cpu.probe(data, .write);
++            }
++            const expected = ref.runRef(budget);
++            try t.expectEqual(expected, jit.run(budget));
++            try t.expectEqual(ref.cpu.icount, jit.cpu.icount);
++            try t.expectEqual(ref.cpu.budget, jit.cpu.budget);
++            try t.expectEqualDeep(ref.regs, jit.regs);
++            try t.expectEqualSlices(u8, ref.at(data), jit.at(data));
++            if (jc.enabled and budget == words.len) {
++                try t.expect(jitStats(&jit).entries >= 1);
++                try t.expectEqual(@as(u64, 0), jitStats(&jit).handbacks);
++            }
++        }
++    }
++}
++
++test "a64 jit: grouped memory falls back at page boundaries and preserves precise faults" {
++    const data: u64 = 0x40000;
++    const next = data + 4096;
++    const loads = [_]u32{ 0xf940_0120, 0xf940_0521, svc }; // ldr x0, [x9]; ldr x1, [x9, #8]
++    const stores = [_]u32{ 0xf900_0120, 0xf900_0521, svc }; // str x0, [x9]; str x1, [x9, #8]
++    for ([_]bool{ false, true }) |store| {
++        for ([_]bool{ false, true }) |fault| {
++            var jit = try Machine.init(t.allocator);
++            defer jit.deinit();
++            var ref = try Machine.init(t.allocator);
++            defer ref.deinit();
++            for ([_]*Machine{ &jit, &ref }) |m| {
++                m.mapData(data, 1);
++                _ = m.frame(); // A second VA page cannot use the first page's host bias.
++                if (!fault or store) m.map(next, m.frame(), if (fault) 2 else 2 | 4);
++                m.code(0x10000, if (store) &stores else &loads);
++                m.regs.x[9] = next - 8;
++                m.regs.x[0] = 0x0102_0304;
++                m.regs.x[1] = 0x0506_0708;
++                m.at(next - 8)[0] = 33;
++                try m.cpu.probe(data, if (store) .write else .read);
++                if (!fault) {
++                    m.at(next)[0] = 44;
++                    try m.cpu.probe(next, if (store) .write else .read);
++                }
++            }
++            const expected = ref.runRef(100);
++            try t.expectEqual(@as(@TypeOf(expected), if (fault) mach.EV_FAULT else mach.EV_SYSCALL), expected);
++            try t.expectEqual(expected, jit.run(100));
++            try t.expectEqual(ref.cpu.icount, jit.cpu.icount);
++            try t.expectEqual(ref.cpu.budget, jit.cpu.budget);
++            try t.expectEqualDeep(ref.regs, jit.regs);
++            try t.expectEqualDeep(ref.cpu.ev, jit.cpu.ev);
++            try t.expectEqualSlices(u8, ref.at(data), jit.at(data));
++            if (!fault or store) try t.expectEqualSlices(u8, ref.at(next), jit.at(next));
++            if (jc.enabled) {
++                try t.expect(jitStats(&jit).entries >= 1);
++                try t.expectEqual(@as(u64, 1), jitStats(&jit).handbacks);
++            }
++        }
++    }
++}
++
++test "a64 jit: grouped stores hand back on a marked code page" {
++    const pc: u64 = 0x10000;
++    const words = [_]u32{
++        0xb900_0920, // str w0, [x9, #8]
++        0xb900_0d21, // str w1, [x9, #12]
++        movz_x2_3,
++        svc,
++    };
++    var jit = try Machine.init(t.allocator);
++    defer jit.deinit();
++    var ref = try Machine.init(t.allocator);
++    defer ref.deinit();
++    for ([_]*Machine{ &jit, &ref }) |m| {
++        m.code(pc, &words);
++        m.map(pc, m.paOf(pc), 2 | 4 | 8);
++        m.regs.x[9] = pc;
++        m.regs.x[0] = 0xd280_00e2; // movz x2, #7
++        m.regs.x[1] = svc;
++        try m.cpu.probe(pc, .write);
++    }
++    const expected = ref.runRef(100);
++    try t.expectEqual(@as(u32, mach.EV_SYSCALL), expected);
++    try t.expectEqual(expected, jit.run(100));
++    try t.expectEqual(@as(u64, 7), jit.regs.x[2]);
++    try t.expectEqual(ref.cpu.icount, jit.cpu.icount);
++    try t.expectEqualDeep(ref.regs, jit.regs);
++    try t.expectEqualSlices(u8, ref.at(pc), jit.at(pc));
++    if (jc.enabled) {
++        try t.expect(jitStats(&jit).entries >= 1);
++        try t.expect(jitStats(&jit).handbacks >= 1);
+     }
+ }
+ 

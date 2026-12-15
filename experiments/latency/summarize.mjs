@@ -20,7 +20,7 @@ for (const name of files.filter(name => /^\d+\.json$/.test(name)).sort((a, b) =>
   const down = trusted('pointerdown');
   const action = { source: tap.source, destination: tap.destination, warm: tap.warm ?? tap.trial > 2,
     ok: tap.ok, rate: tap.clock?.rate, trustedTouch: Boolean(down && trusted('pointerup')),
-    frames: tap.frames.length, x: down?.x, y: down?.y,
+    frames: tap.frames.length, x: down?.x, y: down?.y, clockDriftMs: tap.clockDriftMs,
     responseMs: tap.firstContentChangeMs, completedMs: tap.downToFrameMs };
   if (tap.translationsBefore && tap.translationsAfter) {
     if (!actions.length && Number.isFinite(tap.translationsBefore.aotDisplaced)) {
@@ -47,7 +47,12 @@ const result = { label, chrome: ready.chrome, config: ready.config, requested, i
   firstFrameMs: ready.firstFrameMs, beforeFirstTouch, actions, warmPlanned: planned, warmAttempted: warm.length,
   warmSucceeded: warm.filter(action => action.ok).length, warmUnattempted: planned - warm.length,
   warmCompletionMs: quantiles('completedMs'), warmFirstVisibleMs: quantiles('responseMs') };
-result.runFailed = files.includes('failure.json');
+if ('clockDriftMs' in ready || actions.some(a => a.clockDriftMs !== undefined)) {
+  const drift = [ready.clockDriftMs, ...actions.map(a => a.clockDriftMs)];
+  result.maxClockDriftMs = drift.every(Number.isFinite) ? Math.max(...drift.map(Math.abs)) : null;
+  result.clockInterrupted = result.maxClockDriftMs === null || result.maxClockDriftMs >= 1000;
+}
+result.runFailed = files.includes('failure.json') || Boolean(result.clockInterrupted);
 result.warmFailed = warm.length - result.warmSucceeded;
 const valid = warm.every((a, i) => a.ok && a.trustedTouch && a.rate === 1 && a.frames > 0 &&
   Number.isFinite(a.responseMs) && a.responseMs >= 0 && Number.isFinite(a.completedMs) && a.completedMs >= a.responseMs &&

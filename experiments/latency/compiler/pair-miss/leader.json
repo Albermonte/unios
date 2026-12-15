@@ -1,0 +1,34 @@
+{
+  "trial": 4,
+  "hz": 49,
+  "sampleCounts": [
+    {
+      "mode": 1,
+      "tier": 3,
+      "samples": 203
+    },
+    {
+      "mode": 1,
+      "tier": 4,
+      "samples": 43
+    },
+    {
+      "mode": 1,
+      "tier": 5,
+      "samples": 1
+    },
+    {
+      "mode": 2,
+      "tier": 0,
+      "samples": 5
+    }
+  ],
+  "jitDelta": {
+    "compiled": 594,
+    "freed": 622,
+    "failed": 0,
+    "refused": 0,
+    "compileMs": 211.55499978363514,
+    "bytes": 6283427
+  }
+}
