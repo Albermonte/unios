@@ -1,0 +1,117 @@
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -61,6 +61,27 @@
+         return true;
+     }
+ 
++    /// Reuse only the pure decode of a word already fetched from the live mapping.
++    pub inline fn decodeWord(cpu: *Cpu, inst: u32, pc: u64) ops.Decoded {
++        const index = (inst *% 0x9e37_79b1) >> @clz(@as(u32, kwemu.template_count - 1));
++        const entry = &cpu.priv.templates[index];
++        if (entry.word != inst or entry.valid == 0) {
++            const d = ops.decode(inst, 0);
++            const full = std.math.maxInt(u64);
++            const mask: u64 = switch (d.h()) {
++                .generic, .b, .bl, .cbz, .tbz, .bcond => full,
++                .movi => if (inst & 0x1f00_0000 == 0x1000_0000)
++                    (if (inst >> 31 != 0) ~page_mask else full)
++                else
++                    0,
++                .ldr32_i, .ldr64_i, .ldr_v, .ldr_q_i => if (inst & 0x3b00_0000 == 0x1800_0000) full else 0,
++                else => 0,
++            };
++            entry.* = .{ .word = inst, .valid = 1, .lo = d.lo, .imm = d.imm, .pc_mask = mask, .ends = @intFromBool(d.ends) };
++        }
++        return .{ .lo = entry.lo, .imm = entry.imm +% (pc & entry.pc_mask), .ends = entry.ends != 0 };
++    }
++
+     pub fn decode(cpu: *Cpu, b: *Block, pc: u64, host: u64) void {
+         const start: u32 = @intCast(cpu.priv.ops_used);
+         const arena = cpu.opArena(Op);
+@@ -74,7 +95,7 @@
+         var mask: u64 = 0;
+         while (n < max_block) {
+             const inst = Cpu.hostRead(u32, page + (cur & page_mask));
+-            var d = ops.decode(inst, cur);
++            var d = decodeWord(cpu, inst, cur);
+             raw[n] = inst;
+             mask |= @as(u64, 1) << @intCast((cur & page_mask) >> 6);
+             const next = cur +% 4;
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -900,6 +900,47 @@
+     m.cpu.irq_pending = null;
+ }
+ 
++test "a64 tier: decode templates relocate every word at the current pc" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    const special = [_]u32{
++        0, 0x10000003, 0x90000007, 0xf0ffffe2, 0x18000000, 0x58000000,
++        0x98000000, 0xd8000000, 0x1c000000, 0x5c000000, 0x9c000000,
++        0x14000020, 0x97ffffff, 0x54ffffe1, 0xb4000001, 0x36f80000,
++        0x1000001f, 0x5800001f, 0x91000400, 0xd4000001, 0xffffffff,
++    };
++    var state: u32 = 0x4d595df4;
++    for (0..65536) |i| {
++        state = state *% 1664525 +% 1013904223;
++        const word = if (i < special.len) special[i] else state;
++        for ([_]u64{ 0x10004, 0x1234_5678_9ffc, 0xffff_ffff_ffff_fffc }) |pc| {
++            const want = ops.decode(word, pc);
++            const got = tier.Blocks.decodeWord(m.cpu, word, pc);
++            try t.expectEqual(want.lo, got.lo);
++            try t.expectEqual(want.imm, got.imm);
++            try t.expectEqual(want.ends, got.ends);
++        }
++    }
++}
++
++test "a64 tier: decode templates reject tag collisions across nursery resets" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    const inst = A.addi(0, 0, 7);
++    const shift = @clz(@as(u32, kwemu.template_count - 1));
++    var other: u32 = 0;
++    while ((other *% 0x9e37_79b1) >> shift != (inst *% 0x9e37_79b1) >> shift) other += 1;
++    try t.expect(other != inst);
++    for ([_]u32{ inst, other, inst }) |w| {
++        m.cpu.resetNursery();
++        const d = tier.Blocks.decodeWord(m.cpu, w, 0x1ffc);
++        const ref = ops.decode(w, 0x1ffc);
++        try t.expectEqual(ref.lo, d.lo);
++        try t.expectEqual(ref.imm, d.imm);
++        try t.expectEqual(ref.ends, d.ends);
++    }
++}
++
+ test "a64 tier: arena resets keep running the right code" {
+     var m = try Machine.initSize(t.allocator, 64 << 20);
+     defer m.deinit();
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -148,7 +148,16 @@
+ /// compiled (`tenure`). A full nursery is reset without touching compiled
+ /// code (`resetNursery`); the tenured part is a ring whose oldest blocks
+ /// make room (their code is dropped).
+-const nops = 448 * 1024 - dtlb_extra_ops - xfer_extra_ops;
++pub const template_count = 1024;
++const Template = extern struct {
++    lo: u64,
++    imm: u64,
++    pc_mask: u64,
++    word: u32,
++    valid: u8,
++    ends: u8,
++};
++const nops = 448 * 1024 - dtlb_extra_ops - xfer_extra_ops - template_count * @sizeOf(Template) / @sizeOf(Slot);
+ /// Ops given up for the JIT transfer cache (`jc.xfer_n` 16-byte entries + log + page filter)
+ /// so `KW_CPU_SIZE` stays unchanged.
+ const xfer_extra_ops = if (jc.enabled) jc.xfer_n + 64 else 0;
+@@ -370,6 +379,7 @@
+     blocks: [nblocks]Block,
+     /// Per set: the way the next new block replaces.
+     victim: [nsets]u8,
++    templates: [template_count]Template,
+     ops: [nops]Slot,
+     /// The bytes of a compiled load that crossed a page end (`jitLoadSplit`).
+     split: [jc.split_max / 8]u64,

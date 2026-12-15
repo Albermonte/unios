@@ -1,5 +1,11 @@
 # Interactive iOS engineering log
 
+## 2026-12-15, instruction TLB and scheduling
+
+[Builds, upstream check and guest measurements](compiler/guest-next/README.md). The [larger instruction TLB](compiler/guest-next/xtlb.patch) won 153/200 matched warm completions against ABI 7 upstream. Both builds completed 100 actions after cold boot and 100 after restore. The median paired gains were 122 and 156 ms. The treatment restored General in 3.110 s. Restored completion median / p95 remained 2367 / 3357 ms and first response median was 2035 ms. Cold Home still took 82–83 s. Keep the treatment experimental.
+
+The faster move classifier and raw-word decode cache won their targeted fixtures but did not reliably improve warm taps. Main-thread pinning won 52/104 matched actions and increased p95. Leave normal scheduling enabled. No change to production. Next run the [revalidation diagnostic](compiler/guest-jit/README.md#dynamic-dispatch-counts) on matched ABI 7 upstream and xtlb kernels, then compare the remaining generation misses with full flushes. Keep counters out of timed replays.
+
 ## 2026-12-15, guest compiler and restored Settings
 
 [Updated Unkernel and iDroid revisions, builds and raw measurements](compiler/guest-jit/README.md). Two initialized boots on the updated ABI 7 JIT reached Home in 86.93 and 88.70 s. The same Linux build with the earlier JIT took 99.58 and 99.78 s. Adding [paired moves](compiler/decoded-moves/README.md) removed 7.83% of decoded dispatches in one warm General interval but gave up the startup improvement. [Recovering evicted blocks](compiler/guest-jit/results/recovery.json) rescued 641,836 blocks in a separate interval that still decoded 4,664,655.

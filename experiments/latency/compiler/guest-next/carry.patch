@@ -1,0 +1,59 @@
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -70,6 +70,12 @@
+         const vpage = pc & ~page_mask;
+         var n: usize = 0;
+         var cur = pc;
++        const members = comptime blk: {
++            var lut = [_]u8{4} ** @typeInfo(ops.H).@"enum".fields.len;
++            for (ops.H.pair_members, 0..) |h, i| lut[@intFromEnum(h)] = @intCast(i);
++            break :blk lut;
++        };
++        var prev: u8 = 4;
+         var end = false;
+         var mask: u64 = 0;
+         while (n < max_block) {
+@@ -102,9 +108,11 @@
+                     }
+                 }
+             }
+-            if (n > 0) {
+-                if (ops.H.pair(o[n - 1].h, d.h())) |paired| o[n - 1].h = paired;
+-            }
++            // Keep the original kind for overlapping pairs and interior entries.
++            const member = members[@intFromEnum(d.h())];
++            if (prev | member < 4)
++                o[n - 1].h = @enumFromInt(ops.H.pair_base + 3 * prev + member);
++            prev = member;
+             // Two 8-byte stores (assigning an Op stores it byte by byte).
+             const slot: *[2]u64 = @ptrCast(&o[n]);
+             slot.* = .{ d.lo, d.imm };
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -992,6 +992,26 @@
+     for (seen) |s| try t.expect(s);
+     try t.expect(!o[19].h.isPair()); // add_i before a side exit
+     try t.expect(!o[21].h.isPair()); // add_i before a load
++}
++
++test "a64 tier: move pairs end at page and block boundaries" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    const words = [_]u32{A.addi(0, 0, 1)} ** 1024;
++    m.code(pair_va, &words);
++    for ([_]u64{ pair_va, pair_va + 4096 - 8, pair_va + 4096 - 4 }) |pc| {
++        const b = try m.cpu.lookupIn(tier.Blocks, pc);
++        const first = m.cpu.opArena(ops.Op) + m.cpu.opIndex(b.op);
++        const n: usize = @intCast(@min(tier.max_block, (pair_va + 4096 - pc) / 4));
++        try t.expectEqual(n, b.ninsn);
++        for (0..n - 1) |i| try t.expectEqual(ops.H.add_i_add_i, first[i].h);
++        try t.expectEqual(ops.H.add_i, first[n - 1].h);
++        try t.expectEqual(ops.H.goto, first[n].h);
++        pairStart(&m, pc, 0, pair_data);
++        _ = m.run(n);
++        try t.expectEqual(5 + n, m.regs.x[0]);
++        try t.expectEqual(pc + n * 4, m.regs.pc);
++    }
+ }
+ 
+ test "a64 tier: move pairs resume inside the original cached block" {

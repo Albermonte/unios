@@ -1,0 +1,32 @@
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates relocate every word at the current pc
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates reject tag collisions across nursery resets
+a64-v2 unit (wasm64+jit): 192 passed, 1 skipped, 0 failed; host: 72193 compiles, 72193 frees, 0 compile failures, 0 left installed, 10014 ms compiling 203324 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates relocate every word at the current pc
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates reject tag collisions across nursery resets
+a64-nofma unit (wasm64+jit): 192 passed, 1 skipped, 0 failed; host: 72277 compiles, 72277 frees, 0 compile failures, 0 left installed, 8703 ms compiling 199843 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates relocate every word at the current pc
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates reject tag collisions across nursery resets
+a64-nosimd unit (wasm64+jit): 191 passed, 2 skipped, 0 failed; host: 72390 compiles, 72390 frees, 0 compile failures, 0 left installed, 10510 ms compiling 217391 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates relocate every word at the current pc
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates reject tag collisions across nursery resets
+a64 unit (wasm64+jit): 192 passed, 1 skipped, 0 failed; host: 72277 compiles, 72277 frees, 0 compile failures, 0 left installed, 8793 ms compiling 196854 KiB
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+ok   a64 lockstep          hello         ()
+ok   a64 lockstep          inttest       ()
+ok   a64 lockstep          simdmovetest  ()
+ok   a64 lockstep          cryptotest    ()
+ok   a64 lockstep          atomictest    ()
+ok   a64 lockstep          lsetest       ()
+ok   a64 lockstep          simdtest      ()
+ok   a64 lockstep          fptest        ()
+ok   a64 lockstep          simdfptest    ()
+ok   a64 lockstep          dottest       ()
+ok   a64 lockstep          bench         ()
+ok   a64 lockstep          kbench        ()
+skipped a64 wasm32+jit: /tmp/src/vendor/toolchain/binaryen/bin/wasm-opt not found (set WASM_OPT)
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates relocate every word at the current pc
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates reject tag collisions across nursery resets
+a64-chain unit (wasm64+jit): 192 passed, 1 skipped, 0 failed; host: 72251 compiles, 72251 frees, 0 compile failures, 0 left installed, 8837 ms compiling 200563 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates relocate every word at the current pc
+ok   wasm64+jit a64.tier_tests.test.a64 tier: decode templates reject tag collisions across nursery resets
+a64-v2-notail unit (wasm64+jit): 192 passed, 1 skipped, 0 failed; host: 72256 compiles, 72256 frees, 0 compile failures, 0 left installed, 9462 ms compiling 200132 KiB

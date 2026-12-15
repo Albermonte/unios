@@ -1,0 +1,62 @@
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -898,6 +898,28 @@
+     }
+     bell.* = 0;
+     m.cpu.irq_pending = null;
++}
++
++test "a64 tier: four executable pages a MiB apart keep independent generations" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    const pcs = [_]u64{ 0xff000, 0x1ff000, 0x2ff000, 0x3ff000 };
++    for (pcs) |pc| m.code(pc, &.{ A.addi(0, 0, 1), A.svc });
++    var gens: [pcs.len]u64 = undefined;
++    for (pcs, 0..) |pc, i| gens[i] = (try m.cpu.lookupIn(tier.Blocks, pc)).tgen;
++    for (pcs, 0..) |pc, i| try t.expectEqual(gens[i], (try m.cpu.lookupIn(tier.Blocks, pc)).tgen);
++    // Flush just the last set, then revoke its execute permission.
++    const last = pcs[3];
++    m.cpu.flushRange(last, last + 4096);
++    try t.expect(gens[3] != (try m.cpu.lookupIn(tier.Blocks, last)).tgen);
++    for (pcs[0..3], 0..) |pc, i| try t.expectEqual(gens[i], (try m.cpu.lookupIn(tier.Blocks, pc)).tgen);
++    m.map(last, m.frame(), R);
++    m.regs.pc = last;
++    try expectEv(&m, mach.EV_FAULT, m.run(4));
++    try t.expectEqual(last, m.regs.pc);
++    m.code(last, &.{ A.movz(0, 37, 0), A.svc });
++    try expectEv(&m, mach.EV_SYSCALL, m.run(4));
++    try t.expectEqual(@as(u64, 37), m.regs.x[0]);
+ }
+ 
+ test "a64 tier: arena resets keep running the right code" {
+--- a/src/emu/kwemu.zig
++++ b/src/emu/kwemu.zig
+@@ -36,7 +36,7 @@
+ const page_size: u64 = 1 << page_shift;
+ const page_mask: u64 = page_size - 1;
+ /// Exec TLB sets.
+-const tlb_bits = 8;
++const tlb_bits = 10;
+ const tlb_n = 1 << tlb_bits;
+ /// Data TLB entries (read and write each). The JIT derives its index mask
+ /// from the array length.
+@@ -148,7 +148,9 @@
+ /// compiled (`tenure`). A full nursery is reset without touching compiled
+ /// code (`resetNursery`); the tenured part is a ring whose oldest blocks
+ /// make room (their code is dropped).
+-const nops = 448 * 1024 - dtlb_extra_ops - xfer_extra_ops;
++// Take the extra 48 KiB from the nursery, keeping the per-CPU allocation fixed.
++const xtlb_extra_ops = 2 * (tlb_n - 256) * @sizeOf(XTlb) / @sizeOf(Slot);
++const nops = 448 * 1024 - dtlb_extra_ops - xfer_extra_ops - xtlb_extra_ops;
+ /// Ops given up for the JIT transfer cache (`jc.xfer_n` 16-byte entries + log + page filter)
+ /// so `KW_CPU_SIZE` stays unchanged.
+ const xfer_extra_ops = if (jc.enabled) jc.xfer_n + 64 else 0;
+@@ -457,7 +459,7 @@
+         if (end <= start) return;
+         const first = start >> page_shift;
+         const last = (end - 1) >> page_shift;
+-        if (last - first >= tlb_n) return self.flushAll();
++        if (last - first >= 256) return self.flushAll(); // retain the range flush cutoff
+         var vpn = first;
+         var xhit = false;
+         while (true) : (vpn += 1) {

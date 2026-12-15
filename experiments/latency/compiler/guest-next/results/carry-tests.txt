@@ -1,0 +1,32 @@
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs end at page and block boundaries
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-v2-notail unit (wasm64+jit): 194 passed, 1 skipped, 0 failed; host: 72276 compiles, 72276 frees, 0 compile failures, 0 left installed, 9297 ms compiling 200187 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs end at page and block boundaries
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-chain unit (wasm64+jit): 194 passed, 1 skipped, 0 failed; host: 72271 compiles, 72271 frees, 0 compile failures, 0 left installed, 8978 ms compiling 200589 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs end at page and block boundaries
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-nosimd unit (wasm64+jit): 193 passed, 2 skipped, 0 failed; host: 72410 compiles, 72410 frees, 0 compile failures, 0 left installed, 10347 ms compiling 217419 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs end at page and block boundaries
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64 unit (wasm64+jit): 194 passed, 1 skipped, 0 failed; host: 72297 compiles, 72297 frees, 0 compile failures, 0 left installed, 9145 ms compiling 196883 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs end at page and block boundaries
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-v2 unit (wasm64+jit): 194 passed, 1 skipped, 0 failed; host: 72213 compiles, 72213 frees, 0 compile failures, 0 left installed, 9288 ms compiling 203367 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs end at page and block boundaries
+ok   wasm64+jit a64.tier_tests.test.a64 tier: move pairs resume inside the original cached block
+a64-nofma unit (wasm64+jit): 194 passed, 1 skipped, 0 failed; host: 72297 compiles, 72297 frees, 0 compile failures, 0 left installed, 8766 ms compiling 199872 KiB
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+ok   a64 lockstep          hello         ()
+ok   a64 lockstep          inttest       ()
+ok   a64 lockstep          simdmovetest  ()
+ok   a64 lockstep          cryptotest    ()
+ok   a64 lockstep          atomictest    ()
+ok   a64 lockstep          lsetest       ()
+ok   a64 lockstep          simdtest      ()
+ok   a64 lockstep          fptest        ()
+ok   a64 lockstep          simdfptest    ()
+ok   a64 lockstep          dottest       ()
+ok   a64 lockstep          bench         ()
+ok   a64 lockstep          kbench        ()
+skipped a64 wasm32+jit: /tmp/src/vendor/toolchain/binaryen/bin/wasm-opt not found (set WASM_OPT)

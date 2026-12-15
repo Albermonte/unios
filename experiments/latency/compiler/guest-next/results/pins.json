@@ -1,0 +1,37 @@
+{
+  "upstream": {
+    "buildId": "3f243cfa85ac6a35eafbd9be6a2e29f474e539a603c15e0af9f9ae500907cf90",
+    "translationBuildId": "dc88854560e21d29a75363478e5bd19337cbcdc94525d8b38487d2799b5c4a23",
+    "ikernel": "4fd370b9b22f1c1766fb8e3e84000e7ac3cf4356a4289e508a2488aedf40561f",
+    "kernel.wasm": "14690ba7d50bc4454839399981d23fb2b2e17bdfab24b32a17be5c55c51b71ef",
+    "libkwemu.a": "c472ed7fff47a1dffffac7afa8efb338931789db0f2b62a4ff4daebe17b961e2"
+  },
+  "moves": {
+    "buildId": "5bb8ef832ae733466dd93b7109932a7607a42d5509378140793f6f1873286212",
+    "translationBuildId": "de1ba0ef257b2967d5d39fd5f80986ee238e093330a53c89917f07625db3e9ea",
+    "ikernel": "4fd370b9b22f1c1766fb8e3e84000e7ac3cf4356a4289e508a2488aedf40561f",
+    "kernel.wasm": "fe1dfefdf70eca7b2a9e67090c55cecb554517d09d42b242a8a58ef0b3bf5620",
+    "libkwemu.a": "5fe44bd502a08fd612ba4cd0f41606a42e0781a7b6ae2c5561baaecf41122764"
+  },
+  "carry": {
+    "buildId": "9e307b833d062890a406fb93e44a449e5485c8b9d832a65e64e5f97e69cb4fe6",
+    "translationBuildId": "139a097955caa4e03c73876b412be32301564021908e9013d55eca4903c05f35",
+    "ikernel": "4fd370b9b22f1c1766fb8e3e84000e7ac3cf4356a4289e508a2488aedf40561f",
+    "kernel.wasm": "4eec261e9960f36c8670ae710c8011bb626738a9cbb6acfea8a5dc38e1b49658",
+    "libkwemu.a": "676cfe54a85545920818ee874770ea6df4befa4a8da19c511a4e1454f0553e86"
+  },
+  "templates": {
+    "buildId": "80e2f64400262203a47ccfda81f5ffe1df15576c0eed0bc2b3aa2033ff86b017",
+    "translationBuildId": "5b4d2f247df6026306fb578fedf525b3565db9ac6ec99c7016d33b41c74fd85c",
+    "ikernel": "4fd370b9b22f1c1766fb8e3e84000e7ac3cf4356a4289e508a2488aedf40561f",
+    "kernel.wasm": "51022c55cd45050819949dbcdfae0967ec6c47ed1cc788cb625a8420eb9bffea",
+    "libkwemu.a": "6a7dd491023ec7cce05714e6c98dce8ee800378c7097cc51a117d57854e7f125"
+  },
+  "xtlb": {
+    "buildId": "6b106e850c46b8ca0a20dab42b7dd4736d5ac1704c77c6a953dd1e88cf98ea4d",
+    "translationBuildId": "5a8040dbe83d854728d616542f5da9569e5536e0313a8a17b6192bb94516f49b",
+    "ikernel": "4fd370b9b22f1c1766fb8e3e84000e7ac3cf4356a4289e508a2488aedf40561f",
+    "kernel.wasm": "02e6e2539cfb82c5dd017a073e4e2b5ee50a384fd2a1ba2f68c7e6cc015d027d",
+    "libkwemu.a": "55236890fc11a02443b98cd6741ba40ea9b221f3d62ca9b08b6e921229e8a0b0"
+  }
+}

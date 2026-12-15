@@ -32,6 +32,10 @@ if (!Number.isSafeInteger(warmActions) || warmActions < 0 ||
   throw new Error('WARM_ACTIONS requires a nonnegative count and a single 1x clock rate');
 }
 const workload = process.env.REPLAY_WORKLOAD;
+const locality = process.env.PROFILE_LOCALITY;
+if (locality && (workload || initial !== 'general' || !warmActions || process.env.SAVE_VM)) {
+  throw new Error('PROFILE_LOCALITY requires warm navigation on a disposable General restore');
+}
 const blockCounters = process.env.PROFILE_BLOCK_ENTRIES === '1';
 const cacheCounters = blockCounters || process.env.PROFILE_CACHE_COUNTERS === '1';
 const threadCounters = process.env.PROFILE_PREFERENCES_THREAD === '1';
@@ -192,10 +196,11 @@ try {
   await page.addInitScript(observePanel, reference);
   const customRate = rates.some(rate => !['1', '.125', '0.125', 'burst'].includes(rate)) ||
     (process.env.LAUNCH_RATE && ![1, .125].includes(Number(process.env.LAUNCH_RATE)));
-  if (customRate || cacheCounters) {
+  if (customRate || cacheCounters || locality) {
     await page.route('**/boot.mjs', async route => {
       const response = await route.fetch();
       let extra = '';
+      if (locality) extra += (await import('./translation/locality/measure.mjs')).probeSource;
       if (customRate) extra += '\nexport function setTestRate(rate) { return activeVM.setGuestClockRate(rate); }\n';
       if (cacheCounters) {
         const path = blockCounters ? '/proc/kwemu_block_profile' : '/proc/kwemu_counters';
@@ -252,10 +257,17 @@ try {
     const before = initial === 'home' ? await inspect() : bootTasks;
     let missed = 0;
     if (warmActions) {
-      for (let i = 0; i < warmActions; i++) {
+      const navigate = async () => {
         const source = await page.evaluate(() => window.latencyProbe.last.screen);
         if (!['general', 'settings'].includes(source)) throw new Error('Cannot continue warm navigation from ' + source);
         if (!await tap(source, source === 'general' ? 'settings' : 'general', '1', true)) missed++;
+      };
+      if (locality) {
+        const { runLocality } = await import('./translation/locality/measure.mjs');
+        await runLocality({ page, pid: before.Preferences.pid, order: locality, actions: warmActions, output,
+          tap: navigate, jit: process.env.PROFILE_LOCALITY_JIT === '1' });
+      } else {
+        for (let i = 0; i < warmActions; i++) await navigate();
       }
     } else if (!saveAtGeneral) {
       for (const rate of rates) {

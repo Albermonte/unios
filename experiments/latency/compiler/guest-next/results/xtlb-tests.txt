@@ -1,0 +1,26 @@
+ok   wasm64+jit a64.tier_tests.test.a64 tier: four executable pages a MiB apart keep independent generations
+a64-v2 unit (wasm64+jit): 191 passed, 1 skipped, 0 failed; host: 72194 compiles, 72194 frees, 0 compile failures, 0 left installed, 9042 ms compiling 203324 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: four executable pages a MiB apart keep independent generations
+a64-nosimd unit (wasm64+jit): 190 passed, 2 skipped, 0 failed; host: 72391 compiles, 72391 frees, 0 compile failures, 0 left installed, 10034 ms compiling 217391 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: four executable pages a MiB apart keep independent generations
+a64-chain unit (wasm64+jit): 191 passed, 1 skipped, 0 failed; host: 72252 compiles, 72252 frees, 0 compile failures, 0 left installed, 8821 ms compiling 200564 KiB
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+ok   a64 lockstep          hello         ()
+ok   a64 lockstep          inttest       ()
+ok   a64 lockstep          simdmovetest  ()
+ok   a64 lockstep          cryptotest    ()
+ok   a64 lockstep          atomictest    ()
+ok   a64 lockstep          lsetest       ()
+ok   a64 lockstep          simdtest      ()
+ok   a64 lockstep          fptest        ()
+ok   a64 lockstep          simdfptest    ()
+ok   a64 lockstep          dottest       ()
+ok   a64 lockstep          bench         ()
+ok   a64 lockstep          kbench        ()
+skipped a64 wasm32+jit: /tmp/src/vendor/toolchain/binaryen/bin/wasm-opt not found (set WASM_OPT)
+ok   wasm64+jit a64.tier_tests.test.a64 tier: four executable pages a MiB apart keep independent generations
+a64 unit (wasm64+jit): 191 passed, 1 skipped, 0 failed; host: 72278 compiles, 72278 frees, 0 compile failures, 0 left installed, 8528 ms compiling 196854 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: four executable pages a MiB apart keep independent generations
+a64-nofma unit (wasm64+jit): 191 passed, 1 skipped, 0 failed; host: 72278 compiles, 72278 frees, 0 compile failures, 0 left installed, 8487 ms compiling 199843 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: four executable pages a MiB apart keep independent generations
+a64-v2-notail unit (wasm64+jit): 191 passed, 1 skipped, 0 failed; host: 72257 compiles, 72257 frees, 0 compile failures, 0 left installed, 8836 ms compiling 200133 KiB

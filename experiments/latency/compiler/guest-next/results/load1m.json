@@ -1,0 +1,82 @@
+{
+  "affinity-abba-104": {
+    "start": 6.12,
+    "end": 4.03
+  },
+  "affinity-abba": {
+    "start": 9.64,
+    "end": 5.92
+  },
+  "affinity-baab-104": {
+    "start": 4.03,
+    "end": 3.6
+  },
+  "affinity-baab": {
+    "start": 5.92,
+    "end": 6.7
+  },
+  "carry-a": {
+    "start": 2.8,
+    "end": 6.07
+  },
+  "carry-b": {
+    "start": 7.29,
+    "end": 5.44
+  },
+  "moves-a": {
+    "start": 5.45,
+    "end": 5.56
+  },
+  "moves-b": {
+    "start": 5.44,
+    "end": 6.14
+  },
+  "templates-a": {
+    "start": 6.07,
+    "end": 12.33
+  },
+  "templates-b": {
+    "start": 12.33,
+    "end": 7.29
+  },
+  "upstream-a": {
+    "start": 2.5,
+    "end": 5.45
+  },
+  "upstream-b": {
+    "start": 6.14,
+    "end": 9.64
+  },
+  "xtlb-100": {
+    "start": 6.03,
+    "end": 4.47
+  },
+  "xtlb-100r": {
+    "start": 2.57,
+    "end": 2.66
+  },
+  "xtlb-a": {
+    "start": 4.78,
+    "end": 4.84
+  },
+  "xtlb-b": {
+    "start": 4.84,
+    "end": 4.66
+  },
+  "xtlb-control-100": {
+    "start": 4.47,
+    "end": 3.22
+  },
+  "xtlb-control-100r": {
+    "start": 2.88,
+    "end": 2.57
+  },
+  "xtlb-control-a": {
+    "start": 1.32,
+    "end": 4.78
+  },
+  "xtlb-control-b": {
+    "start": 4.66,
+    "end": 6.78
+  }
+}

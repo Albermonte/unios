@@ -5,7 +5,7 @@ import { loadavg } from 'node:os';
 import { pathToFileURL } from 'node:url';
 
 const [control, treatment, fixture, native, count = '8', group = 'integer'] = process.argv.slice(2);
-const workloads = { integer: ['lookup', 'dispatch'], half: ['convert'], revalidate: ['revalidate'], fmov: ['fmov'], vector: ['vector'], scalarPair: ['pairs'], conflict: ['conflict'] };
+const workloads = { integer: ['lookup', 'dispatch'], half: ['convert'], revalidate: ['revalidate'], fmov: ['fmov'], vector: ['vector'], scalarPair: ['pairs'], conflict: ['conflict'], decode: ['decode'] };
 if (!native || !Object.hasOwn(workloads, group)) throw new Error('Usage: node bench.mjs CONTROL_WASM TREATMENT_WASM FIXTURE_ELF NATIVE_OUTPUT [ROUNDS] [' + Object.keys(workloads).join('|') + ']');
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
@@ -16,7 +16,11 @@ const createJitHost = process.env.BENCH_JIT_HOST
 
 function oracle(guest) {
   let checksum = 1;
-  if (guest === 'conflict') {
+  if (guest === 'decode') {
+    for (let pass = 0; pass < 24; pass++) {
+      for (let i = 0; i < 32768; i++) checksum = (Math.imul(checksum, 33) + i + 7) >>> 0;
+    }
+  } else if (guest === 'conflict') {
     for (let i = 0x80000; i > 0; i--) checksum = (Math.imul(checksum, 33) + i) >>> 0;
   } else if (guest === 'lookup') {
     let state = 1;
@@ -37,7 +41,7 @@ function oracle(guest) {
 
 const nativeLines = (await readFile(native, 'utf8')).trim().split('\n');
 assert.equal(nativeLines.length, cases.length);
-if (group === 'integer' || group === 'conflict') assert.deepEqual(nativeLines, cases.map(oracle));
+if (['integer', 'conflict', 'decode'].includes(group)) assert.deepEqual(nativeLines, cases.map(oracle));
 for (const line of nativeLines) assert.match(line, /^[0-9a-f]{8}$/);
 const expected = new Map(cases.map((name, index) => [name, nativeLines[index]]));
 
