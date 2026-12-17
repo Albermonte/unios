@@ -1,5 +1,11 @@
 # Interactive iOS engineering log
 
+## 2026-12-17, Reduce Transparency and futex locks
+
+[Reduce Transparency](transparency/README.md) from iDroid 00f7678 was tested on three alternating pairs of fresh Chrome 159 boots. Warm completion was faster in 16 of 24 pairs, with a median change of -103 ms, and General was faster in 10 of 12. Home was later in all three pairs, by 0.91–2.48 s, and the Settings launch by 0.50–1.76 s. Keep the stock accessibility plist.
+
+The [futex lock backport](startup/README.md#futex-locks) from iDroid 9de6c01 was faster in 12 of 24 warm completions, with a median change of -1 ms. Home changed by +6.83, +3.40 and -7.23 s. Keep the hosted ikernel.
+
 ## 2026-12-17, deferred instruction cache invalidation
 
 [Patch, tests and screening](compiler/guest-next/README.md#deferred-ic-ivau-publication). Guest IC IVAU now bumps the cross-CPU code epoch once at the issuer's next DSB, ISB or kw_run return instead of once per line. Tests and Linux checks passed. Four fresh Chrome 159 boots alternated the hosted xtlb kernel with the treatment. The treatment won 5/16 warm completions with a median paired change of +99 ms. Home took 80.07 and 80.45 s on xtlb, 83.22 and 80.95 s on the treatment. Keep xtlb.

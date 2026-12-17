@@ -1,0 +1,6 @@
+control-a 18:32  up 7 days,  3:24, 1 user, load averages: 7.56 9.09 7.87 18:34  up 7 days,  3:27, 1 user, load averages: 9.59 9.61 8.27 
+futex-a 18:34  up 7 days,  3:27, 1 user, load averages: 9.59 9.61 8.27 18:37  up 7 days,  3:29, 1 user, load averages: 9.37 10.95 9.13 
+futex-b 18:37  up 7 days,  3:29, 1 user, load averages: 9.37 10.95 9.13 18:39  up 7 days,  3:32, 1 user, load averages: 9.03 10.82 9.41 
+control-b 18:39  up 7 days,  3:32, 1 user, load averages: 9.03 10.82 9.41 18:42  up 7 days,  3:34, 1 user, load averages: 8.10 10.04 9.32 
+control-c 18:42  up 7 days,  3:34, 1 user, load averages: 8.10 10.04 9.32 18:44  up 7 days,  3:37, 1 user, load averages: 9.20 10.30 9.56 
+futex-c 18:44  up 7 days,  3:37, 1 user, load averages: 9.20 10.30 9.56 18:47  up 7 days,  3:39, 1 user, load averages: 7.21 9.07 9.17 

@@ -1,0 +1,275 @@
+diff --git a/kernel/bsd.cpp b/kernel/bsd.cpp
+index ff77caa..103f325 100644
+--- a/kernel/bsd.cpp
++++ b/kernel/bsd.cpp
+@@ -19,6 +19,7 @@
+ #include <cstdio>
+ #include <cstring>
+ #include <ctime>
++#include <new>
+ #include <utility>
+ 
+ #include "commpage.h"
+@@ -26,6 +27,7 @@
+ #include "iokit.h"
+ #include "darwin.h"
+ #include "loader.h"
++#include "lock.h"
+ #include "log.h"
+ #include "memobj.h"
+ #include "path.h"
+@@ -573,12 +575,10 @@ struct RwQueue {
+ constexpr int kRwQueues = 512;
+ constexpr int64_t kRwIdleSeconds = 10;  // XNU frees a queue nobody used for this long
+ RwQueue g_rw_queues[kRwQueues];
+-std::atomic<int> g_rw_lock{0};
++Lock g_rw_lock;
+ 
+-void rw_table_lock() {
+-  while (g_rw_lock.exchange(1, std::memory_order_acquire)) sched_yield();
+-}
+-void rw_table_unlock() { g_rw_lock.store(0, std::memory_order_release); }
++void rw_table_lock() { g_rw_lock.lock(); }
++void rw_table_unlock() { g_rw_lock.unlock(); }
+ 
+ // The lock's queue, made if it has none. Null when every queue has waiters.
+ RwQueue* rw_queue(uint64_t addr) {
+@@ -795,20 +795,20 @@ struct UlockWaiters {
+ };
+ constexpr int kUlockSlots = 512;
+ UlockWaiters g_ulock_waiters[kUlockSlots];
+-std::atomic<int> g_ulock_waiters_lock{0};
++Lock g_ulock_waiters_lock;
+ 
+ }  // namespace
+ 
+ void reset_sync_after_fork() {
+   memobj::reset_lock_after_fork();
+   for (auto& w : g_ulock_waiters) w = {0, 0};
+-  g_ulock_waiters_lock.store(0);
++  new (&g_ulock_waiters_lock) Lock();
+   for (auto& g : g_mutex_grants) {
+     g.addr.store(0);
+     g.grants.store(0);
+   }
+   for (auto& q : g_rw_queues) q = RwQueue{};
+-  g_rw_lock.store(0);
++  new (&g_rw_lock) Lock();
+ }
+ 
+ namespace {
+@@ -834,10 +834,8 @@ Sys psynch_mutexdrop(uint64_t m) {
+   return Sys::ok(0);
+ }
+ 
+-void ulock_waiters_lock() {
+-  while (g_ulock_waiters_lock.exchange(1, std::memory_order_acquire)) sched_yield();
+-}
+-void ulock_waiters_unlock() { g_ulock_waiters_lock.store(0, std::memory_order_release); }
++void ulock_waiters_lock() { g_ulock_waiters_lock.lock(); }
++void ulock_waiters_unlock() { g_ulock_waiters_lock.unlock(); }
+ 
+ void ulock_waiter_enter(uint64_t addr) {
+   ulock_waiters_lock();
+diff --git a/kernel/lock.h b/kernel/lock.h
+index 6ca576e..b78daf5 100644
+--- a/kernel/lock.h
++++ b/kernel/lock.h
+@@ -24,6 +24,7 @@ class Lock {
+   void lock() {
+     int c = 0;
+     if (__builtin_expect(s_.compare_exchange_strong(c, 1, std::memory_order_acquire), 1)) return;
++    const int saved = errno;
+     if (c != 2) c = s_.exchange(2, std::memory_order_acquire);
+     int waits = 0;
+     while (c != 0) {
+@@ -34,10 +35,14 @@ class Lock {
+              static_cast<int>(gettid()));
+       c = s_.exchange(2, std::memory_order_acquire);
+     }
++    errno = saved;
+   }
+   void unlock() {
+-    if (__builtin_expect(s_.exchange(0, std::memory_order_release) == 2, 0))
++    if (__builtin_expect(s_.exchange(0, std::memory_order_release) == 2, 0)) {
++      const int saved = errno;
+       futex_call(&s_, FUTEX_WAKE_PRIVATE, 1);
++      errno = saved;
++    }
+   }
+ 
+  private:
+diff --git a/kernel/memobj.cpp b/kernel/memobj.cpp
+index d118563..8ef84db 100644
+--- a/kernel/memobj.cpp
++++ b/kernel/memobj.cpp
+@@ -15,8 +15,10 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
++#include <new>
+ 
+ #include "ipc.h"
++#include "lock.h"
+ #include "log.h"
+ #include "path.h"
+ #include "proc.h"
+@@ -67,13 +69,12 @@ struct LocalMap {
+ constexpr int kLocalMaps = 512;
+ LocalMap g_local[kLocalMaps];
+ int g_local_used = 0;
+-std::atomic_flag g_local_lock = ATOMIC_FLAG_INIT;
++Lock g_local_lock;
+ std::atomic<uint32_t> g_local_count{0};
+ std::atomic<uint32_t> g_cow_count{0};
+ 
+ struct LocalGuard {
+-  LocalGuard() { while (g_local_lock.test_and_set(std::memory_order_acquire)) {} }
+-  ~LocalGuard() { g_local_lock.clear(std::memory_order_release); }
++  Hold h{g_local_lock};
+ };
+ 
+ inline void erase_slot_locked(int i) {
+@@ -719,9 +720,9 @@ void on_protect(uint64_t addr, uint64_t len, int new_prot) {
+ }
+ 
+ void reset_local() {
+-  // Called during exec (single-threaded after fork): clear the spinlock directly in case
++  // Called during exec (single-threaded after fork): remake the lock in case
+   // another parent thread held it at the moment of fork(), matching vm::reset().
+-  g_local_lock.clear(std::memory_order_relaxed);
++  new (&g_local_lock) Lock();
+   memset(g_local, 0, sizeof g_local);
+   g_local_used = 0;
+   g_local_count.store(0, std::memory_order_relaxed);
+@@ -729,7 +730,7 @@ void reset_local() {
+ }
+ 
+ void reset_lock_after_fork() {
+-  g_local_lock.clear(std::memory_order_relaxed);
++  new (&g_local_lock) Lock();
+ }
+ 
+ int logical_prot(uint64_t addr, int host_prot) {
+diff --git a/kernel/signals.cpp b/kernel/signals.cpp
+index a6c94b0..4100fa9 100644
+--- a/kernel/signals.cpp
++++ b/kernel/signals.cpp
+@@ -22,12 +22,14 @@
+ #include <cerrno>
+ #include <cstring>
+ #include <initializer_list>
++#include <new>
+ #include <linux/futex.h>
+ 
+ #include "commpage.h"
+ #include "isa_compat.h"
+ #include "kevent.h"
+ #include "loader.h"
++#include "lock.h"
+ #include "log.h"
+ #include "memobj.h"
+ #include "proc.h"
+@@ -79,11 +81,10 @@ struct Retired {
+ constexpr int kMaxRetired = 256;
+ Retired g_retired[kMaxRetired];
+ int g_nretired = 0;
+-std::atomic<int> g_retired_lock{0};
++Lock g_retired_lock;
+ 
+ struct RetiredHold {
+-  RetiredHold() { while (g_retired_lock.exchange(1, std::memory_order_acquire)) sched_yield(); }
+-  ~RetiredHold() { g_retired_lock.store(0, std::memory_order_release); }
++  Hold h{g_retired_lock};
+ };
+ 
+ bool thread_gone(int32_t tid) { return syscall(SYS_tgkill, getpid(), tid, 0) != 0 && errno == ESRCH; }
+@@ -268,7 +269,7 @@ void thread_retire() {
+ void threads_retired_reset() {
+   // After fork: the list's lock may have been held by a thread that is not here. The
+   // blocks listed are threads' of the parent, gone here: the next new threads take them.
+-  g_retired_lock.store(0);
++  new (&g_retired_lock) Lock();
+   // The threads of the parent but this one are not here.
+   for (auto& slot : g_live)
+     if (slot.load() != g_tls_th) slot.store(nullptr);
+@@ -586,12 +587,16 @@ extern "C" void idroid_signal_dispatch(int sig, siginfo_t* si, void* ctx) {
+     if (th && vm::in_guest(pc)) stop_if_suspended(th, uc);
+     return;
+   }
+-  // A write into memory that is being made shareable: it waited, and goes again.
+-  if (sig == SIGSEGV && vm::write_held(reinterpret_cast<uint64_t>(si->si_addr))) return;
+-  // A write into a write-protected CoW snapshot range: restore writability and retry.
+-  if (sig == SIGSEGV && si->si_code == SEGV_ACCERR &&
+-      pc != reinterpret_cast<uint64_t>(si->si_addr) &&
+-      memobj::on_write_fault(reinterpret_cast<uint64_t>(si->si_addr))) return;
++  if (sig == SIGSEGV) {
++    const int saved_errno = errno;
++    const uint64_t faddr = reinterpret_cast<uint64_t>(si->si_addr);
++    // A write into memory that is being made shareable: it waited, and goes again.
++    // A write into a write-protected CoW snapshot range: restore writability and retry.
++    const bool handled = vm::write_held(faddr) ||
++                         (si->si_code == SEGV_ACCERR && pc != faddr && memobj::on_write_fault(faddr));
++    errno = saved_errno;
++    if (handled) return;
++  }
+   // A fault inside idroid_guest_cas32 (unmapped or read-only guest memory): return -1.
+   if ((sig == SIGSEGV || sig == SIGBUS) &&
+       pc >= reinterpret_cast<uint64_t>(idroid_guest_cas32_fault_lo) &&
+diff --git a/kernel/vm.cpp b/kernel/vm.cpp
+index d130223..ac7f6ee 100644
+--- a/kernel/vm.cpp
++++ b/kernel/vm.cpp
+@@ -7,6 +7,7 @@
+ #include <climits>
+ #include <cstring>
+ #include <linux/futex.h>
++#include <new>
+ #include <sys/mman.h>
+ #include <sys/syscall.h>
+ #include <time.h>
+@@ -14,6 +15,7 @@
+ 
+ #include <mutex>
+ 
++#include "lock.h"
+ #include "log.h"
+ #include "memobj.h"
+ #include "shm.h"
+@@ -23,7 +25,7 @@ namespace {
+ 
+ constexpr uint64_t kPages = (kGuestHi - kGuestLo) / kPage;
+ uint64_t g_bits[kPages / 64];  // 1 = used
+-std::atomic_flag g_lock = ATOMIC_FLAG_INIT;
++Lock g_lock;
+ uint64_t g_alloc_cur = 0;  // next-fit page cursor for kAllocHint
+ uint64_t g_heap_cur = 0;   // next-fit page cursor for kHeapRangeLo
+ 
+@@ -69,8 +71,7 @@ bool any_used(uint64_t lo_addr, uint64_t hi_addr) {
+ }
+ 
+ struct Guard {
+-  Guard() { while (g_lock.test_and_set(std::memory_order_acquire)) {} }
+-  ~Guard() { g_lock.clear(std::memory_order_release); }
++  Hold h{g_lock};
+ };
+ 
+ // Returns the first used page index in [p, p + n), or UINT64_MAX if all n pages are free.
+@@ -161,7 +162,7 @@ void reset() {
+   set_range((kNestingStart - kGuestLo) / kPage, (kNestingEnd - kNestingStart) / kPage, true);
+   g_alloc_cur = 0;
+   g_heap_cur = 0;
+-  g_lock.clear();
++  new (&g_lock) Lock();
+ }
+ 
+ void reset_keeping(const Range* kept, int nkept) {
+@@ -186,7 +187,7 @@ void reset_keeping(const Range* kept, int nkept) {
+   }
+   g_alloc_cur = 0;
+   g_heap_cur = 0;
+-  g_lock.clear();
++  new (&g_lock) Lock();
+   set_range((kNestingStart - kGuestLo) / kPage, (kNestingEnd - kNestingStart) / kPage, true);
+   for (int i = 0; i < nkept; ++i)
+     set_range((kept[i].lo - kGuestLo) / kPage, (kept[i].hi - kept[i].lo) / kPage, true);

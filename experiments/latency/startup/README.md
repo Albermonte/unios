@@ -26,3 +26,21 @@ node experiments/launchd/check-device.mjs "$PANEL_ORIGIN" "$PRIVATE/smc-probe" o
 ```
 
 A second independent six-vCPU treatment reached Home in 99.17 s and completed all four warm navigation actions. Nearest-rank warm p50 was 2.86 s, compared with 3.03 s on the first treatment. Both remain above the 200 ms target. [Second run](../../../evidence/interactive/smc-b.json)
+
+## Futex locks
+
+iDroid [9de6c01](https://github.com/tiann/iDroid/commit/9de6c01) replaced busy-spin kernel table locks with the futex `Lock` and made `Lock` preserve errno. The [backport](futex.patch) applies after the 11 hosted patches and [lock.patch](lock.patch), which matches upstream's header. It converts the rwlock queue table and ulock waiter locks in `bsd.cpp`, the retired-thread list in `signals.cpp`, the local mapping table in `memobj.cpp` and the guest page bitmap in `vm.cpp`. Fork and exec reset each lock where the old code cleared it. The SIGSEGV checks for held shareable writes and CoW write faults restore errno, as upstream does. Upstream also converts `g_completed_lock` and `g_reclaim_lock`, which af44377 lacks.
+
+`sh experiments/latency/startup/build-futex.sh "$WORK" control` rebuilt the hosted ikernel byte for byte (`4fd370b9…561f`). With `futex` it built `e83c742b2027d7ce6ab4dfe9ddd6d507ad8cb5ae73fe8ecb427d69aa8d79c219` and staged a private site.
+
+Two read-only reviews checked the port. One flagged two hangs. A plain `fork()` can inherit a held `vm` lock, because this tree lacks upstream's VM fork hooks, and the old spin lock hung the same way. An exec that runs while old threads still hold a lock resets it under them, as upstream does, so a sleeping waiter can wait up to the 5 s timeout.
+
+Six fresh Chrome 159 boots on the hosted xtlb kernel alternated control and futex in the order a, b, b, a, a, b. Load averages were 7.6–9.6 ([load](futex-results/load.txt)). All 48 warm actions reached their destination.
+
+| Pair | Home control / futex | Settings launch control / futex | Warm median control / futex |
+|---|---|---|---|
+| a | 83.64 / 90.47 s | 12.01 / 12.24 s | 2578 / 2667 ms |
+| b | 84.78 / 88.18 s | 11.93 / 12.34 s | 2816 / 2814 ms |
+| c | 86.87 / 79.64 s | 11.40 / 11.05 s | 2791 / 2583 ms |
+
+In the [paired comparison](futex-results/paired.json), futex was faster in 12 of 24 warm completions, with a median change of -1 ms. First response was also 12 of 24, with a median change of -4 ms. Settings and General were each 6 of 12. Home changed by +6.83, +3.40 and -7.23 s. The hosted ikernel keeps the spin locks.
