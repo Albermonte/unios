@@ -8,7 +8,7 @@ const settingsKey = 'unios-settings';
 const nextBootKey = 'unios-next-boot';
 const settingChoices = { cpus: ['2', '4', '6'], memory: ['1536', '2560'], panelScale: ['1', '2', '3'] };
 const settingDefaults = { cpus: '6', memory: '2560', panelScale: '2' };
-const expectedBootSeconds = 95;
+const expectedBootSeconds = 82;
 let opening = false, running = false, runtime, bootStarted;
 
 const message = text => { el('notice').textContent = text; };

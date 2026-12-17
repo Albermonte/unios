@@ -42,7 +42,7 @@ for (const [name, src] of files) {
   await copyFile(src, join(out, name));
   if (name === 'base.cpio' || name.startsWith('sdk/')) runtimeHash.update(await readFile(src));
 }
-for (const [asset, archive] of [['ikernel', 'hosted-ikernel.gz'], ['kernel.wasm', 'fp16-kernel.wasm.gz']]) {
+for (const [asset, archive] of [['ikernel', 'hosted-ikernel.gz'], ['kernel.wasm', 'xtlb-kernel.wasm.gz']]) {
   const bytes = gunzipSync(await readFile(join(root, 'artifacts', archive)));
   runtimeHash.update(bytes);
   await writeFile(join(out, asset), bytes);

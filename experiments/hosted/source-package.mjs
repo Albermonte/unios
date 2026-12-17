@@ -13,6 +13,8 @@ export const sourceAssetNames = ['sources', ...files.map(name => 'sources/' + na
 
 const idroidRevision = 'af4437796e318682e0c789e52fd98a85ca2c5f87';
 const unkernelRevision = 'e33fa0cd7c874eda0f3d586eb58832b14ccea7b1';
+const compilerRevision = '294f21348e98458a950cb2638f836e27114c7e22';
+const linuxPortRevision = '60e46a0ea1a9971d8fed50cc9666614ad649a1ab';
 const undroidRevision = '306622246db9d315bc8b6bf5f48e9bc8aa5ca476';
 const alpineRevision = 'c3ef5d10e6ef6528852c51f0564963e2f8c1be19';
 const llvmRevision = 'ca7933e47d3a3451d81e72ac174dcb5aa28b59d1';
@@ -28,6 +30,12 @@ const upstream = [
     paths: ['CMakeLists.txt', 'LICENSE', 'TRADEMARKS.md', 'kernel', 'scripts/build.sh'] },
   { name: 'unkernel', revision: unkernelRevision, file: 'unkernel-e33fa0c.tar.gz', url: codeload('pithings/unkernel', unkernelRevision),
     sha256: 'b79d64cf90b99daaa9f30f8855abe538df1a27da962289424f4e015031b7e373' },
+  { name: 'kwemu', revision: compilerRevision, file: 'unkernel-294f213.tar.gz', url: codeload('pithings/unkernel', compilerRevision),
+    sha256: 'b1aa0ffd9abcb2b4357729c86b799cb1c1fa52763106dc029128e39636e778c4',
+    paths: ['LICENSE', 'LICENSE-MIT', 'THIRD-PARTY.md', 'src', 'include', 'test', 'build.zig', 'build.zig.zon'] },
+  { name: 'linux-port', revision: linuxPortRevision, file: 'unkernel-60e46a0.tar.gz', url: codeload('pithings/unkernel', linuxPortRevision),
+    sha256: '63d32ee64efe4863748eb86c3c99b963fb2255227861c43754bb581a091151ea',
+    paths: ['LICENSE', 'LICENSE-MIT', 'THIRD-PARTY.md', 'kernel'] },
   { name: 'undroid', revision: undroidRevision, file: 'undroid-3066222.tar.gz', url: codeload('Albermonte/undroid', undroidRevision),
     sha256: 'e32c0bb9ee1be9f8371cd99d2e67fe2bf653e1e25b5605886d7a342a5255aa92',
     paths: ['NOTICE.md', 'LICENSE', 'LICENSES', 'images.json', 'package.json', 'patches', 'docker/kernel-build.Dockerfile'] },
@@ -78,7 +86,7 @@ const ikernelBuild = {
 
 const runtimeAssets = {
   'ikernel': ikernelBuild.normalizedSha256,
-  'kernel.wasm': '14a003075a5055c2d71144f404af56819427cc580b3418e32b3ab773f0a4f75a',
+  'kernel.wasm': '02e6e2539cfb82c5dd017a073e4e2b5ee50a384fd2a1ba2f68c7e6cc015d027d',
   'base.cpio': '789b41840003ffb31c7d0581c3148325773a4fc69f9bdcca74cc0529e51cb43f',
   'sdk/web.mjs': '7c7ac1d7ec3f8aa4012428e0aeb964df601c5e78832e7710580066af824ed501',
   'sdk/_chunks/core.mjs': '955cc9bc1970d561c4d17ce37aa3d8d9ef1813cef623e3a3a28a044dd1899230',
@@ -91,6 +99,7 @@ const localPaths = [
   'artifacts/GPL-2.0.txt',
   'experiments/clock/build-linux.sh', 'experiments/clock/cntvct.patch', 'experiments/clock/lld-main.cpp',
   'experiments/launchd/kwemu-fp16/cpu.patch',
+  'experiments/latency/compiler/upstream/clock-fixture.patch', 'experiments/latency/compiler/guest-next/xtlb.patch',
   'experiments/launchd/kwemu-scanout/scanout.mjs',
   'experiments/launchd/first-boot/clock/generate.py', 'experiments/launchd/first-boot/clock/clock.mjs',
   ...['boot.mjs', 'panel.mjs', 'keyboard.mjs', 'suspend.mjs', 'home-frame.mjs', 'app-bundle.mjs']

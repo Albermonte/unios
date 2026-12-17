@@ -32,21 +32,21 @@ Set `NDK_LLVM_BIN` to the NDK toolchain's `bin` directory. Two independent build
 
 ## Linux, kwemu and lld
 
-`upstream/unkernel` contains the pinned Unkernel sources, Linux architecture patch series, LLVM WebAssembly linker patches, configurations and notices. `upstream/undroid/patches` contains the pinned Undroid kernel and emulator patches. `unios/experiments/clock/` adds the monotonic counter change and the lld driver used for the build. The local FP16 patch is in `unios/experiments/launchd/kwemu-fp16/cpu.patch`. The browser executable uses the `--fp16` profile. [Unkernel revision](https://github.com/pithings/unkernel/tree/e33fa0cd7c874eda0f3d586eb58832b14ccea7b1) · [Undroid revision](https://github.com/Albermonte/undroid/tree/306622246db9d315bc8b6bf5f48e9bc8aa5ca476)
+The hosted `--xtlb` profile combines the [kwemu compiler](https://github.com/pithings/unkernel/tree/294f21348e98458a950cb2638f836e27114c7e22) in `upstream/kwemu` with the [Linux port and lld patches](https://github.com/pithings/unkernel/tree/60e46a0ea1a9971d8fed50cc9666614ad649a1ab) in `upstream/linux-port/kernel`. The browser SDK and initramfs use the earlier revision in `upstream/unkernel`. The [Undroid patches](https://github.com/Albermonte/undroid/tree/306622246db9d315bc8b6bf5f48e9bc8aa5ca476) are under `upstream/undroid/patches`. The build script applies the local clock, FP16, clock test and 1,024-set instruction TLB patches from `unios/experiments`.
 
-Get the Linux 7.3.8 source tarball and verify its SHA-256 from `manifest.json`. The lld CMake inputs come from the LLVM monorepo at `ca7933e47d3a3451d81e72ac174dcb5aa28b59d1`. The recipe uses LLVM 22.1.8 including development files, Zig 0.16.0, CMake, Ninja, zlib and zstd development headers on ARM64 Linux. Undroid's `docker/kernel-build.Dockerfile` lists the build dependencies. Binaryen 133 lowers the linked kernel to the browser's memory32 format. [Linux 7.3.8 source](https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz) · [LLVM and lld source](https://codeload.github.com/llvm/llvm-project/tar.gz/ca7933e47d3a3451d81e72ac174dcb5aa28b59d1) · [Binaryen 133](https://github.com/WebAssembly/binaryen/releases/tag/version_133)
+Get the Linux 7.3.8 source tarball and verify its SHA-256 from `manifest.json`. The lld CMake inputs come from the LLVM monorepo at `ca7933e47d3a3451d81e72ac174dcb5aa28b59d1`. The recipe uses LLVM 22.1.8 including development files, Zig 0.16.0, CMake, Ninja, zlib and zstd development headers on ARM64 Linux. Undroid's `docker/kernel-build.Dockerfile` lists the build dependencies. Binaryen 134 lowers the linked kernel to the browser's memory32 format. [Linux 7.3.8 source](https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz) · [LLVM and lld source](https://codeload.github.com/llvm/llvm-project/tar.gz/ca7933e47d3a3451d81e72ac174dcb5aa28b59d1) · [Binaryen 134](https://github.com/WebAssembly/binaryen/releases/tag/version_134)
 
-The original build script checks Git object IDs before extracting clean sources. Set the three directory variables to checkouts of Unkernel, Undroid and LLVM at the revisions above. Put `WORK` outside those checkouts and the UniOS checkout so `git apply` operates on the extracted trees.
+The build script checks Git object IDs before extracting clean sources. Set the three directory variables to checkouts of Unkernel (294f213 with 60e46a0 available in its history), Undroid and LLVM at the revisions above. Put `WORK` outside those checkouts and the UniOS checkout so `git apply` operates on the extracted trees.
 
 ```sh
-unios/experiments/clock/build-linux.sh --fp16 \
-  "$UNKERNEL" "$UNDROID" "$LLVM_PROJECT" "$LINUX_7_3_8_TAR_XZ" "$WORK/fp16"
-wasm-opt "$WORK/fp16/kernel/vmlinux" -g --memory64-lowering --table64-lowering -O2 \
+unios/experiments/clock/build-linux.sh --xtlb \
+  "$UNKERNEL" "$UNDROID" "$LLVM_PROJECT" "$LINUX_7_3_8_TAR_XZ" "$WORK/xtlb"
+wasm-opt "$WORK/xtlb/kernel/vmlinux" -g --memory64-lowering --table64-lowering -O2 \
   -o "$WORK/kernel.wasm"
 shasum -a 256 "$WORK/kernel.wasm"
 ```
 
-The served `kernel.wasm` has SHA-256 `14a003075a5055c2d71144f404af56819427cc580b3418e32b3ab773f0a4f75a`. The archive contains the local build inputs and license texts. The Linux and LLVM base trees are available at the pinned upstream links above. The full kernel build was not repeated for this source package.
+The served `kernel.wasm` has SHA-256 `02e6e2539cfb82c5dd017a073e4e2b5ee50a384fd2a1ba2f68c7e6cc015d027d`. The archive contains the local build inputs and license texts. The Linux and LLVM base trees are available at the pinned upstream links above. The full kernel build was not repeated for this source package.
 
 ## Browser SDK and base initramfs
 

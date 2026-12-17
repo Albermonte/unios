@@ -6,6 +6,10 @@ Use the **FP16-only** kernel for SpringBoard. The combined FP16/PAuth kernel pas
 
 [combined-kernel.wasm.gz](combined-kernel.wasm.gz) includes the monotonic clock, FP16 arithmetic and Linux per-thread PAuth support. The memory32 Wasm SHA-256 is `cd243b5dd27d091c3c61fc6d751814ea8087574b34a62970ad36d054461ad610`. For the FP16-only comparison, [fp16-kernel.wasm.gz](fp16-kernel.wasm.gz) expands to `14a003075a5055c2d71144f404af56819427cc580b3418e32b3ab773f0a4f75a`. The browser asset server accepts either gzip directly. Rebuild with `build-linux.sh --fp16-pauth` or `--fp16` using the pinned inputs below. [Execution benchmarks](../experiments/launchd/kwemu-fp16/README.md) · [Combined kernel verification](../evidence/combined/verification.txt)
 
+## Hosted kernel
+
+[xtlb-kernel.wasm.gz](xtlb-kernel.wasm.gz) is the hosted kernel. It adds ABI 7 kwemu and a 1,024-set instruction TLB to the FP16 kernel. The memory32 Wasm SHA-256 is `02e6e2539cfb82c5dd017a073e4e2b5ee50a384fd2a1ba2f68c7e6cc015d027d` and the gzip is `c9971386449dffa8f8bb3abb21ceab887c655bccde5617904e82d18dcab2095a`. Rebuild with `build-linux.sh --xtlb`. RAM checkpoints taken with other kernels do not restore on it. [Matched guest results](../experiments/latency/compiler/guest-next/README.md#matched-guest-results) · [Build recipe](../experiments/hosted/source-README.md)
+
 ## Foundation kernel
 
 [pauth-kernel.wasm.gz](pauth-kernel.wasm.gz) contains the memory32 kernel used for the successful real-firmware Foundation runs. It adds Linux per-thread PAuth and kwemu instruction handling to the clock build. Both kernels use the same SDK and base.cpio. The artifact includes Linux and kwemu. iDroid and the private firmware are separate inputs. [Exact inputs, corresponding patches and run commands](../experiments/pauth/README.md)

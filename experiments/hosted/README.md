@@ -55,6 +55,10 @@ pnpm dlx wrangler@4.170.0 deploy
 
 ## Performance
 
+The hosted build uses the [ABI 7 kernel with a 1,024-set instruction TLB](../latency/compiler/guest-next/README.md#matched-guest-results). In the 100-tap cold run, Home took 82.21 s, Settings opened in 11.42 s and median navigation took 2.54 s. The same guest restored in 3.11 s. Older RAM checkpoints require their original kernel. The writable disk keeps its existing identity.
+
+### Earlier measurements
+
 The CPU renderer uses synchronous Core Animation layers. Two fresh runs returned to SpringBoard and reopened Settings with the original processes. [First run](../../evidence/interactive/sync-home-a.json) · [Second run](../../evidence/interactive/sync-home-b.json)
 
 The hosted kernel also exposes the upstream AppleSMC endpoint. Two independent boots reached Home in 101.18 s and 99.17 s. [Power service measurements](../latency/startup/README.md)
