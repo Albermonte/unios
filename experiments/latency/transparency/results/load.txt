@@ -1,0 +1,6 @@
+control-a 18:15  up 7 days,  3:07, 1 user, load averages: 5.67 5.83 5.47 18:17  up 7 days,  3:10, 1 user, load averages: 7.31 6.90 5.98 
+rt-a 18:17  up 7 days,  3:10, 1 user, load averages: 7.31 6.90 5.98 18:20  up 7 days,  3:12, 1 user, load averages: 7.29 7.19 6.25 
+rt-b 18:20  up 7 days,  3:12, 1 user, load averages: 7.29 7.19 6.25 18:22  up 7 days,  3:15, 1 user, load averages: 7.29 7.59 6.58 
+control-b 18:22  up 7 days,  3:15, 1 user, load averages: 7.29 7.59 6.58 18:25  up 7 days,  3:17, 1 user, load averages: 5.96 7.17 6.59 
+control-c 18:25  up 7 days,  3:17, 1 user, load averages: 5.51 7.01 6.54 18:27  up 7 days,  3:20, 1 user, load averages: 13.04 9.15 7.44 
+rt-c 18:27  up 7 days,  3:20, 1 user, load averages: 13.04 9.15 7.44 18:30  up 7 days,  3:22, 1 user, load averages: 8.34 8.53 7.46 

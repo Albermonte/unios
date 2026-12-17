@@ -1,0 +1,24 @@
+diff --git a/experiments/boot-ui/boot.mjs b/experiments/boot-ui/boot.mjs
+index f2873f8..c8f1350 100644
+--- a/experiments/boot-ui/boot.mjs
++++ b/experiments/boot-ui/boot.mjs
+@@ -274,6 +274,8 @@ export async function inspectLaunch() {
+ }
+ 
+ const daemonsWithoutHardware = ['com.apple.audiomxd', 'com.apple.heard'];
++const stockAccessibility = '4214acfbb37a37179a97c89415f1d0f13bb51dac47693257924e6351e5ecdcfa';
++const reducedTransparency = 'YnBsaXN0MDDfEA8BAgMEBQYHCAkKCwwNDg8QERASERATEhMQEBAQExFfECxTcGVlY2hTZXR0aW5nc0Rpc2FibGVkQnlNYW5hZ2VkQ29uZmlndXJhdGlvbl8QJ0FYU1Njcm9sbEFjdGlvbkRvbWFpbk1pZ3JhdGlvbkNvbXBsZXRlZF8QE1JlZHVjZU1vdGlvbkVuYWJsZWRfEBtQb2ludGVyRWZmZWN0U2NhbGluZ0VuYWJsZWRfEBlBWFNEaWRSZXNldEQyMlByZWZlcmVuY2VzXxAfQXBwbGljYXRpb25BY2Nlc3NpYmlsaXR5RW5hYmxlZF8QK2tBWFN1cHBvcnRzQWR2YW5jZWREaXNwbGF5RmlsdGVyc1ByZWZlcmVuY2VfECNQb2ludGVyQWxsb3dBcHBDdXN0b21pemF0aW9uRW5hYmxlZF8QMUFYU1N5c3RlbVVJUHJvY2Vzc0FwcFNtYXJ0SW52ZXJ0RW5hYmxlZFByZWZlcmVuY2VfEBFBdXRvbWF0aW9uRW5hYmxlZF8QE0ludmVydENvbG9yc0VuYWJsZWRfEBRIZWFyaW5nQWlkQ29tcGxpYW5jZV8QGVNwZWFrVGhpc0hpZ2hsaWdodFZpc2libGVfEB9BWEFjY2Vzc2liaWxpdHlSZWFkZXJVSUlzQWN0aXZlXxAhRW5oYW5jZWRCYWNrZ3JvdW5kQ29udHJhc3RFbmFibGVkEAAJEAEIAAgAKQBYAIIAmAC2ANIA9AEiAUgBfAGQAaYBvQHZAfsCHwIhAiICJAAAAAAAAAIBAAAAAAAAABQAAAAAAAAAAAAAAAAAAAIl';
+ 
+ async function mountGuest(vm) {
+   const prep = await vm.exec('/bin/sh', ['-ec', `
+@@ -291,6 +293,10 @@ async function mountGuest(vm) {
+         grep -q "<key>$label</key>" "$overrides" || sed -i "s|</dict>|<key>$label</key><true/></dict>|" "$overrides"
+       done
+     fi
++    accessibility="$root/private/var/mobile/Library/Preferences/com.apple.Accessibility.plist"
++    if test -f "$accessibility" && test "$(sha256sum < "$accessibility" | cut -d' ' -f1)" = ${stockAccessibility}; then
++      echo ${reducedTransparency} | base64 -d > "$accessibility"
++    fi
+     cp /tools/ikernel /tmp/ikernel
+     chmod 755 /tmp/ikernel
+     ip link set lo up
