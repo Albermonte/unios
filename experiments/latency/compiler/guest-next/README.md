@@ -142,3 +142,29 @@ node ../../../paired.mjs xtlb-control-100r.summary.json xtlb-100r.summary.json
 ```
 
 Retain xtlb for further tests. The startup samples do not demonstrate a repeatable cold boot improvement. Only one long restore per build was measured. Repeat the broader workload before any release change. No result here establishes the single-stall, scrolling or third-party app targets.
+
+## Deferred IC IVAU publication
+
+The [warm General counters](../../../../evidence/interactive/cache-counters-a-warm.json) recorded 190,464 IC IVAU operations and 134,212 full exec-TLB retirements. The second [diagnostic](../pair-miss/counters.json) repeated the same IVAU count with 68,874 retirements. Each guest IC IVAU bumped the shared code epoch, so every other vCPU retired all 2,048 xtlb generations at its next block boundary. The architecture requires the invalidation to be complete only after the issuing PE's DSB.
+
+[ivau.patch](ivau.patch) applies on top of xtlb. The issuing CPU still drops its own decoded code at once. It bumps the epoch once at its next DSB, ISB or kw_run return. Compiled DSB and ISB hand back to the interpreter only while a bump is pending. The pending flag reuses the existing padding word after stop_tier, so the CPU layout stays the same. On one CPU, DSB stays a decoded instruction whenever the cross-CPU epoch exists. Host calls to `tier.icIvau` still publish immediately.
+
+Two new tests count epoch bumps through the decoded tier, the reference loop and a 300-pass compiled loop with DSB, ISB and DMB. All six Wasm64 JIT configurations passed 192–193 tests with one or two skips, and the native unit binary passed. [Test log](results/ivau-tests.txt). The 28 Linux checks matched the hosted xtlb kernel with JIT off and on. [Linux checks](results/ivau-smoke.ndjson). The control objects rebuilt byte for byte. The treatment's lowered kernel has SHA-256 `cf2f122c3c09238c613eb9f03ba0b823452f61a93ffeddcf67dc8b8d90578c7b`.
+
+```sh
+sh "$exp/guest-jit/prepare.sh" "$UNKERNEL" "$LAB/ivau" ivau
+(cd "$LAB/ivau" && zig build test -j4 -Dkwemu-jit=true -Dkwemu-atomics=true &&
+  zig build -j4 -Dkwemu-jit=true -Dkwemu-atomics=true --prefix "$LAB/ivau/out")
+experiments/latency/compiler/guest-jit/relink.sh "$LAB/ivau/out/lib/libkwemu.a" "$LAB/ivau/relinked"
+```
+
+### Screening, December 17
+
+Chrome updated to 159.0.8154.59, so the December 15 results are not a control for this comparison. Four fresh profiles ran the hosted xtlb kernel, ivau, ivau and xtlb, each with eight warm actions. The private reference images were rebuilt from settled frames of these kernels. One-minute host load stayed between 5.2 and 7.3. All 40 navigations succeeded.
+
+| Build | Home A / B (s) | Settings launch A / B (s) | Warm median / p95 (ms) | First response median (ms) |
+|---|---:|---:|---:|---:|
+| xtlb [A](results/ivau-control-a.summary.json) [B](results/ivau-control-b.summary.json) | 80.07 / 80.45 | 10.75 / 11.94 | 2667 / 3938 | 2127 |
+| ivau [A](results/ivau-a.summary.json) [B](results/ivau-b.summary.json) | 83.22 / 80.95 | 11.52 / 11.58 | 2884 / 4280 | 2565 |
+
+[ivau vs xtlb](results/ivau.json) won 5/16 completions and 6/16 first responses. The median paired changes were +99 and +40 ms. No retirement counts were collected for these kernels. The screening does not show whether IVAU bursts ended at one DSB or at one DSB per line. Stop this variant before the 100-action series.

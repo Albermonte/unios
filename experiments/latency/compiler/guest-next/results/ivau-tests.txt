@@ -1,0 +1,18 @@
+ok   wasm64+jit a64.tier_tests.test.a64 tier: IC IVAU bumps the code epoch once at the next DSB, ISB or kw_run return
+ok   wasm64+jit a64.jit.branch.test.a64 jit branch: compiled DSB and ISB publish a pending IC IVAU exactly once
+a64-v2 unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72218 compiles, 72218 frees, 0 compile failures, 0 left installed, 9075 ms compiling 203371 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: IC IVAU bumps the code epoch once at the next DSB, ISB or kw_run return
+ok   wasm64+jit a64.jit.branch.test.a64 jit branch: compiled DSB and ISB publish a pending IC IVAU exactly once
+a64 unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72302 compiles, 72302 frees, 0 compile failures, 0 left installed, 8632 ms compiling 196902 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: IC IVAU bumps the code epoch once at the next DSB, ISB or kw_run return
+ok   wasm64+jit a64.jit.branch.test.a64 jit branch: compiled DSB and ISB publish a pending IC IVAU exactly once
+a64-chain unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72276 compiles, 72276 frees, 0 compile failures, 0 left installed, 8751 ms compiling 200607 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: IC IVAU bumps the code epoch once at the next DSB, ISB or kw_run return
+ok   wasm64+jit a64.jit.branch.test.a64 jit branch: compiled DSB and ISB publish a pending IC IVAU exactly once
+a64-nofma unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72302 compiles, 72302 frees, 0 compile failures, 0 left installed, 8445 ms compiling 199892 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: IC IVAU bumps the code epoch once at the next DSB, ISB or kw_run return
+ok   wasm64+jit a64.jit.branch.test.a64 jit branch: compiled DSB and ISB publish a pending IC IVAU exactly once
+a64-nosimd unit (wasm64+jit): 192 passed, 2 skipped, 0 failed; host: 72415 compiles, 72415 frees, 0 compile failures, 0 left installed, 9843 ms compiling 217439 KiB
+ok   wasm64+jit a64.tier_tests.test.a64 tier: IC IVAU bumps the code epoch once at the next DSB, ISB or kw_run return
+ok   wasm64+jit a64.jit.branch.test.a64 jit branch: compiled DSB and ISB publish a pending IC IVAU exactly once
+a64-v2-notail unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72281 compiles, 72281 frees, 0 compile failures, 0 left installed, 9094 ms compiling 200190 KiB

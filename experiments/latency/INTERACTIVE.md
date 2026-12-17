@@ -1,5 +1,11 @@
 # Interactive iOS engineering log
 
+## 2026-12-17, deferred instruction cache invalidation
+
+[Patch, tests and screening](compiler/guest-next/README.md#deferred-ic-ivau-publication). Guest IC IVAU now bumps the cross-CPU code epoch once at the issuer's next DSB, ISB or kw_run return instead of once per line. Tests and Linux checks passed. Four fresh Chrome 159 boots alternated the hosted xtlb kernel with the treatment. The treatment won 5/16 warm completions with a median paired change of +99 ms. Home took 80.07 and 80.45 s on xtlb, 83.22 and 80.95 s on the treatment. Keep xtlb.
+
+Unkernel is unchanged at d972500. iDroid moved from c47c1ea to 10075dd with 255 commits. iDroid now turns on Reduce Transparency when it draws iOS on the CPU ([00f7678](https://github.com/tiann/iDroid/commit/00f7678)). Its kernel commits include futex locks in place of busy-spin locks ([9de6c01](https://github.com/tiann/iDroid/commit/9de6c01)), constrained workqueue concurrency ([10075dd](https://github.com/tiann/iDroid/commit/10075dd)) and boot overhead reductions ([1d97ad1](https://github.com/tiann/iDroid/commit/1d97ad1), [3eed553](https://github.com/tiann/iDroid/commit/3eed553)). None is imported or measured here.
+
 ## 2026-12-15, instruction TLB and scheduling
 
 [Builds, upstream check and guest measurements](compiler/guest-next/README.md). The [larger instruction TLB](compiler/guest-next/xtlb.patch) won 153/200 matched warm completions against ABI 7 upstream. Both builds completed 100 actions after cold boot and 100 after restore. The median paired gains were 122 and 156 ms. The treatment restored General in 3.110 s. Restored completion median / p95 remained 2367 / 3357 ms and first response median was 2035 ms. Cold Home still took 82–83 s. Keep the treatment experimental.

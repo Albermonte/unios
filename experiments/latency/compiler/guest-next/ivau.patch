@@ -1,0 +1,358 @@
+diff --git a/src/a64/branch.zig b/src/a64/branch.zig
+index 23e2005..cc18edd 100644
+--- a/src/a64/branch.zig
++++ b/src/a64/branch.zig
+@@ -16,6 +16,7 @@
+ 
+ const c = @import("common.zig");
+ const core = @import("../cpu/core.zig");
++const tier = @import("tier.zig");
+ 
+ pub fn exec(s: c.St, inst: u32) c.Error!c.Exit {
+     if (inst & 0x7c00_0000 == 0x1400_0000) return branchImm(s, inst);
+@@ -97,8 +98,12 @@ fn system(s: c.St, inst: u32) c.Error!c.Exit {
+             2 => return .next,
+             3 => switch (op2) { // barriers
+                 2 => s.h.resv = core.no_resv, // CLREX (any CRm)
+-                4, 5 => c.barrier(s), // DSB, DMB (any option, incl. SSBB, PSSBB)
+-                6 => {}, // ISB: nothing is fetched ahead
++                4 => { // DSB (any option, incl. SSBB, PSSBB)
++                    c.barrier(s);
++                    tier.publish(s.m);
++                },
++                5 => c.barrier(s), // DMB
++                6 => tier.publish(s.m), // ISB: nothing is fetched ahead
+                 else => return c.ill(s, inst), // DSB nXS (FEAT_XS), TCOMMIT, SB (FEAT_SB), unallocated
+             },
+             else => return c.ill(s, inst),
+@@ -277,9 +282,9 @@ pub fn dcZva(s: c.St, va: u64) c.Error!void {
+ /// IC IVAU: the guest made new code at va visible (after DC CVAU and DSB;
+ /// CTR_EL0.DIC = 0 requires it). The decoded-op tier drops what this CPU
+ /// decoded from va's physical page, ends the running block, and makes every
+-/// other CPU drop its decoded code at its next block boundary (tier.icIvau,
+-/// the code epoch). No permission check (an IC IVAU of an unmapped address
++/// other CPU drop its decoded code at its next block boundary after this
++/// CPU's next DSB, ISB or kw_run return (tier.icIvauLocal, the code epoch). No permission check (an IC IVAU of an unmapped address
+ /// does nothing here).
+ pub fn icIvau(s: c.St, va: u64) void {
+-    @import("tier.zig").icIvau(s.m, va);
++    tier.icIvauLocal(s.m, va);
+ }
+diff --git a/src/a64/jit/atomic.zig b/src/a64/jit/atomic.zig
+index 8c08a96..9511e41 100644
+--- a/src/a64/jit/atomic.zig
++++ b/src/a64/jit/atomic.zig
+@@ -61,6 +61,7 @@ const state = @import("../state.zig");
+ const core = @import("../../cpu/core.zig");
+ const kwemu = @import("../../emu/kwemu.zig");
+ const jc = @import("../../emu/jitcore.zig");
++const tier = @import("../tier.zig");
+ const jit = @import("emit.zig");
+ const cm = @import("common.zig");
+ const Use = jit.Use;
+@@ -68,7 +69,7 @@ const Emit = jit.Emit;
+ const At = jit.At;
+ const W = jc.W;
+ 
+-pub const Kind = enum(u8) { ldar, stlr, ldxr, stxr, ldop, cas, clrex, dczva, barrier, isb };
++pub const Kind = enum(u8) { ldar, stlr, ldxr, stxr, ldop, cas, clrex, dczva, barrier, dsb, isb };
+ 
+ pub const A = struct {
+     kind: Kind,
+@@ -108,7 +109,8 @@ pub fn decode(raw: u32) ?A {
+         return .{ .kind = .stxr, .size = size, .t = t, .n = n, .s = rs };
+     }
+     if (raw & 0xffff_f0ff == 0xd503_305f) return .{ .kind = .clrex, .size = 0, .t = 31, .n = 31 }; // any CRm
+-    if (raw & 0xffff_f0df == 0xd503_309f) return .{ .kind = .barrier, .size = 0, .t = 31, .n = 31 }; // DSB, DMB (any option)
++    if (raw & 0xffff_f0ff == 0xd503_309f) return .{ .kind = .dsb, .size = 0, .t = 31, .n = 31 }; // any option
++    if (raw & 0xffff_f0ff == 0xd503_30bf) return .{ .kind = .barrier, .size = 0, .t = 31, .n = 31 }; // DMB, any option
+     if (raw & 0xffff_f0ff == 0xd503_30df) return .{ .kind = .isb, .size = 0, .t = 31, .n = 31 };
+     if (raw & 0xffff_ffe0 == 0xd50b_7420) return .{ .kind = .dczva, .size = 3, .t = t, .n = 31 }; // DC ZVA, Xt
+     // LDAPR{B,H} (FEAT_LRCPC): as LDAR (lse.zig atomicOp).
+@@ -137,7 +139,7 @@ fn xs(r: u8) u8 {
+ 
+ pub fn usage(a: A) Use {
+     const base = switch (a.kind) {
+-        .clrex, .dczva, .barrier, .isb => Use{},
++        .clrex, .dczva, .barrier, .dsb, .isb => Use{},
+         else => cm.rd(a.n), // 31: SP
+     };
+     return switch (a.kind) {
+@@ -146,7 +148,7 @@ pub fn usage(a: A) Use {
+         .stxr => base.with(cm.rd(xs(a.t))).with(cm.wr(xs(a.s))),
+         .ldop => base.with(cm.rd(xs(a.s))).with(cm.wr(xs(a.t))),
+         .cas => base.with(cm.rd(xs(a.s))).with(cm.rd(xs(a.t))).with(cm.wr(xs(a.s))),
+-        .clrex, .barrier, .isb => .{},
++        .clrex, .barrier, .dsb, .isb => .{},
+         .dczva => cm.rd(xs(a.t)),
+     };
+ }
+@@ -161,6 +163,7 @@ const fence_off = hart_off + @offsetOf(core.Hart, "fence_word");
+ const a64_off = jc.priv_off + @offsetOf(Priv, "a64");
+ const excl_size_off = a64_off + @offsetOf(state.Priv, "excl_size");
+ const excl_val2_off = a64_off + @offsetOf(state.Priv, "excl_val2");
++const ivau_pending_off = a64_off + @offsetOf(state.Priv, "ivau_pending");
+ 
+ /// One op's scratch (l_t): the host address, the old value, the register
+ /// operand, the compare value, a new value.
+@@ -238,6 +241,25 @@ fn store(e: *Emit, size: u2) void {
+     if (c.smp) atom(e, at_store[size], size) else e.mem(pl_store[size], size, 0);
+ }
+ 
++fn fence(e: *Emit) void {
++    if (!c.smp) return;
++    cpuAddr(e);
++    e.k32(0);
++    atomAt(e, 0x1e, 2, fence_off); // i32.atomic.rmw.add
++    e.op(W.drop);
++}
++
++/// Hand DSB and ISB back to the interpreter (tier.publish) while an IC IVAU
++/// of this CPU waits for its epoch bump.
++fn publishHere(e: *Emit, at: At) void {
++    if (!tier.multi_cpu) return;
++    cpuAddr(e);
++    e.mem(W.i32_load, 2, ivau_pending_off);
++    e.open(W.@"if", W.void_t);
++    e.handBack(at.k, at.pc);
++    e.close();
++}
++
+ fn cpuAddr(e: *Emit) void {
+     e.get(jc.l_cpu);
+     e.addr();
+@@ -302,12 +324,11 @@ pub fn emit(e: *Emit, a: A, at: At) void {
+     if (builtin.is_test) emitted += 1;
+     const sz = a.size;
+     switch (a.kind) {
+-        .isb => {},
+-        .barrier => if (c.smp) {
+-            cpuAddr(e);
+-            e.k32(0);
+-            atomAt(e, 0x1e, 2, fence_off); // i32.atomic.rmw.add
+-            e.op(W.drop);
++        .isb => publishHere(e, at),
++        .barrier => fence(e),
++        .dsb => {
++            publishHere(e, at);
++            fence(e);
+         },
+         .clrex => {
+             cpuAddr(e);
+diff --git a/src/a64/jit/branch.zig b/src/a64/jit/branch.zig
+index d63da53..3a6faa1 100644
+--- a/src/a64/jit/branch.zig
++++ b/src/a64/jit/branch.zig
+@@ -938,6 +938,24 @@ test "a64 jit branch: an interrupt raised during a compile stops compiled loops
+     }
+ }
+ 
++test "a64 jit branch: compiled DSB and ISB publish a pending IC IVAU exactly once" {
++    // L: ic ivau x9; <barrier>; subs x2, x2, #1; b.ne L; svc. Each DSB or
++    // ISB publishes that pass's IC IVAU; DMB leaves it to kw_run's return.
++    const n = 300;
++    for ([_]u32{ 0xd503_3b9f, 0xd503_3fdf, 0xd503_3bbf }, [_]u64{ n, n, 1 }) |barrier, want| {
++        var m = try Machine.init(tt.allocator);
++        defer m.deinit();
++        m.mapData(0x40000, 1);
++        m.code(0x10000, &.{ 0xd50b_7529, barrier, 0xf100_0442, encBcond(1, 0x1000c, 0x10000), svc });
++        m.regs.x[2] = n;
++        m.regs.x[9] = 0x40000;
++        const before = tier.epochNow();
++        try tt.expectEqual(@as(u32, mach.EV_SYSCALL), m.run(100_000));
++        try tt.expectEqual(want, tier.epochNow() - before);
++        try tt.expectEqual(@as(u64, 0), m.regs.x[2]);
++    }
++}
++
+ test "a64 jit branch: compiled loops leave when another CPU rewrites their code (code epoch)" {
+     if (!jc.enabled) return error.SkipZigTest;
+     defer {
+diff --git a/src/a64/ops.zig b/src/a64/ops.zig
+index 0535bb0..29e1d27 100644
+--- a/src/a64/ops.zig
++++ b/src/a64/ops.zig
+@@ -26,6 +26,7 @@
+ 
+ const std = @import("std");
+ const c = @import("common.zig");
++const tier = @import("tier.zig");
+ 
+ /// Register-file slots, as u64 indexes from &regs.x (struct kw_regs).
+ pub const sp: u8 = 31;
+@@ -605,7 +606,8 @@ fn branch(inst: u32, pc: u64) Decoded {
+         if (op0 == 0 and !l and op1 == 3 and rt == 31) {
+             if (crn == 2) return nop(); // hints
+             if (crn == 3 and op2 == 6) return generic(inst, pc, true); // ISB: a context synchronisation point
+-            if (crn == 3 and (op2 == 4 or op2 == 5) and !c.smp) return nop(); // DSB, DMB on one CPU
++            if (crn == 3 and op2 == 4 and !tier.multi_cpu) return nop(); // DSB on one CPU (tier.publish)
++            if (crn == 3 and op2 == 5 and !c.smp) return nop(); // DMB on one CPU
+         }
+         // MRS/MSR TPIDR_EL0
+         if (op0 == 3 and op1 == 3 and crn == 13 and crm == 0 and op2 == 2) {
+diff --git a/src/a64/run.zig b/src/a64/run.zig
+index 11f8d77..1006952 100644
+--- a/src/a64/run.zig
++++ b/src/a64/run.zig
+@@ -63,6 +63,7 @@ pub fn runRef(cpu: *Cpu, regs: *Regs) u32 {
+     defer {
+         cpu.budget = left;
+         cpu.icount +%= start - left;
++        tier.publish(cpu);
+     }
+     regs.pc = c.untag(regs.pc); // an exception return, as in tier.run
+     const irq = cpu.irq_pending;
+diff --git a/src/a64/state.zig b/src/a64/state.zig
+index 9ffd762..99ee42a 100644
+--- a/src/a64/state.zig
++++ b/src/a64/state.zig
+@@ -60,6 +60,8 @@ pub const Priv = extern struct {
+     /// Written only on those returns; the kernel's profiler reads them
+     /// through kw_debug_last_stop.
+     stop_tier: u32 = 0,
+-    _stop_pad: u32 = 0,
++    /// Nonzero after a guest IC IVAU whose code-epoch bump this CPU has not
++    /// yet published (tier.icIvauLocal, tier.publish).
++    ivau_pending: u32 = 0,
+     stop_block: u64 = 0,
+ };
+diff --git a/src/a64/tier.zig b/src/a64/tier.zig
+index f3a75f8..5f7e8bd 100644
+--- a/src/a64/tier.zig
++++ b/src/a64/tier.zig
+@@ -147,18 +147,21 @@ pub fn pcAt(cpu: *Cpu, b: *const Block, k: usize) u64 {
+ //
+ // Several CPUs (an SMP kernel, each CPU with its own struct kw_cpu): a store
+ // by one CPU is not seen by another's tracking. On hardware IC IVAU is
+-// broadcast to the inner-shareable domain. Here it bumps `code_epoch`, the
++// broadcast to the inner-shareable domain and complete once the issuing PE
++// executes DSB. Here the issuer drops its own decoded code at once and bumps
++// `code_epoch` at its next DSB, ISB or kw_run return (`publish`), so a burst
++// of IC IVAU over many lines retires the other CPUs once. `code_epoch` is the
+ // one word of kwemu's static data besides excl.zig's pair_lock (all CPU
+ // threads share the linear memory), and every CPU compares the epoch with
+ // the one it last saw at each kw_run entry (every exception return) and at
+ // every block end, where it also polls *irq_pending; on a change it retires
+ // all its exec-TLB generations (each block is revalidated against memory
+-// before it runs again). Guarantee: once IC IVAU has retired on one CPU,
+-// every other CPU runs the new instructions from its next block boundary
+-// on, that is within 64 instructions (or at once if it is not in kw_run),
+-// without an ISB of its own; that is stronger than the architecture asks
+-// (the other PE must context-synchronise), and what a guest that skips the
+-// ISB still gets on hardware in practice.
++// before it runs again). Guarantee: once the issuer's DSB after IC IVAU has
++// retired, every other CPU runs the new instructions from its next block
++// boundary on, that is within 64 instructions (or at once if it is not in
++// kw_run), without an ISB of its own; that is stronger than the architecture
++// asks (the other PE must context-synchronise), and what a guest that skips
++// the ISB still gets on hardware in practice.
+ 
+ /// Whether the cross-CPU epoch exists: atomics builds (several CPUs) and the
+ /// unit tests (two struct kw_cpu on one memory, one thread).
+@@ -175,7 +178,7 @@ var code_epoch: extern struct { v: u64 align(128) = 0, pad: [120]u8 = @splat(0)
+ /// A CPU sees a bump at the latest at its next poll after the store reaches
+ /// it; should an engine hoist the load out of a compiled self-loop, that is
+ /// the loop's next exit (an interrupt, so within a tick).
+-inline fn epochNow() u64 {
++pub inline fn epochNow() u64 {
+     return @as(*const volatile u64, &code_epoch.v).*;
+ }
+ 
+@@ -208,16 +211,36 @@ pub inline fn quiet(cpu: *Cpu) bool {
+     return !epochCheck(cpu);
+ }
+ 
+-/// IC IVAU of `va` (branch.icIvau, the reference and `generic` ops alike).
++/// IC IVAU of `va` made visible to every CPU at once (host callers).
+ pub fn icIvau(cpu: *Cpu, va: u64) void {
+-    if (multi_cpu) {
+-        const old = @atomicRmw(u64, &code_epoch.v, .Add, 1, .seq_cst);
+-        // This CPU is current if it was before: it invalidates here.
+-        if (old == cpu.priv.a64.seen_epoch) cpu.priv.a64.seen_epoch = old +% 1;
+-    }
++    if (multi_cpu) bumpEpoch(cpu);
+     cpu.icInvalidate(va);
+ }
+ 
++/// IC IVAU of `va` by guest code (branch.icIvau, the reference and
++/// `generic` ops alike): the other CPUs see it at `publish`.
++pub fn icIvauLocal(cpu: *Cpu, va: u64) void {
++    if (multi_cpu) cpu.priv.a64.ivau_pending = 1;
++    cpu.icInvalidate(va);
++}
++
++/// DSB, ISB and every kw_run return: bump the epoch once for the IC IVAU
++/// this CPU executed since the last publish.
++pub inline fn publish(cpu: *Cpu) void {
++    if (!multi_cpu) return;
++    if (cpu.priv.a64.ivau_pending != 0) publishSlow(cpu);
++}
++noinline fn publishSlow(cpu: *Cpu) void {
++    cpu.priv.a64.ivau_pending = 0;
++    bumpEpoch(cpu);
++}
++
++fn bumpEpoch(cpu: *Cpu) void {
++    const old = @atomicRmw(u64, &code_epoch.v, .Add, 1, .seq_cst);
++    // This CPU is current if it was before: it invalidated its own code.
++    if (old == cpu.priv.a64.seen_epoch) cpu.priv.a64.seen_epoch = old +% 1;
++}
++
+ // ---- run -----------------------------------------------------------------------
+ 
+ fn event(cpu: *Cpu, kind: core.Kind, access: u32, addr: u64, insn: u64) u32 {
+@@ -274,6 +297,7 @@ pub fn run(cpu: *Cpu, regs: *Regs) u32 {
+     defer {
+         cpu.budget = left;
+         cpu.icount +%= start - left;
++        publish(cpu);
+     }
+     _ = epochCheck(cpu); // an exception return: a context synchronisation
+     regs.pc = c.untag(regs.pc); // which ignores the top byte as a branch does
+diff --git a/src/a64/tier_tests.zig b/src/a64/tier_tests.zig
+index c035a2c..1baa116 100644
+--- a/src/a64/tier_tests.zig
++++ b/src/a64/tier_tests.zig
+@@ -72,6 +72,8 @@ const A = struct {
+     }
+     const ret: u32 = 0xd65f_03c0;
+     const isb: u32 = 0xd503_3fdf;
++    const dsb_ish: u32 = 0xd503_3b9f;
++    const dmb_ish: u32 = 0xd503_3bbf;
+     const nop: u32 = 0xd503_201f;
+     const svc: u32 = mach.svc0;
+ };
+@@ -728,6 +730,33 @@ test "a64 tier: IC IVAU on another CPU makes this CPU's decoded code stale (code
+     try t.expectEqual(@as(u64, 7), try go(&m));
+ }
+ 
++test "a64 tier: IC IVAU bumps the code epoch once at the next DSB, ISB or kw_run return" {
++    var m = try Machine.init(t.allocator);
++    defer m.deinit();
++    m.mapData(0x40000, 1);
++    const Case = struct { words: []const u32, bumps: u64 };
++    const cases = [_]Case{
++        .{ .words = &.{ A.icivau(9), A.icivau(9), A.icivau(9), A.dsb_ish, A.svc }, .bumps = 1 },
++        .{ .words = &.{ A.icivau(9), A.dsb_ish, A.icivau(9), A.svc }, .bumps = 2 },
++        .{ .words = &.{ A.icivau(9), A.isb, A.icivau(9), A.isb, A.svc }, .bumps = 2 },
++        .{ .words = &.{ A.icivau(9), A.dmb_ish, A.icivau(9), A.svc }, .bumps = 1 },
++        .{ .words = &.{ A.dsb_ish, A.isb, A.svc }, .bumps = 0 },
++    };
++    for (cases) |cs| for ([_]bool{ false, true }) |ref| {
++        m.code(0x10000, cs.words);
++        m.regs.x[9] = 0x40000;
++        const before = tier.epochNow();
++        try expectEv(&m, mach.EV_SYSCALL, if (ref) m.runRef(100) else m.run(100));
++        try t.expectEqual(cs.bumps, tier.epochNow() - before);
++        try t.expectEqual(@as(u32, 0), m.cpu.priv.a64.ivau_pending);
++    };
++    // The budget ends between IC IVAU and DSB: kw_run's return publishes.
++    m.code(0x10000, &.{ A.icivau(9), A.dsb_ish, A.svc });
++    const before = tier.epochNow();
++    try expectEv(&m, mach.EV_BUDGET, m.run(1));
++    try t.expectEqual(@as(u64, 1), tier.epochNow() - before);
++}
++
+ test "a64 tier: IC IVAU on another CPU reaches a CPU inside kw_run at its next block boundary" {
+     // Needs host threads (not in the wasm64 unit tests).
+     if (@import("builtin").single_threaded) return error.SkipZigTest else return crossCpuInsideRun();
