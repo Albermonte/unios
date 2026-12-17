@@ -168,3 +168,27 @@ Chrome updated to 159.0.8154.59, so the December 15 results are not a control fo
 | ivau [A](results/ivau-a.summary.json) [B](results/ivau-b.summary.json) | 83.22 / 80.95 | 11.52 / 11.58 | 2884 / 4280 | 2565 |
 
 [ivau vs xtlb](results/ivau.json) won 5/16 completions and 6/16 first responses. The median paired changes were +99 and +40 ms. No retirement counts were collected for these kernels. The screening does not show whether IVAU bursts ended at one DSB or at one DSB per line. Stop this variant before the 100-action series.
+
+## Contiguous revalidation on xtlb
+
+The [contiguous validator](../revalidate/README.md) applies unchanged on top of xtlb, after offsets in `kwemu.zig` and the tier tests. On a block that followed no branch to a nonsequential address, `Blocks.validate` compares two instruction words per host load. ABI 7 keeps the block record size and the offset of `ninsn`. The op count `n` is at most 65, so it fits the narrower `u8` field. Two read-only reviews found no blocking issue, and both expected a small end-to-end effect.
+
+All six Wasm64 JIT configurations passed 192–193 tests with one or two skips, including both validator tests, and the native unit binary passed. [Test log](results/contiguous-tests.txt). The 28 Linux checks matched the hosted xtlb kernel with JIT off and on. [Linux checks](results/contiguous-smoke.ndjson). The treatment's lowered kernel has SHA-256 `a6778bcb1f427a32818eb451151e0adbab97fd67f9ea259d9e5e3c14762666bd`.
+
+```sh
+sh "$exp/guest-jit/prepare.sh" "$UNKERNEL" "$LAB/contiguous" contiguous
+```
+
+Build, relink and stage it as in the IVAU recipe above.
+
+### Screening, December 17
+
+Six fresh Chrome 159 profiles alternated xtlb and contiguous in the order a, b, b, a, a, b, each with eight warm actions. All 48 warm navigations succeeded. One-minute load rose from 4.1 to 11.1 during the series. [Load](results/contiguous-load.txt)
+
+| Pair | Home xtlb / contiguous (s) | Settings launch (s) | Warm median / p95 xtlb (ms) | Warm median / p95 contiguous (ms) |
+|---|---:|---:|---:|---:|
+| a [xtlb](results/contiguous-control-a.summary.json) [contiguous](results/contiguous-a.summary.json) | 83.85 / 89.04 | 11.79 / 12.45 | 2705 / 3997 | 2699 / 3939 |
+| b [xtlb](results/contiguous-control-b.summary.json) [contiguous](results/contiguous-b.summary.json) | 86.49 / 84.03 | 12.76 / 11.26 | 2979 / 4190 | 2625 / 3787 |
+| c [xtlb](results/contiguous-control-c.summary.json) [contiguous](results/contiguous-c.summary.json) | 85.48 / 90.14 | 12.80 / 14.56 | 2605 / 3888 | 2896 / 4034 |
+
+[Contiguous vs xtlb](results/contiguous.json) won 15/24 completions with a median paired change of −86 ms, and 13/24 first responses with −26 ms. Settings won 8/12 and General 7/12. Pair c, run at the highest load, favored xtlb. Home and Settings launch moved in both directions. The screening leans toward the treatment but is not consistent. The 100-action cold and restored series has not run.

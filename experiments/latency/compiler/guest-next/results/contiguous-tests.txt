@@ -1,0 +1,22 @@
+a64 unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72279 compiles, 72279 frees, 0 compile failures, 0 left installed, 8689 ms compiling 196854 KiB
+a64-chain unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72253 compiles, 72253 frees, 0 compile failures, 0 left installed, 8965 ms compiling 200564 KiB
+a64-nofma unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72279 compiles, 72279 frees, 0 compile failures, 0 left installed, 9539 ms compiling 199843 KiB
+a64-nosimd unit (wasm64+jit): 192 passed, 2 skipped, 0 failed; host: 72392 compiles, 72392 frees, 0 compile failures, 0 left installed, 10010 ms compiling 217391 KiB
+a64-v2 unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72195 compiles, 72195 frees, 0 compile failures, 0 left installed, 9011 ms compiling 203325 KiB
+a64-v2-notail unit (wasm64+jit): 193 passed, 1 skipped, 0 failed; host: 72258 compiles, 72258 frees, 0 compile failures, 0 left installed, 9059 ms compiling 200133 KiB
+ok   a64 native            atomictest    (0.29M insns, 312.7 MIPS)
+ok   a64 native            bench         (6.19M insns, 449.1 MIPS)
+ok   a64 native            cryptotest    (0.51M insns, 305.9 MIPS)
+ok   a64 native            dottest       (15.06M insns, 313.3 MIPS)
+ok   a64 native            fptest        (128.51M insns, 306.3 MIPS)
+ok   a64 native            hello         (0.01M insns, 90.3 MIPS)
+ok   a64 native            inttest       (1.95M insns, 358.3 MIPS)
+ok   a64 native            kbench        (43.80M insns, 376.3 MIPS)
+ok   a64 native            lsetest       (74.10M insns, 323.7 MIPS)
+ok   a64 native            simdfptest    (22.09M insns, 412.5 MIPS)
+ok   a64 native            simdmovetest  (8.15M insns, 428.1 MIPS)
+ok   a64 native            simdtest      (41.48M insns, 398.1 MIPS)
+ok   wasm64+jit a64.tier_tests.test.a64 tier: contiguous revalidation checks every word up to the page end
+ok   wasm64+jit a64.tier_tests.test.a64 tier: revalidation follows a nonsequential branch and skips its gap
+skipped a64 qemu comparison: qemu-aarch64 not found (only the exit statuses are checked)
+skipped a64 wasm32+jit: /w/vendor/toolchain/binaryen/bin/wasm-opt not found (set WASM_OPT)
