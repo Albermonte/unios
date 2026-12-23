@@ -1,6 +1,6 @@
 # Running UniOS on a website
 
-Cloudflare Workers Static Assets serves the UniOS page, JavaScript SDK, Linux kernel, base initramfs and ikernel. The browser runs Linux and the iOS userspace. A service worker answers disk Range requests from browser storage or a visitor-selected directory. Each installation gets a private writable overlay. The public asset directory has no firmware or saved device state. A Worker serves the prepared disk from R2.
+Cloudflare Workers Static Assets serves the UniOS page, JavaScript SDK, Linux kernel, base initramfs and ikernel. The browser runs Linux and the iOS userspace. A service worker answers disk Range requests from browser storage or a visitor-selected directory. Each installation gets a private writable overlay. The public asset directory has no firmware or saved device state. A Worker serves the prepared disk, and optionally a saved Home session, from R2.
 
 ## Open an installation
 
@@ -16,7 +16,7 @@ Use desktop Chromium with WebAssembly threads, service workers and cross-origin 
 
 The Worker in `worker.mjs` serves `/disk/<id>/<layout>/` from the R2 bucket `unios-disk`. Everything else comes from static assets. Packing recompresses each 1 MiB chunk with Zstandard level 19, drops chunks that are all zeros, and writes 64 MiB objects to `.build/disk/<id>/<layout>/`. It records the disk in `.build/disk/latest.json`, and the next hosted build puts that disk in `runtime.json`. The disk id covers the chunk contents, so saved changes and cached chunks survive a new layout. The service worker decodes chunks with the vendored zstddec WebAssembly decoder in `disk-zstd.mjs`.
 
-A first boot reads about 4,700 chunks. Packing with a boot order stores those chunks first, in the order iOS reads them. The page fetches them in 16 MiB ranges and keeps one range ahead, so a first visit makes a few hundred disk requests instead of thousands. Every downloaded chunk stays in the browser's Cache Storage, and the page asks for persistent storage, so later visits read the disk without network requests. Record the order from a fresh boot of any packed layout, then pack again with it.
+A first boot reads about 4,700 chunks. Packing with a boot order stores those chunks first, in the order iOS reads them. The page fetches them in ranges that grow to 16 MiB while iOS follows that order, and keeps one range ahead, so a first visit makes a few hundred disk requests instead of thousands. Every downloaded chunk stays in the browser's Cache Storage, and the page asks for persistent storage, so later visits read the disk without network requests. Record the order from a fresh boot of any packed layout, then pack again with it.
 
 ```sh
 pnpm exec wrangler r2 bucket create unios-disk
@@ -31,6 +31,20 @@ pnpm upload:disk
 Run `wrangler dev` in a separate terminal. `trace:disk` boots iOS in a new headless Chrome profile and writes the chunk numbers in first-read order. Add `--returning` to boot a second time from the saved disk and include what that boot reads. `pack:disk` accepts several order files and merges them, keeping each new chunk next to the chunk read before it.
 
 The bucket keeps a list of uploaded disks in `disks.json`. `pnpm deploy:hosted` deploys the site, then deletes every listed disk except the one named by `https://unios.run/runtime.json` and the last packed one in `.build/disk/latest.json`, so R2 holds only the live disk. Run `pnpm prune:disk` to do the cleanup alone. With `--local`, the built `.build/site/runtime.json` stands in for the deployed one. A tab that is open during the deploy keeps working when only the layout changed: when a pack or the index returns 404, its service worker reads `runtime.json`, loads the new layout of the same disk and retries. A new disk id still needs a reload.
+
+## Publish a Home session
+
+A published session lets a first visit skip the boot. It holds the RAM of a clean iOS at Home and the disk blocks that boot wrote. The page downloads it into an empty browser profile and resumes it. A browser that already has a UniOS disk, a missing session or a failed download boots as before.
+
+Saved RAM only runs on the build, disk and default settings that produced it, so make a new session after each new runtime or disk. Boot the built site from any address, then build and deploy again:
+
+```sh
+pnpm pack:session http://127.0.0.1:8787/
+pnpm upload:session
+pnpm build:hosted "$UNIOS_RUNTIME"
+```
+
+`pack:session` boots the site in a new headless Chrome profile, waits a minute at Home, suspends it and writes 64 MiB objects to `.build/disk/`, recompressed with Zstandard level 19. It records the session in `.build/disk/session.json`. The next hosted build adds it to `runtime.json` when its build and disk match, and warns when they do not. `prune:disk` keeps the deployed session and the last packed one. Every visitor resumes the same saved processes, so capture it from a new profile only.
 
 ## Build for unios.run
 
