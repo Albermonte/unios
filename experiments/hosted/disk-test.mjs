@@ -31,6 +31,7 @@ const quarters = Array.from({ length: 12 }, (_, part) => zstdCompressSync(Buffer
 const repackedFolder = `disk/${fixtureDisk.id}/${repackedLayout}/`;
 const repackedRanges = [];
 let repacked = false;
+let oldPack;
 const quarterRange = (first, last) => {
   const at = k => Buffer.concat(quarters.slice(0, k)).length;
   return [at(first), at(last + 1) - 1];
@@ -51,7 +52,13 @@ const server = createServer({ cert, key: await readFile(keyPath) }, async (req, 
     res.end(JSON.stringify({ disk: { ...fixtureDisk, layout: repacked ? repackedLayout : fixtureDisk.layout } }));
     return;
   }
-  if (repacked && file?.startsWith(diskFolder)) return res.writeHead(404).end();
+  if (repacked && file?.startsWith(diskFolder)) {
+    if (req.headers.range?.startsWith(`bytes=${packed[0].length + packed[1].length}-`)) {
+      oldPack.arrived();
+      await oldPack.released;
+    }
+    return res.writeHead(404).end();
+  }
   if (file === repackedFolder + 'index.json') {
     const chunks = quarters.flatMap((chunk, part) => [part, 0, quarterRange(part, part)[0], chunk.length]);
     res.end(JSON.stringify({ version: 2, codec: 'zstd', size: fixtureDisk.size, chunkBytes: 256 * 1024, chunks, boot: 2 }));
@@ -365,7 +372,7 @@ try {
   await page.evaluate(async () => {
     for (const name of await caches.keys()) {
       const cache = await caches.open(name);
-      for (const request of await cache.keys()) if (request.url.endsWith('/zstd/00000001')) await cache.delete(request);
+      for (const request of await cache.keys()) if (/\/zstd\/0000000[12]$/.test(request.url)) await cache.delete(request);
     }
   });
   repacked = true;
@@ -373,12 +380,23 @@ try {
   await beforeRepack.send('ServiceWorker.enable');
   await beforeRepack.send('ServiceWorker.stopAllWorkers');
   await beforeRepack.detach();
+  let release;
+  const arrived = new Promise(resolve => { oldPack = { arrived: resolve, released: new Promise(done => { release = done; }) }; });
+  const third = { Range: `bytes=${2 * MiB}-${2 * MiB + 3}`, 'X-UniOS-Read-Ahead': '0' };
+  const waiting = read(page, remote.url, 'GET', third);
+  waiting.catch(() => {});
+  await arrived;
   const across = await read(page, remote.url, 'GET', { Range: `bytes=${MiB - 2}-${MiB + 1}` });
   assert.deepEqual(across.bytes, [1, 1, 2, 2], 'A read must continue in the new layout with its smaller chunks');
   assert.deepEqual(repackedRanges, [quarterRange(4, 7)], 'Outside the boot order a read takes the rest of its MiB in one request');
-  const small = await read(page, remote.url, 'GET', { Range: `bytes=${2 * MiB}-${2 * MiB + 3}`, 'X-UniOS-Read-Ahead': '0' });
-  assert.deepEqual(small.bytes, [3, 3, 3, 3]);
+  const small = await Promise.race([
+    read(page, remote.url, 'GET', third),
+    new Promise(resolve => setTimeout(resolve, 5000)),
+  ]);
+  assert.deepEqual(small?.bytes, [3, 3, 3, 3], 'A read must not wait for the same position in the old layout');
   assert.deepEqual(repackedRanges.at(-1), quarterRange(8, 8));
+  release();
+  assert.deepEqual((await waiting).bytes, [3, 3, 3, 3]);
 
   assert.ok(network.every(([method, path]) => method === 'GET' && !path.includes('root.ext4')), JSON.stringify(network));
   console.log('Private disk controls passed in Chromium (%s)', await browser.pages()[0].evaluate(() => navigator.userAgent));

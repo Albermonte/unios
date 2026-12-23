@@ -1,6 +1,6 @@
 --- a/disk-storage.mjs
 +++ b/disk-storage.mjs
-@@ -264,6 +264,53 @@
+@@ -273,6 +273,53 @@
      }
    }
  
@@ -10,9 +10,9 @@
 +  let active = 0;
 +  async function localPage(k) {
 +    const bytes = pending.get(k);
-+    if (bytes) return unpack(await bytes, numbers[k]);
++    if (bytes) return unpack(await bytes, numbers[k], size);
 +    const hit = await cache.match(chunkKey(numbers[k]));
-+    if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), numbers[k]);
++    if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), numbers[k], size);
 +  }
 +
 +  function prepare(k) {
@@ -48,20 +48,20 @@
 +    }
 +    const bytes = pending.get(k) ?? download(k, readAheadEnabled ? spanEnd(k) : k + 1);
 +    if (readAheadEnabled) readAhead(k);
-+    return unpack(await bytes, numbers[k]);
++    return unpack(await bytes, numbers[k], size);
 +  }
 +
    return {
      index,
      root,
-@@ -278,16 +325,21 @@
+@@ -288,16 +335,21 @@
      },
      async read(number, readAheadEnabled) {
        const k = positions.get(number);
 -      if (!pending.has(k) && (stored.has(number) || !listing.done)) {
 -        if (readAheadEnabled) listing.finished.then(() => readAhead(k));
 -        const hit = await cache.match(chunkKey(number));
--        if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), number);
+-        if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), number, size);
 -        stored.delete(number);
 -        await listing.finished;
 +      if (!readAheadEnabled || k >= index.boot) return demand(k, readAheadEnabled);
@@ -77,7 +77,7 @@
        }
 -      const bytes = pending.get(k) ?? download(k, readAheadEnabled ? spanEnd(k) : k + 1);
 -      if (readAheadEnabled) readAhead(k);
--      return unpack(await bytes, number);
+-      return unpack(await bytes, number, size);
 +      const result = hit ?? await demand(k, true);
 +      // Send the requested bytes before spending worker time on more decodes.
 +      setTimeout(() => prepare(k), 0);

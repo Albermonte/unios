@@ -205,7 +205,7 @@ function layoutReader(index, root, cache, stored, listing, onStored) {
   }
   const size = index.chunkBytes;
   const chunkPrefix = new URL(size === chunkBytes ? '../zstd/' : `../zstd-${size}/`, root).href;
-  const chunkKey = number => chunkPrefix + chunkLabel(number);
+  const chunkKey = number => new URL(chunkLabel(number), chunkPrefix);
   const chunksPerMiB = chunkBytes / size;
   const pending = new Map();
 
@@ -396,15 +396,15 @@ export async function openDisk(mount) {
     const offset = position % chunkBytes;
     const length = Math.min(end - position, chunkBytes - offset);
     if (!chunks.has(index)) return hole.subarray(offset, offset + length);
-    const start = position - offset;
-    const pending = pages.get(start) ?? chunks.load(index, readAheadEnabled);
-    pages.delete(start);
-    pages.set(start, pending);
+    const page = chunkBytes + '/' + index;
+    const pending = pages.get(page) ?? chunks.load(index, readAheadEnabled);
+    pages.delete(page);
+    pages.set(page, pending);
     if (pages.size > 32) pages.delete(pages.keys().next().value);
     try {
       return (await pending).subarray(offset, offset + length);
     } catch (error) {
-      if (pages.get(start) === pending) pages.delete(start);
+      if (pages.get(page) === pending) pages.delete(page);
       // The disk was packed again with another chunk size while this read waited.
       if (chunks.chunkBytes !== chunkBytes) return part(position, end, readAheadEnabled);
       throw error;
