@@ -194,7 +194,7 @@ async function openLayout(cache, root, mount) {
   }
 }
 
-function layoutReader(index, root, cache, stored, onStored) {
+function layoutReader(index, root, cache, stored, listing, onStored) {
   const count = index.chunks.length / 4;
   const numbers = new Array(count), packs = new Array(count), offsets = new Array(count), lengths = new Array(count);
   const positions = new Map();
@@ -278,11 +278,12 @@ function layoutReader(index, root, cache, stored, onStored) {
     },
     async read(number, readAheadEnabled) {
       const k = positions.get(number);
-      if (!pending.has(k) && stored.has(number)) {
-        if (readAheadEnabled) readAhead(k);
+      if (!pending.has(k) && (stored.has(number) || !listing.done)) {
+        if (readAheadEnabled) listing.finished.then(() => readAhead(k));
         const hit = await cache.match(chunkKey(number));
         if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), number);
         stored.delete(number);
+        await listing.finished;
       }
       const bytes = pending.get(k) ?? download(k, readAheadEnabled ? spanEnd(k) : k + 1);
       if (readAheadEnabled) readAhead(k);
@@ -305,29 +306,37 @@ async function remoteChunks(mount) {
   await zstd.init();
   const stored = new Set();
   const { root, index } = await openLayout(cache, new URL(mount.url, base), mount);
-  let current = layoutReader(index, root, cache, stored, reportDownload);
-  const chunkPrefix = new URL('../zstd/', root).href;
-  const indexKey = new URL('index.json', root).href;
-  for (const request of await cache.keys()) {
-    const label = request.url.startsWith(chunkPrefix) ? request.url.slice(chunkPrefix.length) : '';
-    const number = /^[0-9a-f]{8}$/.test(label) ? Number.parseInt(label, 16) : -1;
-    if (current.has(number)) stored.add(number);
-    else if (request.url !== indexKey) await cache.delete(request);
+  // Listing thousands of cached chunks can take seconds, so reads look in the cache directly until it ends.
+  const listing = { done: false };
+  let current = layoutReader(index, root, cache, stored, listing, reportDownload);
+  async function listStored() {
+    const chunkPrefix = new URL('../zstd/', root).href;
+    const indexKey = new URL('index.json', root).href;
+    for (const request of await cache.keys()) {
+      const label = request.url.startsWith(chunkPrefix) ? request.url.slice(chunkPrefix.length) : '';
+      const number = /^[0-9a-f]{8}$/.test(label) ? Number.parseInt(label, 16) : -1;
+      if (current.has(number)) stored.add(number);
+      else if (request.url !== indexKey) await cache.delete(request);
+    }
   }
+  listing.finished = listStored().catch(error => console.warn('Disk cache listing failed', error)).then(() => {
+    listing.done = true;
+    download ??= { channel: new BroadcastChannel(downloadChannel) };
+    download.channel.onmessage = reportDownload;
+    download.progress = () => ({ id: mount.id, ...current.bootProgress() });
+    reportDownload();
+  });
   const reads = new Set();
   globalThis.hostedDiskReads = reads;
-  download ??= { channel: new BroadcastChannel(downloadChannel) };
-  download.channel.onmessage = reportDownload;
-  download.progress = () => ({ id: mount.id, ...current.bootProgress() });
-  reportDownload();
 
   let moving;
   function follow(from) {
     if (current !== from) return Promise.resolve(true);
     moving ??= (async () => {
+      await listing.finished;
       const next = await publishedRoot(from.root);
       if (!next) return false;
-      current = layoutReader(await fetchIndex(cache, next, mount), next, cache, stored, reportDownload);
+      current = layoutReader(await fetchIndex(cache, next, mount), next, cache, stored, listing, reportDownload);
       cache.delete(new URL('index.json', from.root)).catch(() => {});
       return true;
     })().finally(() => { moving = undefined; });
