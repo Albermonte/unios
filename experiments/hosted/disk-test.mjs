@@ -25,6 +25,16 @@ const packed = [1, 2, 3].map(value => zstdCompressSync(Buffer.alloc(1024 * 1024,
 const pack = Buffer.concat(packed);
 const diskFolder = `disk/${fixtureDisk.id}/${fixtureDisk.layout}/`;
 const packRanges = [];
+// The same disk packed again in 256 KiB chunks, with its first half MiB in boot order.
+const repackedLayout = '0000000000000003';
+const quarters = Array.from({ length: 12 }, (_, part) => zstdCompressSync(Buffer.alloc(256 * 1024, 1 + Math.floor(part / 4))));
+const repackedFolder = `disk/${fixtureDisk.id}/${repackedLayout}/`;
+const repackedRanges = [];
+let repacked = false;
+const quarterRange = (first, last) => {
+  const at = k => Buffer.concat(quarters.slice(0, k)).length;
+  return [at(first), at(last + 1) - 1];
+};
 // Lets the test hold the worker's cache listing, which takes seconds with thousands of chunks.
 const holdListing = `const { keys } = Cache.prototype;
 Cache.prototype.keys = async function (...args) {
@@ -37,6 +47,22 @@ const server = createServer({ cert, key: await readFile(keyPath) }, async (req, 
   const { pathname } = new URL(req.url, 'http://localhost');
   const scope = [base, otherBase].find(prefix => pathname.startsWith(prefix));
   const file = scope && pathname.slice(scope.length);
+  if (file === 'runtime.json') {
+    res.end(JSON.stringify({ disk: { ...fixtureDisk, layout: repacked ? repackedLayout : fixtureDisk.layout } }));
+    return;
+  }
+  if (repacked && file?.startsWith(diskFolder)) return res.writeHead(404).end();
+  if (file === repackedFolder + 'index.json') {
+    const chunks = quarters.flatMap((chunk, part) => [part, 0, quarterRange(part, part)[0], chunk.length]);
+    res.end(JSON.stringify({ version: 2, codec: 'zstd', size: fixtureDisk.size, chunkBytes: 256 * 1024, chunks, boot: 2 }));
+    return;
+  }
+  if (file === repackedFolder + 'p00000.bin') {
+    const [start, end] = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range).slice(1).map(Number);
+    repackedRanges.push([start, end]);
+    res.writeHead(206).end(Buffer.concat(quarters).subarray(start, end + 1));
+    return;
+  }
   if (file === diskFolder + 'index.json') {
     let offset = 0;
     const chunks = packed.flatMap((chunk, index) => {
@@ -335,6 +361,24 @@ try {
   await page.evaluate(() => caches.delete('hold-listing'));
   assert.deepEqual((await evicted).bytes, [3, 3, 3, 3]);
   assert.deepEqual(packRanges.at(-1), [packed[0].length + packed[1].length, pack.length - 1]);
+
+  await page.evaluate(async () => {
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) if (request.url.endsWith('/zstd/00000001')) await cache.delete(request);
+    }
+  });
+  repacked = true;
+  const beforeRepack = await browser.newCDPSession(page);
+  await beforeRepack.send('ServiceWorker.enable');
+  await beforeRepack.send('ServiceWorker.stopAllWorkers');
+  await beforeRepack.detach();
+  const across = await read(page, remote.url, 'GET', { Range: `bytes=${MiB - 2}-${MiB + 1}` });
+  assert.deepEqual(across.bytes, [1, 1, 2, 2], 'A read must continue in the new layout with its smaller chunks');
+  assert.deepEqual(repackedRanges, [quarterRange(4, 7)], 'Outside the boot order a read takes the rest of its MiB in one request');
+  const small = await read(page, remote.url, 'GET', { Range: `bytes=${2 * MiB}-${2 * MiB + 3}`, 'X-UniOS-Read-Ahead': '0' });
+  assert.deepEqual(small.bytes, [3, 3, 3, 3]);
+  assert.deepEqual(repackedRanges.at(-1), quarterRange(8, 8));
 
   assert.ok(network.every(([method, path]) => method === 'GET' && !path.includes('root.ext4')), JSON.stringify(network));
   console.log('Private disk controls passed in Chromium (%s)', await browser.pages()[0].evaluate(() => navigator.userAgent));
