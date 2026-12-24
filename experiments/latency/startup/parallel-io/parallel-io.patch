@@ -1,6 +1,6 @@
 --- a/disk-storage.mjs
 +++ b/disk-storage.mjs
-@@ -273,6 +273,53 @@
+@@ -273,6 +273,55 @@
      }
    }
  
@@ -40,9 +40,11 @@
 +
 +  async function demand(k, readAheadEnabled) {
 +    if (pending.has(k) || stored.has(numbers[k]) || !listing.done) {
-+      if (readAheadEnabled) listing.finished.then(() => readAhead(k));
 +      const page = await localPage(k);
-+      if (page) return page;
++      if (page) {
++        if (readAheadEnabled) listing.finished.then(() => readAhead(k));
++        return page;
++      }
 +      stored.delete(numbers[k]);
 +      await listing.finished;
 +    }
@@ -54,14 +56,16 @@
    return {
      index,
      root,
-@@ -288,16 +335,21 @@
+@@ -288,18 +337,21 @@
      },
      async read(number, readAheadEnabled) {
        const k = positions.get(number);
 -      if (!pending.has(k) && (stored.has(number) || !listing.done)) {
--        if (readAheadEnabled) listing.finished.then(() => readAhead(k));
 -        const hit = await cache.match(chunkKey(number));
--        if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), number, size);
+-        if (hit) {
+-          if (readAheadEnabled) listing.finished.then(() => readAhead(k));
+-          return unpack(new Uint8Array(await hit.arrayBuffer()), number, size);
+-        }
 -        stored.delete(number);
 -        await listing.finished;
 +      if (!readAheadEnabled || k >= index.boot) return demand(k, readAheadEnabled);

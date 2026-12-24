@@ -349,7 +349,7 @@ try {
       const cache = await caches.open(name);
       const chunks = (await cache.keys()).filter(request => /\/zstd\/[0-9a-f]{8}$/.test(request.url));
       if (chunks.length) holders.push(chunks.length);
-      await cache.delete(chunks.find(request => request.url.endsWith('00000002')) ?? 'none');
+      for (const request of chunks.slice(1)) await cache.delete(request);
     }
     await caches.open('hold-listing');
     return holders;
@@ -360,14 +360,15 @@ try {
   await restart.send('ServiceWorker.stopAllWorkers');
   await restart.detach();
   const early = await Promise.race([
-    read(page, remote.url, 'GET', { Range: 'bytes=0-3' }),
+    read(page, remote.url, 'GET', { Range: 'bytes=0-3', 'X-UniOS-Read-Ahead': '0' }),
     new Promise(resolve => setTimeout(resolve, 5000)),
   ]);
   assert.deepEqual(early?.bytes, [1, 1, 1, 1], 'A cached chunk must be readable before the cache listing ends');
-  const evicted = read(page, remote.url, 'GET', { Range: `bytes=${2 * MiB}-${2 * MiB + 3}` });
+  packRanges.length = 0;
+  const evicted = read(page, remote.url, 'GET', { Range: `bytes=${MiB}-${MiB + 3}` });
   await page.evaluate(() => caches.delete('hold-listing'));
-  assert.deepEqual((await evicted).bytes, [3, 3, 3, 3]);
-  assert.deepEqual(packRanges.at(-1), [packed[0].length + packed[1].length, pack.length - 1]);
+  assert.deepEqual((await evicted).bytes, [2, 2, 2, 2]);
+  assert.deepEqual(packRanges, [[packed[0].length, pack.length - 1]], 'The requested chunk must lead its download');
 
   await page.evaluate(async () => {
     for (const name of await caches.keys()) {
