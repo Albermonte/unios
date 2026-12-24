@@ -20,8 +20,8 @@ execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days
 const cert = await readFile(certPath);
 const trustedKey = new X509Certificate(cert).publicKey.export({ type: 'spki', format: 'der' });
 const spki = createHash('sha256').update(trustedKey).digest('base64');
-const fixtureDisk = { id: '0000000000000001', layout: '0000000000000002', size: 3 * 1024 * 1024 };
-const packed = [1, 2, 3].map(value => zstdCompressSync(Buffer.alloc(1024 * 1024, value)));
+const fixtureDisk = { id: '0000000000000001', layout: '0000000000000002', size: 5 * 1024 * 1024 };
+const packed = [1, 2, 3, 4, 5].map(value => zstdCompressSync(Buffer.alloc(1024 * 1024, value)));
 const pack = Buffer.concat(packed);
 const diskFolder = `disk/${fixtureDisk.id}/${fixtureDisk.layout}/`;
 const packRanges = [];
@@ -37,7 +37,7 @@ const server = createServer({ cert, key: await readFile(keyPath) }, async (req, 
       offset += chunk.length;
       return [index, 0, start, chunk.length];
     });
-    res.end(JSON.stringify({ version: 2, codec: 'zstd', size: fixtureDisk.size, chunkBytes: 1024 * 1024, chunks, boot: 3 }));
+    res.end(JSON.stringify({ version: 2, codec: 'zstd', size: fixtureDisk.size, chunkBytes: 1024 * 1024, chunks, boot: 5 }));
     return;
   }
   if (file === diskFolder + 'p00000.bin') {
@@ -298,10 +298,15 @@ try {
   const remote = await page.evaluate(disk => window.disk.mountHostedDisk(disk), fixtureDisk);
   const sparseRead = await read(page, remote.url, 'GET', { Range: 'bytes=0-3', 'X-UniOS-Read-Ahead': '0' });
   assert.deepEqual(sparseRead.bytes, [1, 1, 1, 1]);
-  assert.deepEqual(packRanges, [[0, packed[0].length - 1]]);
+  const packRange = (first, last = first) => [first, last + 1].map(chunk =>
+    packed.slice(0, chunk).reduce((total, { length }) => total + length, 0)).map((offset, end) => offset - end);
+  assert.deepEqual(packRanges, [packRange(0)]);
+  // Nothing before chunk 3 was read, so it comes alone. Chunk 1 continues from chunk 0 and brings the next one.
+  assert.deepEqual((await read(page, remote.url, 'GET', { Range: `bytes=${3 * MiB}-${3 * MiB + 3}` })).bytes, [4, 4, 4, 4]);
+  assert.deepEqual(packRanges, [packRange(0), packRange(3)]);
   const normalRead = await read(page, remote.url, 'GET', { Range: `bytes=${MiB}-${MiB + 3}` });
   assert.deepEqual(normalRead.bytes, [2, 2, 2, 2]);
-  assert.deepEqual(packRanges, [[0, packed[0].length - 1], [packed[0].length, pack.length - 1]]);
+  assert.deepEqual(packRanges.slice(0, 3), [packRange(0), packRange(3), packRange(1, 2)]);
 
   assert.ok(network.every(([method, path]) => method === 'GET' && !path.includes('root.ext4')), JSON.stringify(network));
   console.log('Private disk controls passed in Chromium (%s)', await browser.pages()[0].evaluate(() => navigator.userAgent));

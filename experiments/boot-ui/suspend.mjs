@@ -9,6 +9,7 @@ const MAX_METADATA_BYTES = 16 * 1024 * 1024;
 const MAX_WORKERS = 16;
 const SPAN_BYTES = 8 * 1024 * 1024;
 const COMMIT_TIMEOUT_MS = 120_000;
+const ZSTD_URL = new URL('./disk-zstd.mjs', import.meta.url).href;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -65,7 +66,7 @@ async function readHeader(file) {
   }
   const ramOffset = metadataOffset + header.metadataBytes;
   if (header.version === 1) return { ...header, metadataOffset, ramOffset };
-  if (header.codec !== 'gzip' || !validBlockSize(header.blockBytes)) throw new Error('Invalid suspend header');
+  if ((header.codec !== 'gzip' && header.codec !== 'zstd') || !validBlockSize(header.blockBytes)) throw new Error('Invalid suspend header');
   const blocks = Math.ceil(header.memoryBytes / header.blockBytes);
   const indexOffset = file.size - blocks * 4;
   if (header.indexHash !== undefined && header.indexHash !== 'SHA-256') throw new Error('Unknown RAM index hash');
@@ -158,11 +159,20 @@ function blockCodec() {
     return [{ bytes }, [bytes.buffer]];
   }
 
-  async function decode({ data, blocks, memory }) {
+  async function decoder({ codec, zstd }) {
+    if (codec === 'gzip') return (bytes, length) => drain(new DecompressionStream('gzip'), bytes, length);
+    const { ZSTDDecoder } = await import(zstd);
+    const decoder = new ZSTDDecoder();
+    await decoder.init();
+    return (bytes, length) => decoder.decode(bytes, length);
+  }
+
+  async function decode({ data, blocks, memory, ...format }) {
+    const inflate = await decoder(format);
     const decoded = [];
     for (let i = 0; i < blocks.length; i += 4) {
       const [start, size, offset, length] = blocks.subarray(i, i + 4);
-      const block = await drain(new DecompressionStream('gzip'), data.subarray(start, start + size), length);
+      const block = await inflate(data.subarray(start, start + size), length);
       if (block.byteLength !== length) throw new Error('Saved RAM block is incomplete');
       if (!memory) {
         decoded.push(block);
@@ -379,7 +389,7 @@ async function readBlockMemory(file, header, workers) {
       const data = new Uint8Array(await file.slice(span.start, span.end).arrayBuffer());
       if (data.byteLength !== span.end - span.start) throw new Error('Saved RAM is incomplete');
       const blocks = new Float64Array(span.blocks);
-      return [{ op: 'decode', data, blocks, memory: shared ? memory : null }, [data.buffer, blocks.buffer]];
+      return [{ op: 'decode', data, blocks, memory: shared ? memory : null, codec: header.codec, zstd: ZSTD_URL }, [data.buffer, blocks.buffer]];
     }).then(({ decoded }) => {
       for (let i = 0; i < decoded.length; i++) memory.set(decoded[i], span.blocks[i * 4 + 2]);
     })));
@@ -445,7 +455,7 @@ export async function openSuspendStore({ diskName, pin, encodeSnapshot, decodeSn
       }
     },
 
-    save(vm, state, { signal } = {}) {
+    save(vm, state, { signal, dropCaches = false } = {}) {
       return exclusive(async () => {
         signal?.throwIfAborted();
         if (!validState(state)) throw new Error('Suspend requires a detachable session and its guest root');
@@ -455,7 +465,7 @@ export async function openSuspendStore({ diskName, pin, encodeSnapshot, decodeSn
         try {
           await vm.snapshot({
             // Keep framework and executable pages resident for the first interaction after resume.
-            dropCaches: false,
+            dropCaches,
             commitTimeoutMs: COMMIT_TIMEOUT_MS,
             commit(snapshot, sdkSignal) {
               const abort = signal ? AbortSignal.any([signal, sdkSignal]) : sdkSignal;
@@ -509,9 +519,10 @@ export async function openSuspendStore({ diskName, pin, encodeSnapshot, decodeSn
       });
     },
 
-    load() {
+    /** Pass a published session to read it instead of the one saved in this browser. */
+    load(published) {
       return exclusive(async () => {
-        const file = await getFile();
+        const file = published ?? await getFile();
         if (!file) return null;
         const header = await readHeader(file);
         if (header.pin !== pin) throw new Error('The saved session uses a different disk or build configuration');

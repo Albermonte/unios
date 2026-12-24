@@ -6,21 +6,22 @@ const site = 'https://unios.run/';
 const local = process.argv.includes('--local');
 const objects = bucketObjects(local);
 
-async function deployedDisk() {
-  if (local) return JSON.parse(await readFile(join(root, '.build/site/runtime.json'), 'utf8')).disk;
+async function deployedRuntime() {
+  if (local) return JSON.parse(await readFile(join(root, '.build/site/runtime.json'), 'utf8'));
   const response = await fetch(new URL('runtime.json', site), { cache: 'no-store' });
   if (!response.ok) throw new Error(`Cannot read ${site}runtime.json: HTTP ${response.status}`);
-  return (await response.json()).disk;
+  return response.json();
 }
 
-const deployed = await deployedDisk();
+const { disk: deployed, session } = await deployedRuntime();
 if (!deployed) throw new Error('The deployed site has no hosted disk. Deploy it before pruning.');
-const packed = await readFile(join(root, '.build/disk/latest.json'), 'utf8').then(JSON.parse, error => {
-  if (error.code === 'ENOENT') return undefined;
-  throw error;
-});
+const packed = await Promise.all(['latest.json', 'session.json'].map(name =>
+  readFile(join(root, '.build/disk', name), 'utf8').then(JSON.parse, error => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  })));
 const same = disk => entry => entry.id === disk.id && entry.layout === disk.layout;
-const isKept = entry => [deployed, packed].some(disk => disk && same(disk)(entry));
+const isKept = entry => [deployed, session, ...packed].some(disk => disk && same(disk)(entry));
 
 const registry = await objects.registry();
 if (!registry.some(same(deployed))) throw new Error(`Deployed disk ${deployed.id}/${deployed.layout} is not in disks.json.`);
