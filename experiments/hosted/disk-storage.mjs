@@ -279,9 +279,11 @@ function layoutReader(index, root, cache, stored, listing, onStored) {
     async read(number, readAheadEnabled) {
       const k = positions.get(number);
       if (!pending.has(k) && (stored.has(number) || !listing.done)) {
-        if (readAheadEnabled) listing.finished.then(() => readAhead(k));
         const hit = await cache.match(chunkKey(number));
-        if (hit) return unpack(new Uint8Array(await hit.arrayBuffer()), number);
+        if (hit) {
+          if (readAheadEnabled) listing.finished.then(() => readAhead(k));
+          return unpack(new Uint8Array(await hit.arrayBuffer()), number);
+        }
         stored.delete(number);
         await listing.finished;
       }
