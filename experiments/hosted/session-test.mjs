@@ -11,6 +11,7 @@ const scratch = await mkdtemp(join(tmpdir(), 'unios-session-test-'));
 const disks = join(scratch, 'disks');
 const runtime = { buildId: 'b'.repeat(64), disk: { id: '0000000000000001' } };
 const failures = [];
+const ranges = [];
 const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
@@ -18,6 +19,7 @@ const server = createServer(async (req, res) => {
   if (pathname === '/') return res.setHeader('Content-Type', 'text/html').end('<title>Home session</title>');
   try {
     if (pathname.startsWith('/disk/')) {
+      if (req.headers.range) ranges.push(req.headers.range);
       const status = failures.shift();
       if (status) return res.writeHead(status).end();
       const bytes = await readFile(join(disks, pathname.slice(6)));
@@ -114,6 +116,10 @@ try {
   const other = await visit('localhost');
   await assert.rejects(other.evaluate(s => window.probe.open(s, 'another build'), session), /different disk or build/);
   assert.deepEqual(await other.evaluate(() => window.probe.overlay()), { blocks: [], meta: {} });
+  ranges.length = 0;
+  failures.push(0, 503, 503, 503);
+  await assert.rejects(other.evaluate(s => window.probe.open(s), session), /HTTP 503/);
+  assert.equal(new Set(ranges).size, 1, 'The RAM download must not start when the disk changes fail');
   failures.push(0, 503);
   const opened = await page.evaluate(s => window.probe.open(s), session);
   assert.equal(opened.equal, true);

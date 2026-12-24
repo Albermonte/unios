@@ -79,15 +79,13 @@ export async function openHomeSession({ id, layout, bytes }, diskName, store, on
     let downloaded = 0;
     const file = remoteFile(root, index, count => onProgress(Math.min(1, (downloaded += count) / bytes)));
     const { overlay } = index;
-    const [saved, contents] = await Promise.all([
-      store.load(file),
-      (async () => {
-        const zstd = new ZSTDDecoder();
-        await zstd.init();
-        return zstd.decode(new Uint8Array(await file.slice(index.size, index.size + overlay.bytes).arrayBuffer()), overlay.blocks.length * blockBytes);
-      })(),
-    ]);
+    // The disk changes are small. Reading them first leaves no RAM download running when they fail.
+    const zstd = new ZSTDDecoder();
+    await zstd.init();
+    const changes = await file.slice(index.size, index.size + overlay.bytes).arrayBuffer();
+    const contents = zstd.decode(new Uint8Array(changes), overlay.blocks.length * blockBytes);
     if (contents.length !== overlay.blocks.length * blockBytes) throw new Error('Session disk changes are incomplete.');
+    const saved = await store.load(file);
 
     // Unkernel names a disk by its URL, so move the session from the origin that recorded it to this one.
     const moved = identity => identity.replace(index.origin, location.origin);
