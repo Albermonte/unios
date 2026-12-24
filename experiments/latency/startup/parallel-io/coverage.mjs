@@ -10,7 +10,7 @@ for (let k = 0; k < boot; k++) positions.set(chunks[4 * k], k);
 
 for (const path of traces) {
   const tried = new Set(), prepared = new Set();
-  const order = new Set(await json(path));
+  const order = new Set((await json(path)).order);
   let hits = 0, issued = 0;
   // Assume all compressed pages are cached and both predictions finish before the next request.
   for (const number of order) {

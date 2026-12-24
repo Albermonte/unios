@@ -20,10 +20,13 @@ const packed = await readFile(join(root, '.build/disk/latest.json'), 'utf8').the
   throw error;
 });
 const same = disk => entry => entry.id === disk.id && entry.layout === disk.layout;
-const isKept = entry => [deployed, packed].some(disk => disk && same(disk)(entry));
-
 const registry = await objects.registry();
-if (!registry.some(same(deployed))) throw new Error(`Deployed disk ${deployed.id}/${deployed.layout} is not in disks.json.`);
+const live = registry.findIndex(same(deployed));
+if (live < 0) throw new Error(`Deployed disk ${deployed.id}/${deployed.layout} is not in disks.json.`);
+// Open tabs keep their old service worker, which may not be able to read the new layout.
+const previous = registry.slice(0, live).findLast(entry => entry.id === deployed.id);
+const isKept = entry => [deployed, previous, packed].some(disk => disk && same(disk)(entry));
+
 for (const disk of registry.filter(entry => !isKept(entry))) {
   const keys = diskKeys(disk);
   let next = 0;
