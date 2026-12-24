@@ -193,6 +193,7 @@ async function runDisk(operation) {
   showSettings(options);
 
   running = true;
+  suspendWhenHidden();
   window.unios = { syncDisk };
   const speed = el('speed');
   for (const button of speed.querySelectorAll('button')) {
@@ -276,6 +277,7 @@ async function runDisk(operation) {
     ended = true;
     clearTimeout(readyTimer);
     running = false;
+    clearTimeout(hiddenTimer);
     clearInterval(clockTimer);
     for (const b of speed.querySelectorAll('button')) b.disabled = true;
     const suspended = el('status').textContent.startsWith('Suspended');
