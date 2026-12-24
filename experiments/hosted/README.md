@@ -8,7 +8,7 @@ Use desktop Chromium with WebAssembly threads, service workers and cross-origin 
 
 1. Open the site. It mounts the prepared UniOS disk from `/disk/` and boots without any selection. The service worker downloads the disk chunks it needs and keeps them in the Cache API, so later visits read them locally.
 2. Leave the tab open through the first boot. The page checks the SpringBoard startup notification and the live Home icon grid before it flushes the guest disk and records readiness. Guest writes go to a private overlay in this browser profile.
-3. **Save disk** flushes guest writes. **Suspend** also saves guest RAM so the next opening can resume the same session. **Erase** deletes the overlay and saved session. Changing CPUs, memory or resolution saves the disk and restarts iOS.
+3. **Save disk** flushes guest writes. **Suspend** also saves guest RAM so the next opening can resume the same session. A tab that stays hidden for five minutes at Home or in an app suspends itself and resumes when you return to it. **Erase** deletes the overlay and saved session. Changing CPUs, memory or resolution saves the disk and restarts iOS.
 
 **Use your own** opens the earlier picker for a prepared chunk directory or an ext4 disk. Direct folder mounting avoids a second multi-gigabyte copy. Chrome can ask for the folder again after a restart. Use a real-file directory. On macOS, if a local prepared directory refers to base chunks with symlinks, make a private materialized copy before selecting it.
 

@@ -9,7 +9,8 @@ const nextBootKey = 'unios-next-boot';
 const settingChoices = { cpus: ['2', '4', '6'], memory: ['1536', '2560'], panelScale: ['1', '2', '3'] };
 const settingDefaults = { cpus: '6', memory: '2560', panelScale: '2' };
 const expectedBootSeconds = 82;
-let opening = false, running = false, runtime, bootStarted;
+const suspendAfterHiddenMs = 5 * 60_000;
+let opening = false, running = false, ready = false, autoSuspended = false, runtime, bootStarted;
 
 const message = text => { el('notice').textContent = text; };
 const progress = text => { el('progress').textContent = text; };
@@ -79,6 +80,25 @@ function stopBootClock(text) {
   el('expect-boot').style.setProperty('--fill', '1');
   el('expect-clock').textContent = text;
 }
+
+let hiddenTimer;
+/** Save the session of a tab left in the background, and resume it when the visitor comes back. */
+function suspendWhenHidden() {
+  clearTimeout(hiddenTimer);
+  const button = el('suspend');
+  if (!document.hidden) {
+    if (autoSuspended && !running) location.reload();
+    else if (!button.disabled) autoSuspended = false;
+    return;
+  }
+  if (!running) return;
+  hiddenTimer = setTimeout(() => {
+    if (!ready || button.disabled) return suspendWhenHidden();
+    autoSuspended = true;
+    button.click();
+  }, suspendAfterHiddenMs);
+}
+document.addEventListener('visibilitychange', suspendWhenHidden);
 
 async function folderDisk(handle) {
   if (!el('copy').checked) return mountChunkDirectory(handle);
@@ -173,6 +193,7 @@ async function runDisk(operation) {
   showSettings(options);
 
   running = true;
+  suspendWhenHidden();
   window.unios = { syncDisk };
   const speed = el('speed');
   for (const button of speed.querySelectorAll('button')) {
@@ -208,6 +229,7 @@ async function runDisk(operation) {
     hideCover();
     for (const b of speed.querySelectorAll('button')) b.disabled = b.value === 'auto';
     if (canvas.dataset.resumedSession && known) {
+      ready = true;
       clearTimeout(readyTimer);
       stopBootClock('Resumed in ' + clock((performance.now() - bootStarted) / 1000));
       stopDownload();
@@ -226,6 +248,7 @@ async function runDisk(operation) {
           setStorageValue(localStorage, receipt, '1');
           stopDownload();
           progress('Ready. Tap an icon and give it a few seconds.');
+          ready = true;
           return;
         }
       }
@@ -254,9 +277,12 @@ async function runDisk(operation) {
     ended = true;
     clearTimeout(readyTimer);
     running = false;
+    clearTimeout(hiddenTimer);
     clearInterval(clockTimer);
     for (const b of speed.querySelectorAll('button')) b.disabled = true;
-    progress(el('status').textContent.startsWith('Suspended') ? 'Suspended. Reload or press Resume to continue.' : 'iOS stopped. Reboot to start again.');
+    const suspended = el('status').textContent.startsWith('Suspended');
+    progress(suspended ? 'Suspended. Reload or press Resume to continue.' : 'iOS stopped. Reboot to start again.');
+    if (suspended && autoSuspended && !document.hidden) location.reload();
   }
 }
 
