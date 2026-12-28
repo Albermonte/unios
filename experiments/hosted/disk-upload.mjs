@@ -4,7 +4,8 @@ import { bucket, bucketObjects, diskKeys, root } from './r2-objects.mjs';
 
 const local = process.argv.includes('--local');
 const objects = bucketObjects(local);
-const { id, layout } = JSON.parse(await readFile(join(root, '.build/disk/latest.json'), 'utf8'));
+const source = process.argv.includes('--session') ? 'session.json' : 'latest.json';
+const { id, layout } = JSON.parse(await readFile(join(root, '.build/disk', source), 'utf8'));
 const directory = join(root, '.build/disk', id, layout);
 const { packs } = JSON.parse(await readFile(join(directory, 'index.json'), 'utf8'));
 const disk = { id, layout, packs };
@@ -22,4 +23,4 @@ await Promise.all(Array.from({ length: local ? 1 : 4 }, async () => {
   }
 }));
 await objects.put(indexKey, join(root, '.build/disk', indexKey), 'application/json');
-console.log(`Uploaded disk ${id}/${layout} to ${bucket}${local ? ' (local)' : ''}.`);
+console.log(`Uploaded ${source === 'session.json' ? 'session' : 'disk'} ${id}/${layout} to ${bucket}${local ? ' (local)' : ''}.`);

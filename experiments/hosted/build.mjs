@@ -13,7 +13,7 @@ if (!runtime) throw new Error('Supply the local runtime directory or set UNIOS_R
 const out = join(root, '.build/site');
 const files = new Map();
 for (const name of ['index.html', 'hosted.mjs', 'site.css', '_headers', 'sources.html', 'sw.mjs', 'og.png',
-  'translation-cache.mjs', 'disk.mjs', 'disk-range.mjs', 'disk-storage.mjs', 'disk-zstd.mjs', 'import-folder.mjs']) {
+  'translation-cache.mjs', 'disk.mjs', 'disk-range.mjs', 'disk-storage.mjs', 'disk-zstd.mjs', 'home-session.mjs', 'import-folder.mjs']) {
   files.set(name, join(here, name));
 }
 for (const name of ['fonts/onest-latin.woff2', 'fonts/jetbrains-mono-latin.woff2', 'fonts/OFL-Onest.txt', 'fonts/OFL-JetBrainsMono.txt']) {
@@ -54,11 +54,17 @@ for (const [asset, source] of translationBundle(await readFile(join(out, 'sdk/we
   await writeFile(join(out, asset), source);
 }
 config.translationBuildId = cacheHash.digest('hex');
-const hostedDisk = await readFile(join(root, '.build/disk/latest.json'), 'utf8').then(JSON.parse, error => {
+const published = name => readFile(join(root, '.build/disk', name), 'utf8').then(JSON.parse, error => {
   if (error.code === 'ENOENT') return undefined;
   throw error;
 });
+const hostedDisk = await published('latest.json');
+const session = await published('session.json');
 if (hostedDisk) config.disk = { id: hostedDisk.id, layout: hostedDisk.layout, size: hostedDisk.size };
+// Saved RAM only runs on the build and disk that produced it.
+if (session && session.buildId === config.buildId && session.disk === hostedDisk?.id) {
+  config.session = { id: session.id, layout: session.layout, bytes: session.bytes };
+} else if (session) console.warn('Left out the published session: it belongs to another build or disk. Run pack:session again.');
 await writeFile(join(out, 'runtime.json'), JSON.stringify(config) + '\n');
 await packageSources({ runtime, out });
 

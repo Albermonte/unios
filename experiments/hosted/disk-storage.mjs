@@ -205,9 +205,17 @@ function layoutReader(index, root, cache, stored, onStored) {
   const chunkKey = number => new URL('../zstd/' + chunkLabel(number), root);
   const pending = new Map();
 
+  /** A boot reads in the packed order, a resumed session does not. Fetch ahead in step with what was read just before. */
+  function readaheadLimit(k) {
+    let bytes = 0;
+    while (k-- > 0 && 2 * bytes < readaheadBytes && (pending.has(k) || stored.has(numbers[k]))) bytes += lengths[k];
+    return Math.min(readaheadBytes, 2 * bytes);
+  }
+
   function spanEnd(start) {
+    const limit = readaheadLimit(start);
     let end = start + 1, bytes = lengths[start];
-    while (end < index.boot && packs[end] === packs[start] && !pending.has(end) && !stored.has(numbers[end]) && bytes + lengths[end] <= readaheadBytes) {
+    while (end < index.boot && packs[end] === packs[start] && !pending.has(end) && !stored.has(numbers[end]) && bytes + lengths[end] <= limit) {
       bytes += lengths[end++];
     }
     return end;
@@ -259,7 +267,8 @@ function layoutReader(index, root, cache, stored, onStored) {
   }
 
   function readAhead(k) {
-    for (let next = k + 1, bytes = 0; next < index.boot && bytes < 2 * readaheadBytes; bytes += lengths[next++]) {
+    const limit = 2 * readaheadLimit(k);
+    for (let next = k + 1, bytes = 0; next < index.boot && bytes < limit; bytes += lengths[next++]) {
       if (!pending.has(next) && !stored.has(numbers[next])) return download(next);
     }
   }

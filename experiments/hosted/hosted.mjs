@@ -189,18 +189,23 @@ async function runDisk(operation) {
 
   const receipt = 'unios-initialized:' + runtime.buildId + ':' + disk.id;
   const known = storageValue(localStorage, receipt);
+  const session = disk.kind === 'remote' && !known && !options.has('capture') ? runtime.session : undefined;
+  const firstBootNote = 'First boot: about 1.2\u00a0GB to download.';
   showCover(known ? 'Opening iOS' : 'Starting iOS',
-    known ? 'Opening your saved disk.' : 'First boot: about 1.2\u00a0GB to download.');
+    known ? 'Opening your saved disk.' : session ? `First visit: about ${Math.round(session.bytes / 1e6)}\u00a0MB to download.` : firstBootNote);
   progress(known ? 'Opening your saved disk…' : 'Booting iOS…');
   let screenOn = false, downloaded;
   const showDownloaded = () => progress(`Booting iOS · ${downloaded}% downloaded`);
-  const stopDownload = disk.kind === 'remote' && !known ? watchDownload(disk.id, fraction => {
+  const onDownload = fraction => {
     const percent = Math.floor(fraction * 100);
     if (percent === downloaded) return;
     downloaded = percent;
     showCoverDownload(fraction, percent);
     if (screenOn) showDownloaded();
-  }) : () => {};
+  };
+  let stopDownload = () => {};
+  const watchDisk = () => { stopDownload = watchDownload(disk.id, onDownload); };
+  if (disk.kind === 'remote' && !known && !session) watchDisk();
   startBootClock();
   canvas.addEventListener('firstframe', () => {
     screenOn = true;
@@ -212,6 +217,9 @@ async function runDisk(operation) {
       stopBootClock('Resumed in ' + clock((performance.now() - bootStarted) / 1000));
       stopDownload();
       progress('Resumed your saved session.');
+    } else if (canvas.dataset.resumedSession) {
+      clearTimeout(readyTimer);
+      checkReady();
     }
   }, { once: true });
 
@@ -236,6 +244,18 @@ async function runDisk(operation) {
   let translations;
   try {
     const config = { ...runtime, memoryMiB, diskId: disk.id, diskURL: disk.url };
+    if (session) config.homeSession = async store => {
+      const { openHomeSession } = await import('./home-session.mjs');
+      let saved;
+      try { saved = await openHomeSession(session, 'idroid-' + disk.id, store, onDownload); }
+      finally {
+        if (!saved) {
+          showCover('Starting iOS', firstBootNote);
+          watchDisk();
+        }
+      }
+      return saved;
+    };
     const mode = options.get('translationCache');
     if (mode === '1' || mode === 'measure') {
       const [{ translationSession }, { createKernel }] = await Promise.all([

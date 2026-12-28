@@ -332,7 +332,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
   const diskName = 'idroid-' + config.diskId;
   await navigator.locks.request(diskName, { ifAvailable: true }, async lock => {
     if (!lock) throw new Error('This firmware is open in another tab');
-    let store, saved;
+    let store, saved, published = false;
     const canInspectSession = config.buildId && navigator.storage?.getDirectory && typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
     if (options.has('suspend') || canInspectSession) {
       const { openSuspendStore } = await import('./suspend.mjs');
@@ -348,6 +348,10 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
         status.textContent = 'Resuming guest memory…';
         try { saved = await store.load(); }
         catch (error) { return discardAndReload(store, 'Cannot read saved session: ' + error.message); }
+      } else if (state === 'empty' && config.homeSession) {
+        try { saved = await config.homeSession(store); }
+        catch (error) { appendLog('Published session unavailable: ' + error.message + '\n'); }
+        published = Boolean(saved);
       } else if (state !== 'empty') {
         return discardAndReload(store, 'Saved session ' + state + '. Reopen with its original settings or start from disk.');
       }
@@ -365,6 +369,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
     let vm;
     try { vm = await (config.createKernel ?? createKernel)(configuration); }
     catch (error) {
+      if (published) return location.reload();
       if (saved) return discardAndReload(store, 'Resume failed: ' + error.message + '. Reload to retry.');
       throw error;
     }
@@ -418,7 +423,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
           suspendButton.disabled = true;
           if (appButton) appButton.disabled = true;
           status.textContent = 'Saving guest memory…';
-          saving = store.save(vm, { sessionId: child.sessionId, root }).then(() => {
+          saving = store.save(vm, { sessionId: child.sessionId, root }, { dropCaches: options.has('capture') }).then(() => {
             suspended = true;
           }, error => {
             appendLog('Suspend failed: ' + error.message + '\n');
@@ -499,6 +504,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
       await vm.stop();
       await panel;
     }
+    if (restoreError && published) return location.reload();
     if (restoreError) return discardAndReload(store, 'Cannot reattach saved session: ' + restoreError.message);
     if (suspended) {
       status.textContent = 'Suspended on this device';
