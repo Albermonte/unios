@@ -46,6 +46,16 @@ function updatePanelStatus() {
     state + ' · ' + canvas.width + ' × ' + canvas.height + ' · Frame ' + frame;
 }
 
+let freezeGuest, endFreeze, saving;
+/** Save the session and keep iOS frozen until it is used again. */
+export function freeze() { freezeGuest?.(); }
+/** Run a frozen iOS on. Its saved session is deleted first. */
+export async function thaw() {
+  if (!endFreeze) return;
+  endFreeze('continue');
+  await saving;
+}
+
 let clockOnTouch, clockChange;
 function beginTouch() {
   if (!clockOnTouch) return;
@@ -60,6 +70,7 @@ async function send(packet) {
   const link = writer;
   if (!link) return;
   try {
+    if (endFreeze) await thaw();
     if (clockChange) await clockChange;
     if (writer === link) await link.write(packet);
   } catch (e) { appendLog('Input failed: ' + e.message + '\n'); }
@@ -194,12 +205,14 @@ export async function setGuestSpeed(rate) {
   if (rate !== 1 && rate !== 0.125) throw new Error('Unsupported guest clock rate');
   if (!activeVM?.setGuestClockRate) throw new Error('Guest clock unavailable');
   clockOnTouch = undefined;
+  await thaw();
   if (clockChange) await clockChange;
   return activeVM.setGuestClockRate(rate);
 }
 
 export async function syncDisk() {
   if (!activeVM) return false;
+  await thaw();
   return activeVM.sync({ timeout: 60000 });
 }
 syncButton.addEventListener('click', async () => {
@@ -375,7 +388,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
     syncButton.disabled = false;
     const appFile = document.querySelector('#app-bundle');
     const appButton = document.querySelector('#choose-app');
-    let panel, ended, saving, restoreError, suspended = false;
+    let panel, ended, restoreError, suspended = false;
     try {
       if (saved && !options.has('adaptiveClock') && typeof vm.setGuestClockRate === 'function') {
         await vm.setGuestClockRate(1);
@@ -414,19 +427,37 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
       if (store && child.sessionId) {
         suspendButton.hidden = suspendButton.disabled = false;
         suspendButton.textContent = 'Suspend';
+        const save = options => {
+          saving = store.save(vm, { sessionId: child.sessionId, root }, options).then(how => {
+            suspended = how === 'stop';
+          }, error => {
+            if (!options?.signal.aborted) appendLog('Suspend failed: ' + error.message + '\n');
+          }).then(() => {
+            saving = endFreeze = undefined;
+            if (suspended) return;
+            updatePanelStatus();
+            suspendButton.disabled = false;
+            if (appButton) appButton.disabled = false;
+          });
+        };
         suspendButton.onclick = () => {
           suspendButton.disabled = true;
           if (appButton) appButton.disabled = true;
           status.textContent = 'Saving guest memory…';
-          saving = store.save(vm, { sessionId: child.sessionId, root }).then(() => {
-            suspended = true;
-          }, error => {
-            appendLog('Suspend failed: ' + error.message + '\n');
-            updatePanelStatus();
-            saving = undefined;
-            suspendButton.disabled = false;
-            if (appButton) appButton.disabled = false;
+          if (!endFreeze) return save();
+          endFreeze('stop');
+          endFreeze = undefined;
+        };
+        freezeGuest = () => {
+          if (saving || suspendButton.disabled) return;
+          const used = new AbortController();
+          const held = new Promise(resolve => {
+            endFreeze = how => {
+              if (how === 'continue') used.abort(new Error('iOS is in use'));
+              resolve(how);
+            };
           });
+          save({ signal: used.signal, hold: () => held });
         };
       }
       appendLog('Started ikernel, pid ' + child.pid + ', root ' + root + ', guest program /sbin/launchd\n');
@@ -444,6 +475,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
         appButton.disabled = false;
         appButton.onclick = () => appFile.click();
         appFile.onchange = async () => {
+          await thaw();
           if (!appFile.files.length || saving || appButton.disabled) return;
           appButton.disabled = true;
           const canSuspend = !suspendButton.disabled;
@@ -493,7 +525,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
       inspectGuestInstaller = undefined;
       inspectGuest = undefined;
       initializingVM = undefined;
-      activeVM = undefined;
+      activeVM = freezeGuest = undefined;
       clockOnTouch = undefined;
       syncButton.disabled = true;
       await vm.stop();
