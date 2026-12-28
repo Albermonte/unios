@@ -260,7 +260,9 @@ function layoutReader(index, root, cache, stored, listing, onStored) {
 
   function readAhead(k) {
     for (let next = k + 1, bytes = 0; next < index.boot && bytes < 2 * readaheadBytes; bytes += lengths[next++]) {
-      if (!pending.has(next) && !stored.has(numbers[next])) return download(next);
+      if (pending.has(next) || stored.has(numbers[next])) continue;
+      download(next);
+      return;
     }
   }
 
