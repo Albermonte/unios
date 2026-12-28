@@ -22,6 +22,42 @@ async function download(page, target, trigger) {
   await file.saveAs(target);
 }
 
+/** Open Settings once and go back to Home, so visitors find it already running. */
+async function openSettings(page, seconds) {
+  const canvas = page.locator('canvas');
+  const until = async (state, message) => {
+    // Hold for a few samples, because the opening animation passes through similar frames.
+    for (let held = 0, deadline = Date.now() + seconds * 1000; held < 4;) {
+      if (Date.now() > deadline) throw new Error(message);
+      const now = await page.evaluate(async () => {
+        const { sampleFrame } = await import('/home-frame.mjs');
+        const source = document.querySelector('canvas');
+        if (sampleFrame(source.width / 390).home) return 'home';
+        // The launch screen is plain white. Settings is a light list with text and icons.
+        const context = new OffscreenCanvas(78, 156).getContext('2d', { willReadFrequently: true });
+        context.drawImage(source, 0, 0, 78, 156);
+        const { data } = context.getImageData(0, 0, 78, 156);
+        let light = 0, edges = 0;
+        for (let i = 4; i < data.length; i += 4) {
+          if (data[i] > 200) light++;
+          if (Math.abs(data[i] - data[i - 4]) > 20) edges++;
+        }
+        return light > 78 * 156 / 2 && edges > 200 ? 'settings' : 'other';
+      });
+      held = now === state ? held + 1 : 0;
+      await page.waitForTimeout(1000);
+    }
+  };
+  // iOS ends an app that misses its launch deadline. A slower guest clock gives Settings time to load.
+  await page.locator('#speed button[value="0.125"]').click();
+  const { width, height } = await canvas.boundingBox();
+  await canvas.click({ position: { x: width * 0.62, y: height * 0.7 }, delay: 100 });
+  await until('settings', 'Settings did not open.');
+  await page.locator('#speed button[value="1"]').click();
+  await page.locator('#home').click();
+  await until('home', 'iOS did not return to Home.');
+}
+
 /** Boot a new profile to Home, suspend it, and copy the saved RAM and disk changes out of the browser. */
 async function capture(directory, url, seconds) {
   const context = await chromium.launchPersistentContext(join(directory, 'profile'), {
@@ -38,7 +74,9 @@ async function capture(directory, url, seconds) {
       if (Date.now() > deadline) throw new Error('iOS did not reach Home in time.');
       await page.waitForTimeout(2000);
     }
-    console.log('Home is ready. Waiting a minute for iOS to settle…');
+    console.log('Home is ready. Opening Settings…');
+    await openSettings(page, seconds);
+    console.log('Waiting a minute for iOS to settle…');
     await page.waitForTimeout(60_000);
     await page.locator('#suspend').click();
     await page.waitForFunction(() => /^Suspended/.test(document.querySelector('#status').textContent), null, { timeout: 300_000 });

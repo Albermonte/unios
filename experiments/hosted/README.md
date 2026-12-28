@@ -44,7 +44,7 @@ pnpm upload:session
 pnpm build:hosted "$UNIOS_RUNTIME"
 ```
 
-`pack:session` boots the site in a new headless Chrome profile, waits a minute at Home, suspends it and writes 64 MiB objects to `.build/disk/`, recompressed with Zstandard level 19. It records the session in `.build/disk/session.json`. The next hosted build adds it to `runtime.json` when its build and disk match, and warns when they do not. `prune:disk` keeps the deployed session and the last packed one. Every visitor resumes the same saved processes, so capture it from a new profile only.
+`pack:session` boots the site in a new headless Chrome profile, opens Settings once at the one-eighth guest clock and goes back Home, so Settings is already running for visitors. It then waits a minute, suspends iOS and writes 64 MiB objects to `.build/disk/`, recompressed with Zstandard level 19. It records the session in `.build/disk/session.json`. The next hosted build adds it to `runtime.json` when its build and disk match, and warns when they do not. `prune:disk` keeps the deployed session and the last packed one. Every visitor resumes the same saved processes, so capture it from a new profile only.
 
 ## Build for unios.run
 
