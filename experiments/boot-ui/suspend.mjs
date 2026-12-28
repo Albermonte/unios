@@ -436,6 +436,11 @@ export async function openSuspendStore({ diskName, pin, encodeSnapshot, decodeSn
     async inspect() {
       const file = await getFile();
       if (!file) return 'empty';
+      if (!file.size) {
+        // The tab closed during a save. The file gets its contents only when a save completes.
+        await remove();
+        return 'empty';
+      }
       try {
         const header = await readHeader(file);
         if (header.version === 2) await readBlockIndex(file, header);
@@ -445,13 +450,18 @@ export async function openSuspendStore({ diskName, pin, encodeSnapshot, decodeSn
       }
     },
 
-    save(vm, state, { signal } = {}) {
+    /**
+     * Stops the VM once it is saved. With hold, the VM stays frozen until hold() settles, and 'continue' runs it on.
+     * Returns 'continue' or 'stop'.
+     */
+    save(vm, state, { signal, hold } = {}) {
       return exclusive(async () => {
         signal?.throwIfAborted();
         if (!validState(state)) throw new Error('Suspend requires a detachable session and its guest root');
         if (await getFile()) throw new Error('Resume or discard the saved session before suspending again');
         let writing;
         let created = false;
+        let how = 'stop';
         try {
           await vm.snapshot({
             // Keep framework and executable pages resident for the first interaction after resume.
@@ -494,7 +504,15 @@ export async function openSuspendStore({ diskName, pin, encodeSnapshot, decodeSn
               })();
               return writing;
             },
+            hold: hold && (async snapshot => {
+              snapshot.memory = new Uint8Array();
+              if (await hold() !== 'continue') return 'stop';
+              // A running guest changes the disk, which the saved RAM would no longer match.
+              await remove();
+              return how = 'continue';
+            }),
           });
+          return how;
         } catch (error) {
           await writing?.catch(() => {});
           if (created) {

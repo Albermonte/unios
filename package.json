@@ -9,6 +9,7 @@
     "upload:disk": "node experiments/hosted/disk-upload.mjs",
     "trace:disk": "node experiments/hosted/disk-trace.mjs",
     "prune:disk": "node experiments/hosted/disk-prune.mjs",
+    "test:suspend": "node experiments/hosted/suspend-test.mjs",
     "test:disk": "node experiments/hosted/disk-test.mjs",
     "deploy:hosted": "node experiments/hosted/deploy-check.mjs && wrangler deploy && node experiments/hosted/disk-prune.mjs",
     "check:hosted": "node experiments/hosted/deploy-check.mjs && wrangler deploy --dry-run",

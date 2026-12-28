@@ -10,6 +10,7 @@ const settingChoices = { cpus: ['2', '4', '6'], memory: ['1536', '2560'], panelS
 const settingDefaults = { cpus: '6', memory: '2560', panelScale: '2' };
 const expectedBootSeconds = 82;
 const suspendAfterHiddenMs = 5 * 60_000;
+const freezeAfterMs = { hidden: 15_000, visible: 60_000 };
 let opening = false, running = false, ready = false, autoSuspended = false, runtime, bootStarted;
 
 const message = text => { el('notice').textContent = text; };
@@ -99,6 +100,24 @@ function suspendWhenHidden() {
   }, suspendAfterHiddenMs);
 }
 document.addEventListener('visibilitychange', suspendWhenHidden);
+
+const atHome = () => sampleFrame(canvas.width / 390).home;
+let freezeTimer;
+/** Keep a saved session ready while nobody uses iOS, so the visitor can close the tab at any time. */
+function freezeWhenIdle() {
+  clearTimeout(freezeTimer);
+  if (!running) return;
+  freezeTimer = setTimeout(async () => {
+    // An app that iOS is still installing needs the guest running.
+    if (!ready || el('app-result').textContent || !(document.hidden || atHome())) return freezeWhenIdle();
+    (await import('./boot.mjs')).freeze();
+  }, freezeAfterMs[document.hidden ? 'hidden' : 'visible']);
+}
+for (const type of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(type, freezeWhenIdle, { capture: true, passive: true });
+document.addEventListener('visibilitychange', async () => {
+  freezeWhenIdle();
+  if (running && !document.hidden && !atHome()) (await import('./boot.mjs')).thaw();
+});
 
 async function folderDisk(handle) {
   if (!el('copy').checked) return mountChunkDirectory(handle);
@@ -194,6 +213,7 @@ async function runDisk(operation) {
 
   running = true;
   suspendWhenHidden();
+  freezeWhenIdle();
   window.unios = { syncDisk };
   const speed = el('speed');
   for (const button of speed.querySelectorAll('button')) {
