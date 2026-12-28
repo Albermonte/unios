@@ -12,6 +12,7 @@ const disks = join(scratch, 'disks');
 const runtime = { buildId: 'b'.repeat(64), disk: { id: '0000000000000001' } };
 const failures = [];
 const ranges = [];
+let stalled;
 const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
@@ -22,6 +23,16 @@ const server = createServer(async (req, res) => {
       if (req.headers.range) ranges.push(req.headers.range);
       const status = failures.shift();
       if (status) return res.writeHead(status).end();
+      const [first, last] = req.headers.range?.match(/\d+/g) ?? [];
+      if (stalled && last - first > 2 ** 20) {
+        // The first large RAM range fails for good and three others never finish. Chrome opens six connections.
+        stalled.first ??= req.headers.range;
+        if (req.headers.range === stalled.first) return res.writeHead(503).end();
+        if (stalled.open < 3) {
+          stalled.open++;
+          return res.once('close', () => { stalled.open--; });
+        }
+      }
       const bytes = await readFile(join(disks, pathname.slice(6)));
       const range = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range ?? '');
       if (!range) return res.end(bytes);
@@ -120,6 +131,11 @@ try {
   failures.push(0, 503, 503, 503);
   await assert.rejects(other.evaluate(s => window.probe.open(s), session), /HTTP 503/);
   assert.equal(new Set(ranges).size, 1, 'The RAM download must not start when the disk changes fail');
+  stalled = { open: 0 };
+  await assert.rejects(other.evaluate(s => window.probe.open(s), session), /HTTP 503/);
+  for (let i = 0; stalled.open && i < 50; i++) await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(stalled.open, 0, 'A failed range must stop the other downloads');
+  stalled = undefined;
   failures.push(0, 503);
   const opened = await page.evaluate(s => window.probe.open(s), session);
   assert.equal(opened.equal, true);

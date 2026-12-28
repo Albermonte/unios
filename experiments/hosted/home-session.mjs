@@ -6,30 +6,31 @@ import { ZSTDDecoder } from './disk-zstd.mjs';
 
 const blockBytes = 4096;
 
-async function fetchRange(url, start, end) {
+async function fetchRange(url, start, end, signal) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const response = await fetch(url, { cache: 'no-store', headers: { Range: `bytes=${start}-${end - 1}` } });
+      const response = await fetch(url, { cache: 'no-store', signal, headers: { Range: `bytes=${start}-${end - 1}` } });
       if (response.status !== 206) throw new Error(`Session download failed: HTTP ${response.status}`);
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (bytes.length !== end - start) throw new Error('Session download was incomplete.');
       return bytes;
     } catch (error) {
-      if (attempt === 3) throw error;
+      if (attempt === 3 || signal.aborted) throw error;
       await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+      signal.throwIfAborted();
     }
   }
 }
 
 /** The packs as one read-only file, with the two File members the suspend store uses. */
-function remoteFile(root, { size, packBytes }, onBytes) {
+function remoteFile(root, { size, packBytes }, signal, onBytes) {
   async function read(start, end) {
     const bytes = new Uint8Array(end - start);
     for (let position = start; position < end;) {
       const pack = Math.floor(position / packBytes);
       const stop = Math.min(end, (pack + 1) * packBytes);
       const url = new URL(`p${String(pack).padStart(5, '0')}.bin`, root);
-      bytes.set(await fetchRange(url, position - pack * packBytes, stop - pack * packBytes), position - start);
+      bytes.set(await fetchRange(url, position - pack * packBytes, stop - pack * packBytes, signal), position - start);
       onBytes(stop - position);
       position = stop;
     }
@@ -68,6 +69,7 @@ async function writeOverlay(database, { meta, blocks, empty }, contents) {
 /** Returns undefined when this browser already has changes to the disk. */
 export async function openHomeSession({ id, layout, bytes }, diskName, store, onProgress) {
   const database = await openOverlay(diskName);
+  const downloads = new AbortController();
   try {
     if (await result(database.transaction('meta').objectStore('meta').get('identity')) !== undefined) return;
     const root = new URL(`disk/${id}/${layout}/`, import.meta.url);
@@ -77,7 +79,7 @@ export async function openHomeSession({ id, layout, bytes }, diskName, store, on
     if (index.version !== 1) throw new Error('Unknown session format.');
 
     let downloaded = 0;
-    const file = remoteFile(root, index, count => onProgress(Math.min(1, (downloaded += count) / bytes)));
+    const file = remoteFile(root, index, downloads.signal, count => onProgress(Math.min(1, (downloaded += count) / bytes)));
     const { overlay } = index;
     // The disk changes are small. Reading them first leaves no RAM download running when they fail.
     const zstd = new ZSTDDecoder();
@@ -93,6 +95,8 @@ export async function openHomeSession({ id, layout, bytes }, diskName, store, on
     await writeOverlay(database, { ...overlay, meta: { ...overlay.meta, identity: moved(overlay.meta.identity) } }, contents);
     return saved;
   } finally {
+    // A failed read must not leave its siblings downloading while iOS boots from the disk.
+    downloads.abort();
     database.close();
   }
 }
