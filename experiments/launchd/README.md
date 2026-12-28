@@ -46,6 +46,16 @@ test -f "$MOUNT/root/.system-volume" && test -f "$MOUNT/root/private/var/.data-v
 test "$(dd if="$MOUNT/disks/disk0s1" bs=1 skip=32 count=4 2>/dev/null)" = NXSB
 ```
 
+### Set the launch deadline on an initialized disk
+
+On slow hosts, SpringBoard can close apps before they draw their first screen. Once iOS has initialized the mobile preferences, shut down the guest and mount the prepared disk again. Before packing it for the browser, run this with Python 3.8 or later on the preparation host.
+
+```sh
+python3 "$EXPERIMENTS/launchd/launch-preferences.py" "$MOUNT/root"
+```
+
+This multiplies the launch time allowance by eight and leaves the guest clock at its usual speed. A stuck app can take longer to close. An existing launch scale takes precedence. Boot from the updated disk to pick up the change. Resuming a saved session keeps its old deadline.
+
 ### Optional launchd service check
 
 Compile the two programs on a Mac with the iPhoneOS SDK. Build the stager for the preparation machine and supply the directory with the two signed programs.
