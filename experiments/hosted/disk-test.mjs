@@ -25,6 +25,7 @@ const packed = [1, 2, 3].map(value => zstdCompressSync(Buffer.alloc(1024 * 1024,
 const pack = Buffer.concat(packed);
 const diskFolder = `disk/${fixtureDisk.id}/${fixtureDisk.layout}/`;
 const packRanges = [];
+let packStatus = 206;
 // The same disk packed again in 256 KiB chunks, with its first half MiB in boot order.
 const repackedLayout = '0000000000000003';
 const quarters = Array.from({ length: 12 }, (_, part) => zstdCompressSync(Buffer.alloc(256 * 1024, 1 + Math.floor(part / 4))));
@@ -42,6 +43,7 @@ Cache.prototype.keys = async function (...args) {
   while (await caches.has('hold-listing')) await new Promise(resolve => setTimeout(resolve, 20));
   return keys.apply(this, args);
 };
+addEventListener('unhandledrejection', () => caches.open('unhandled-rejection'));
 `;
 const server = createServer({ cert, key: await readFile(keyPath) }, async (req, res) => {
   network.push([req.method, req.url]);
@@ -85,7 +87,7 @@ const server = createServer({ cert, key: await readFile(keyPath) }, async (req, 
     if (!range) return res.writeHead(416).end();
     const [start, end] = range.slice(1).map(Number);
     packRanges.push([start, end]);
-    res.writeHead(206).end(pack.subarray(start, end + 1));
+    res.writeHead(packStatus).end(pack.subarray(start, end + 1));
     return;
   }
   if (file === '') {
@@ -343,22 +345,26 @@ try {
   assert.deepEqual(normalRead.bytes, [2, 2, 2, 2]);
   assert.deepEqual(packRanges, [[0, packed[0].length - 1], [packed[0].length, pack.length - 1]]);
 
-  const chunkCaches = await page.evaluate(async () => {
-    const holders = [];
-    for (const name of await caches.keys()) {
-      const cache = await caches.open(name);
-      const chunks = (await cache.keys()).filter(request => /\/zstd\/[0-9a-f]{8}$/.test(request.url));
-      if (chunks.length) holders.push(chunks.length);
-      for (const request of chunks.slice(1)) await cache.delete(request);
-    }
-    await caches.open('hold-listing');
-    return holders;
-  });
-  assert.deepEqual(chunkCaches, [3]);
-  const restart = await browser.newCDPSession(page);
-  await restart.send('ServiceWorker.enable');
-  await restart.send('ServiceWorker.stopAllWorkers');
-  await restart.detach();
+  // Restarts the worker with one chunk in the cache and its listing held.
+  async function restartWithOneChunk() {
+    const chunkCaches = await page.evaluate(async () => {
+      const holders = [];
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        const chunks = (await cache.keys()).filter(request => /\/zstd\/[0-9a-f]{8}$/.test(request.url));
+        if (chunks.length) holders.push(chunks.length);
+        for (const request of chunks.slice(1)) await cache.delete(request);
+      }
+      await caches.open('hold-listing');
+      return holders;
+    });
+    assert.deepEqual(chunkCaches, [3]);
+    const restart = await browser.newCDPSession(page);
+    await restart.send('ServiceWorker.enable');
+    await restart.send('ServiceWorker.stopAllWorkers');
+    await restart.detach();
+  }
+  await restartWithOneChunk();
   const early = await Promise.race([
     read(page, remote.url, 'GET', { Range: 'bytes=0-3', 'X-UniOS-Read-Ahead': '0' }),
     new Promise(resolve => setTimeout(resolve, 5000)),
@@ -369,6 +375,16 @@ try {
   await page.evaluate(() => caches.delete('hold-listing'));
   assert.deepEqual((await evicted).bytes, [2, 2, 2, 2]);
   assert.deepEqual(packRanges, [[packed[0].length, pack.length - 1]], 'The requested chunk must lead its download');
+
+  await restartWithOneChunk();
+  packStatus = 503;
+  packRanges.length = 0;
+  assert.deepEqual((await read(page, remote.url, 'GET', { Range: 'bytes=0-3' })).bytes, [1, 1, 1, 1]);
+  await page.evaluate(() => caches.delete('hold-listing'));
+  while (!packRanges.length) await page.waitForTimeout(20);
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => caches.has('unhandled-rejection')), false, 'A failed read-ahead must not reject unhandled');
+  packStatus = 206;
 
   await page.evaluate(async () => {
     for (const name of await caches.keys()) {
