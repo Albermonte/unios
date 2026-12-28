@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { constants, gunzip, zstdCompress } from 'node:zlib';
 import { mergeOrders } from './disk-order.mjs';
+import { packedChunkBytes } from './disk-storage.mjs';
 
 const parallel = availableParallelism();
 process.env.UV_THREADPOOL_SIZE ??= String(parallel);
@@ -40,19 +41,32 @@ const id = hash.digest('hex').slice(0, 16);
 const present = new Set(names.map(name => Number.parseInt(name, 16)));
 const bootOrders = [];
 for (const file of bootOrderFiles) {
-  const order = JSON.parse(await readFile(file, 'utf8'));
+  const { chunkBytes, order } = JSON.parse(await readFile(file, 'utf8'));
+  if (chunkBytes !== packedChunkBytes) throw new Error('Record this boot order again, its chunks have another size: ' + file);
   if (!Array.isArray(order) || !order.every(Number.isSafeInteger)) throw new Error('A boot order must be a list of chunk numbers: ' + file);
   bootOrders.push(order);
 }
-const boot = mergeOrders(bootOrders).filter(number => present.has(number));
+const parts = manifest.chunkBytes / packedChunkBytes;
+const boot = mergeOrders(bootOrders).filter(number => present.has(Math.floor(number / parts)));
 const inBoot = new Set(boot);
-const layout = [...boot, ...[...present].filter(number => !inBoot.has(number))];
+const all = [...present].flatMap(number => Array.from({ length: parts }, (_, part) => number * parts + part));
+const layout = [...boot, ...all.filter(number => !inBoot.has(number))];
 
-const empty = Buffer.alloc(manifest.chunkBytes);
+const empty = Buffer.alloc(packedChunkBytes);
+const sources = new Map();
+function sourceChunk(number) {
+  const raw = sources.get(number) ?? readFile(join(source, nameOf(number))).then(inflate);
+  sources.delete(number);
+  sources.set(number, raw);
+  if (sources.size > 4 * parallel) sources.delete(sources.keys().next().value);
+  return raw;
+}
 async function encode(number) {
-  const raw = await inflate(await readFile(join(source, nameOf(number))));
-  if (raw.length !== manifest.chunkBytes) throw new Error('Invalid chunk length: ' + nameOf(number));
-  return raw.equals(empty) ? null : compress(raw, zstdOptions);
+  const name = Math.floor(number / parts);
+  const raw = await sourceChunk(name);
+  if (raw.length !== manifest.chunkBytes) throw new Error('Invalid chunk length: ' + nameOf(name));
+  const part = raw.subarray((number % parts) * packedChunkBytes, (number % parts + 1) * packedChunkBytes);
+  return part.equals(empty) ? null : compress(part, zstdOptions);
 }
 
 const staging = join(root, '.build/disk/staging');
@@ -85,7 +99,7 @@ for (const [position, number] of layout.entries()) {
 await packFile.close();
 
 const layoutId = createHash('sha256').update(JSON.stringify(chunks)).digest('hex').slice(0, 16);
-const index = { version: 2, id, layout: layoutId, codec: 'zstd', size: manifest.size, chunkBytes: manifest.chunkBytes,
+const index = { version: 2, id, layout: layoutId, codec: 'zstd', size: manifest.size, chunkBytes: packedChunkBytes,
   packs: pack + 1, boot: bootChunks, chunks };
 await writeFile(join(staging, 'index.json'), JSON.stringify(index));
 const out = join(root, '.build/disk', id);

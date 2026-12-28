@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { mergeOrders } from './disk-order.mjs';
+import { packedChunkBytes } from './disk-storage.mjs';
 
 const returning = process.argv.includes('--returning');
 const [url, output, seconds = '600'] = process.argv.slice(2).filter(arg => arg !== '--returning');
@@ -44,7 +45,7 @@ try {
   const visits = [await visit()];
   if (returning) visits.push(await visit());
   const order = mergeOrders(visits);
-  await writeFile(output, JSON.stringify(order) + '\n');
+  await writeFile(output, JSON.stringify({ chunkBytes: packedChunkBytes, order }) + '\n');
   console.log(`Recorded ${order.length} chunks in first-read order over ${visits.length} visit(s): ${output}`);
 } finally {
   await rm(profile, { recursive: true, force: true });
