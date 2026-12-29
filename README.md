@@ -63,14 +63,13 @@ The prepared disk is packed and uploaded to R2 separately. [Hosting instructions
 
 ### On a Mac
 
-[Prepare your firmware](experiments/launchd/README.md), then run setup once. It boots iOS in headless Chrome and saves an initialized disk.
+Run this command from the repository root.
 
 ```sh
-pnpm run setup:ios
 experiments/boot-ui/open-prepared.command
 ```
 
-The second command opens iOS in its own Chrome window. On an M2 Pro, Home appeared in 1 min 42 s. [Local launchers](experiments/boot-ui/README.md)
+If your [private iPhone14,7 / 24B156 disk](experiments/launchd/first-boot/README.md) is missing, the command prints where to put it. Otherwise it opens iOS in its own Chrome window. The first boot registers apps and can take several minutes. [Local launchers and downloads](experiments/boot-ui/README.md)
 
 ## How it works
 

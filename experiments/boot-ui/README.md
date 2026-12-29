@@ -2,22 +2,23 @@
 
 ## Initialize your local installation
 
-On macOS, run [setup-ios.command](setup-ios.command) once your private iPhone14,7 / 24B156 firmware and matching Unkernel runtime are ready. The command needs Node.js 24 and Google Chrome. It uses pnpm to install the pinned Playwright driver if needed. Set `CHROMIUM` if Chrome lives outside Applications. Each macOS user prepares their own disk.
-
-Run these commands from the repository root.
+On macOS, run this command from the repository root.
 
 ```sh
-pnpm run setup:ios
 experiments/boot-ui/open-prepared.command
 ```
 
-By default setup reads `~/Downloads/UniOS/iPhone14,7_24B156/browser-f0847dce`. Set `UNIOS_RUNTIME` to use another directory. It must contain the compressed source image `full-nopauth-32bd1195/`, `sdk-first-touch-e33fa0c/`, `base.cpio` and `unios-af443779-proc-watch`. Keep the source image and its backing chunks in place. The initialized disk references unchanged chunks there. [Firmware and runtime inputs](../launchd/first-boot/README.md)
+Supply your own [prepared no-PAuth disk](../launchd/first-boot/README.md) for iPhone14,7 / 24B156. Preparing it requires a separate ARM64 Linux host and the iPhoneOS SDK. Keep `disk.json` and the compressed chunks together in `~/Downloads/UniOS/iPhone14,7_24B156/browser-f0847dce/full-nopauth-32bd1195/`. Set `UNIOS_RUNTIME` to change the parent directory. The launcher never downloads firmware.
 
-Leave setup running until it prints `Installed disk ready`. Chrome runs headless while iOS registers apps and builds icons. Setup checks the guest startup notification and two Home frames with the same SpringBoard and backboardd processes. It then remounts the firmware volume read-only, flushes it to browser storage, closes Chrome and packs the private disk. An interrupted attempt can be retried with the same command. Running setup again validates and reuses an existing installation.
+The launcher reads the SDK and initramfs from the repository bundle if needed. It uses Node.js 24 or newer and Google Chrome when available. It downloads missing tools (Node.js 24 and Chrome for Testing) into `.unios-tools` under the runtime directory and verifies each SHA-256 digest. Set `UNIOS_NODE` or `CHROMIUM` to use an existing executable. Rerun the same command after an interruption.
 
-[Open prepared iOS](open-prepared.command) starts the interactive window. On a new installation it completes setup first. Opening it while setup is running waits for the same disk. New interactive sessions use the hosted iDroid executable, the initialized local disk and port 18373. If another installation uses it, choose an unused port with `UNIOS_PREPARED_PORT` and keep that value for future launches. Chrome stores subsequent writes in the profile for that origin.
+On a new installation iOS registers apps in the visible window. Leave it open until Home appears. An existing initialized disk takes precedence. Keep the disk and its backing chunks in place. Chrome saves writes in the `ios-interactive` profile on port 18373. If you set `UNIOS_PREPARED_PORT` to avoid a conflict, keep using that port. Running the command again focuses the window.
 
-`open-ios.command` also opens the prepared disk at the full guest clock. It starts guest apps with synchronous Core Animation layers for the CPU renderer. To reopen a previous six-vCPU local session and its writable Data, use `open-ios.command --legacy-prepared` on its original port (default 18371). Use `open-ios.command --legacy-desktop` for the older eighth-speed desktop checkpoint on port 18359.
+### Earlier headless setup
+
+For a separate initialized disk, `pnpm run setup:ios` still uses Node.js 24, Chrome, Playwright and the original runtime files (`sdk-first-touch-e33fa0c/`, `base.cpio` and `unios-af443779-proc-watch`). Do this before the first interactive launch if you want to use that disk. Chrome keeps writes for each disk separately.
+
+Use `open-ios.command --legacy-prepared` to reopen a previous six-vCPU session on its original port (default 18371) or `open-ios.command --legacy-desktop` for the older eighth-speed desktop checkpoint on port 18359.
 
 On the M2 Pro, setup took 7 min 52 s after the firmware was available. A new Chrome profile booted from the resulting disk and showed Home in 1 min 42 s. Touch input opened Settings at 2 min 7 s and General at 2 min 21 s from navigation. Both runs started new guest processes. [Initialization log](../../evidence/launchd/first-boot/local-setup.log) · [Interactive replay](../../evidence/launchd/first-boot/local-setup-replay.ndjson)
 
