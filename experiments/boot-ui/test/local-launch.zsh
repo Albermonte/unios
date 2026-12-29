@@ -1,5 +1,4 @@
 #!/bin/zsh
-# Exercise the real asset server without a Mac desktop or any firmware.
 set -eu
 cd "${0:A:h}/../../.."
 UNIOS_RUNTIME=$(mktemp -d)
@@ -11,7 +10,6 @@ launcher=experiments/boot-ui/open-prepared.command
 if result=$("$launcher" --check 2>&1); then exit 1; fi
 [[ "$result" == *24B156*full-nopauth-32bd1195* ]] || { print -u2 "$result"; exit 1; }
 
-# Only the ext4 signature and geometry are needed for a range read.
 disk=$UNIOS_RUNTIME/full-nopauth-32bd1195
 mkdir "$disk"
 node --input-type=module - "$disk" <<'JS'

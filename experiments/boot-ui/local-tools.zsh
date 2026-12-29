@@ -1,12 +1,15 @@
-# Sourced by open-ios.command after taking the launch lock.
 tools="$runtime/.unios-tools"
 mkdir -p "$tools" || fail "Check write permissions on $runtime."
 
 download() {
-  local label=$1 url=$2 digest=$3 file=$4
+  local label=$1 url=$2 digest=$3 file=$4 http_code
   if [[ ! -s "$file" || $(shasum -a 256 < "$file") != "$digest "* ]]; then
     print -u2 "Downloading $label…"
-    curl -fL -C - -o "$file" "$url" || fail "Check your connection and rerun to resume the $label download."
+    http_code=$(curl -fL -C - -w '%{http_code}' -o "$file" "$url") || [[ "$http_code" == 416 ]] ||
+      fail "Check your connection and rerun to resume the $label download."
+    if [[ "$http_code" == 416 ]]; then
+      curl -fL -o "$file" "$url" || fail "Check your connection and rerun to download $label."
+    fi
     if [[ $(shasum -a 256 < "$file") != "$digest "* ]]; then
       rm -f "$file"
       fail "The $label checksum failed. Rerun to download a fresh copy."
