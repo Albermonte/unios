@@ -96,4 +96,4 @@ The recorded full-disk run reached SpringBoard, opened Settings and navigated to
 
 [Firmware preparation for a target without hardware pointer authentication](first-boot/README.md)
 
-For the current no-PAuth browser image, finish local setup with [setup-ios.command](../boot-ui/setup-ios.command) after staging the runtime and compressed disk. It builds this user's first-boot indexes before the interactive window opens. [Runtime layout](../boot-ui/README.md#initialize-your-local-installation)
+For the current no-PAuth browser image, put the compressed disk in the [local runtime directory](../boot-ui/README.md#initialize-your-local-installation) and run `experiments/boot-ui/open-prepared.command` from the repository root. iOS builds its first-boot indexes in the window.

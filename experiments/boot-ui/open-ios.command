@@ -2,6 +2,7 @@
 set -eu
 
 cd "${0:A:h}/../.."
+fail() { print -ru2 -- "$1"; exit 1; }
 runtime="${UNIOS_RUNTIME:-$HOME/Downloads/UniOS/iPhone14,7_24B156/browser-f0847dce}"
 runtime=${runtime:A}
 case "${1:-}" in
@@ -40,7 +41,7 @@ if [[ "${1:-}" == --first-boot ]]; then
     prepared_mode=$1
     shift
     port=${UNIOS_PREPARED_PORT:-18371}
-    [[ "$port" == <1-65535> ]] || { print -u2 'Expected a local TCP port from 1 to 65535.'; exit 1; }
+    [[ "$port" == <1-65535> ]] || fail 'Set UNIOS_PREPARED_PORT to a local port from 1 to 65535.'
     cpus=6
     disk=installed-six-local-32bd1195
     ikernel=unios-af443779-proc-watch
@@ -49,7 +50,7 @@ if [[ "${1:-}" == --first-boot ]]; then
     if [[ "$prepared_mode" == --interactive ]]; then
       port=${UNIOS_PREPARED_PORT:-18373}
       profile_name=ios-interactive
-      build_id=f2de2e82a397a5e9f669cd4b77953a8a48fb4d39d86182ce72a214c89856213b
+      build_id=3bb6111405b339a67fec3634726f4f13d5ceb06357255ea0e5c35de1ac681e2c
     fi
   fi
 fi
@@ -58,15 +59,13 @@ origin="http://127.0.0.1:$port"
 url="$origin/?suspend=1&sharedPanel=1&diagnostics=quiet&cpus=${cpus}"
 ikernel_path="$runtime/$ikernel"
 if [[ "$profile_name" == ios-interactive ]]; then
+  if [[ ! -e "$runtime/$disk" && "${1:-}" != --setup-only ]]; then
+    disk=full-nopauth-32bd1195
+    [[ -r "$runtime/$disk/disk.json" ]] || fail "Place your prepared iPhone14,7 / 24B156 disk in $runtime/$disk (see experiments/launchd/first-boot/README.md)."
+  fi
   ikernel_path=artifacts/hosted-ikernel.gz
   url+='&panelScale=2&syncLayers=1'
 fi
-node_bin="${UNIOS_NODE:-$(command -v node || true)}"
-if [[ -z "$node_bin" && -s "$HOME/.nvm/nvm.sh" ]]; then
-  source "$HOME/.nvm/nvm.sh"
-  node_bin=$(command -v node)
-fi
-[[ -x "$node_bin" ]] || { print -u2 'Node.js is required to serve local assets.'; exit 1; }
 profile=${profile:A}
 browser_for_profile() {
   local candidate="$1" lock pid command_line
@@ -83,7 +82,7 @@ if [[ "${1:-}" != --check && "${1:-}" != --setup-only ]]; then
   [[ -d "$runtime" ]] || { print -u2 "Missing runtime directory: $runtime"; exit 1; }
   launch_lock="$runtime/.unios-launch.lock"
   if ! shlock -p "$$" -f "$launch_lock"; then
-    [[ -f "$launch_lock" ]] || { print -u2 'Cannot lock the local runtime.'; exit 1; }
+    [[ -f "$launch_lock" ]] || fail "Check write permissions on $runtime so UniOS can lock it."
     print 'Another UniOS launcher is already opening a window.'
     exit 0
   fi
@@ -93,7 +92,7 @@ if [[ "${1:-}" != --check && "${1:-}" != --setup-only ]]; then
       ObjC.import("AppKit");
       const app = $.NSRunningApplication.runningApplicationWithProcessIdentifier(Number(args[0]));
       if (!app.activateWithOptions($.NSApplicationActivateIgnoringOtherApps)) throw Error("Cannot focus Chrome");
-    }' "$pid"
+    }' "$pid" || fail 'Reopen the UniOS window in Chrome.'
     exit 0
   fi
   previous=
@@ -106,10 +105,23 @@ if [[ "${1:-}" != --check && "${1:-}" != --setup-only ]]; then
     fi
   done
 fi
+node_bin="${UNIOS_NODE:-$(command -v node || true)}"
+if [[ -z "$node_bin" && -s "$HOME/.nvm/nvm.sh" ]]; then
+  source "$HOME/.nvm/nvm.sh"
+  node_bin=$(command -v node || true)
+fi
+sdk_path="$runtime/$sdk"
+initrd_path="$runtime/base.cpio"
+browser_app='Google Chrome'
+if [[ "$profile_name" == ios-interactive && "${1:-}" != --setup-only ]]; then
+  source experiments/boot-ui/local-tools.zsh
+fi
+[[ -x "$node_bin" ]] || fail 'Install Node.js 24 or set UNIOS_NODE to its executable.'
+
 if [[ "$profile_name" == ios-prepared-six || "$profile_name" == ios-interactive ]]; then
   setup_only=false
   [[ "${1:-}" != --setup-only ]] || setup_only=true
-  if [[ "$setup_only" == true || ! -f "$runtime/$disk/disk.json" ]]; then
+  if [[ "$setup_only" == true || ( "$profile_name" == ios-prepared-six && ! -f "$runtime/$disk/disk.json" ) ]]; then
     if [[ "${1:-}" == --check ]]; then
       print -u2 'This installation needs first-boot setup. Run setup-ios.command.'
       exit 1
@@ -141,28 +153,36 @@ if [[ "$profile_name" == ios-prepared-six || "$profile_name" == ios-interactive 
       if (!Number.isSafeInteger(originDevice) || originDevice < 0 || !/^[0-9a-f]{64}$/.test(buildId))
         throw new Error("Invalid local preparation record");
       console.log(originDevice, buildId);
-    ' "$runtime/$disk/preparation.json")
+    ' "$runtime/$disk/preparation.json" 2>/dev/null) || fail "Restore the preparation record in $runtime/$disk from your installation."
     read -r device preparation_build_id <<< "$pin"
     if [[ "$profile_name" == ios-prepared-six ]]; then build_id=$preparation_build_id; fi
   fi
   disk_id=$("$node_bin" --input-type=module -e '
-    import { stat, readFile } from "node:fs/promises";
-    import { diskIdentity } from "./experiments/launchd/chunk-disk.mjs";
+    import { stat } from "node:fs/promises";
+    import { diskIdentity, openChunkDisk } from "./experiments/launchd/chunk-disk.mjs";
     const [dir, device] = process.argv.slice(1);
-    const {size} = JSON.parse(await readFile(dir + "/disk.json"));
-    console.log(diskIdentity(await stat(dir), size, Number(device)));
-  ' "$runtime/$disk" "$device")
+    const disk = await openChunkDisk(dir);
+    const magic = Buffer.alloc(2);
+    await disk.read(magic, 0, 2, 1080);
+    if (magic.readUInt16LE() !== 0xef53) process.exit(1);
+    console.log(diskIdentity(await stat(dir), disk.size, Number(device)));
+  ' "$runtime/$disk" "$device" 2>/dev/null) || fail "Restore disk.json and the ext4 chunks in $runtime/$disk from your prepared disk."
 fi
 if [[ "$profile_name" == ios-six-cpu || "$profile_name" == ios-prepared-six || "$profile_name" == ios-interactive ]]; then
-  mkdir -p "$profile"
+  mkdir -p "$profile" 2>/dev/null || fail "Choose a writable Chrome profile directory with UNIOS_PROFILE."
 else
   [[ -d "$profile/Default" ]] || { print -u2 "Missing private Chrome profile: $profile"; exit 1; }
+fi
+
+if [[ "$profile_name" == ios-interactive ]]; then
+  prepare_sdk
+  if [[ "${1:-}" != --check ]]; then prepare_chrome; fi
 fi
 
 read_config() { curl --noproxy '*' --max-time 2 -fsS "$origin/config" 2>/dev/null; }
 if ! config=$(read_config); then
   DISK_ORIGIN_DEV="$device" RAM_MIB="$ram" PORT="$port" nohup "$node_bin" experiments/boot-ui/serve.mjs \
-    "$runtime/$sdk" artifacts/fp16-kernel.wasm.gz "$runtime/base.cpio" \
+    "$sdk_path" artifacts/fp16-kernel.wasm.gz "$initrd_path" \
     "$ikernel_path" "$runtime/$disk" > "$profile/unios-assets.log" 2>&1 < /dev/null &
   for attempt in {1..50}; do
     if config=$(read_config); then break; fi
@@ -177,12 +197,12 @@ fi
   const config = JSON.parse(process.argv[1]);
   if (config.memoryMiB !== Number(process.argv[2]) ||
     config.buildId !== process.argv[3] || config.diskId !== process.argv[4]) {
-    throw new Error("The local server has a different runtime or disk.");
+    process.exit(1);
   }
-' "$config" "$ram" "$build_id" "$disk_id"
+' "$config" "$ram" "$build_id" "$disk_id" 2>/dev/null || fail "Check the UniOS runtime and stop any other server on port $port before retrying."
 if [[ "${1:-}" == --check ]]; then print "$url"; exit 0; fi
-open -na 'Google Chrome' --args --user-data-dir="$profile" --disable-background-timer-throttling \
-  --disable-renderer-backgrounding --app="$url"
+open -na "$browser_app" --args --user-data-dir="$profile" --disable-background-timer-throttling \
+  --disable-renderer-backgrounding --app="$url" || fail 'Allow Chrome to open the UniOS window and retry.'
 # Keep concurrent launches out until Chrome owns the requested profile.
 for attempt in {1..100}; do
   if browser_for_profile "$profile" >/dev/null; then
@@ -191,5 +211,4 @@ for attempt in {1..100}; do
   fi
   sleep 0.1
 done
-print -u2 "Chrome was asked to open $profile, but did not claim it within 10 seconds."
-exit 1
+fail "Chrome did not open $profile within 10 seconds. Close Chrome and retry."
