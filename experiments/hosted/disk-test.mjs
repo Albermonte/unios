@@ -25,12 +25,15 @@ const packed = [1, 2, 3].map(value => zstdCompressSync(Buffer.alloc(1024 * 1024,
 const pack = Buffer.concat(packed);
 const diskFolder = `disk/${fixtureDisk.id}/${fixtureDisk.layout}/`;
 const packRanges = [];
+const badIndexes = ['{', JSON.stringify({ version: 2, codec: 'zstd', size: 0, chunkBytes: 1024 * 1024 })];
 const server = createServer({ cert, key: await readFile(keyPath) }, async (req, res) => {
   network.push([req.method, req.url]);
   const { pathname } = new URL(req.url, 'http://localhost');
   const scope = [base, otherBase].find(prefix => pathname.startsWith(prefix));
   const file = scope && pathname.slice(scope.length);
   if (file === diskFolder + 'index.json') {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    if (badIndexes.length) return res.end(badIndexes.shift());
     let offset = 0;
     const chunks = packed.flatMap((chunk, index) => {
       const start = offset;
@@ -296,6 +299,14 @@ try {
   await assert.rejects(page.evaluate(disk => window.disk.mountHostedDisk(disk, { preserveExisting: true }), fixtureDisk), /active disk changed/);
   assert.deepEqual(await page.evaluate(() => window.disk.restoreDisk()), copied);
   const remote = await page.evaluate(disk => window.disk.mountHostedDisk(disk), fixtureDisk);
+  await page.evaluate(async ({ id, folder }) => {
+    const { hostedCachePrefix } = await import('./disk-storage.mjs');
+    const cache = await caches.open(hostedCachePrefix + id);
+    await cache.put(folder + 'index.json', new Response('{'));
+  }, { id: remote.id, folder: diskFolder });
+  assert.equal((await read(page, remote.url, 'HEAD')).status, 500, 'Truncated index');
+  assert.equal((await read(page, remote.url, 'HEAD')).status, 500, 'Wrong disk size');
+  assert.equal((await read(page, remote.url, 'HEAD')).status, 200, 'Retry after the index recovers');
   const sparseRead = await read(page, remote.url, 'GET', { Range: 'bytes=0-3', 'X-UniOS-Read-Ahead': '0' });
   assert.deepEqual(sparseRead.bytes, [1, 1, 1, 1]);
   assert.deepEqual(packRanges, [[0, packed[0].length - 1]]);
