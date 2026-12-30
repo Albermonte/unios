@@ -140,14 +140,6 @@ async function loadChunk(directory, [name, size, modified]) {
 
 export const hostedCachePrefix = 'unios-disk-';
 
-async function cachedBytes(cache, key, download) {
-  const hit = await cache.match(key);
-  if (hit) return new Uint8Array(await hit.arrayBuffer());
-  const bytes = await download();
-  await cache.put(key, new Response(bytes)).catch(error => console.warn('Disk cache write failed', error));
-  return bytes;
-}
-
 const readaheadBytes = 16 * 1024 * 1024;
 const chunkLabel = number => number.toString(16).padStart(8, '0');
 
@@ -161,16 +153,25 @@ function unpack(bytes, number) {
 
 class MissingLayout extends Error {}
 
-async function fetchIndex(cache, root, mount) {
-  const index = JSON.parse(new TextDecoder().decode(await cachedBytes(cache, new URL('index.json', root), async () => {
-    const response = await fetch(new URL('index.json', root));
-    if (response.status === 404) throw new MissingLayout(`Disk layout ${root.pathname} is no longer published.`);
-    if (!response.ok) throw new Error(`Disk index unavailable: HTTP ${response.status}`);
-    return new Uint8Array(await response.arrayBuffer());
-  })));
+function checkIndex(index, mount) {
   if (index.version !== 2 || index.codec !== 'zstd' || index.size !== mount.size || index.chunkBytes !== chunkBytes) {
     throw new Error('Hosted disk geometry changed.');
   }
+  return index;
+}
+
+async function fetchIndex(cache, root, mount) {
+  const key = new URL('index.json', root);
+  const hit = await cache.match(key);
+  if (hit) {
+    try { return checkIndex(await hit.json(), mount); }
+    catch { await cache.delete(key); }
+  }
+  const response = await fetch(key, { cache: 'no-store' });
+  if (response.status === 404) throw new MissingLayout(`Disk layout ${root.pathname} is no longer published.`);
+  if (!response.ok) throw new Error(`Disk index unavailable: HTTP ${response.status}`);
+  const index = checkIndex(await response.json(), mount);
+  await cache.put(key, Response.json(index)).catch(error => console.warn('Disk cache write failed', error));
   return index;
 }
 
