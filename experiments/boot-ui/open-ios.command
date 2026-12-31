@@ -60,6 +60,9 @@ ikernel_path="$runtime/$ikernel"
 if [[ "$profile_name" == ios-interactive ]]; then
   ikernel_path=artifacts/hosted-ikernel.gz
   url+='&panelScale=2&syncLayers=1'
+else
+  # Sessions saved in the older profiles started with asynchronous layers.
+  url+='&syncLayers=0'
 fi
 node_bin="${UNIOS_NODE:-$(command -v node || true)}"
 if [[ -z "$node_bin" && -s "$HOME/.nvm/nvm.sh" ]]; then
