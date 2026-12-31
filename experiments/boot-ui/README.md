@@ -34,8 +34,10 @@ Use the patched Unkernel Wasm, its matching initramfs and a static AArch64 iDroi
 Linux mounts the image at `/ios`. For a prepared iDroid tree, put `root/sbin/launchd` and `disks/disk0s1` under the image root. The harness selects `/ios/root` when present. It also accepts a flat root containing `sbin/launchd`. For the prepared tree it runs this guest command.
 
 ```sh
-/tmp/ikernel --root /ios/root --scratch /scratch --panel-port 27042 /sbin/launchd
+/tmp/ikernel --root /ios/root --scratch /scratch --panel-port 27042 --guest-env CA_DISABLE_ASYNCHRONOUS=1 /sbin/launchd
 ```
+
+The CPU renderer uses synchronous Core Animation layers by default. With asynchronous layers, returning Home from Settings can stop backboardd in `push_surface`. To resume a manual session saved with the old default, add `syncLayers=0` to its original URL. The launchers for the older profiles already do.
 
 The default is two virtual CPUs, 2048 MiB RAM, zram and JIT. Set `RAM_MIB` to change memory or `PORT` to change the localhost port (default 8080). Keep the tab open for as long as the boot should run. Reloading starts a new VM. Guest writes flushed to the ext4 overlay persist in IndexedDB for the same image, browser profile and origin. Linux scratch lives in the VM.
 
@@ -77,6 +79,8 @@ With Playwright's Chromium installed, run the check in another terminal.
 ```sh
 node experiments/boot-ui/test/check-panel.mjs http://127.0.0.1:18347/ "$WORK/control.png"
 ```
+
+`node experiments/boot-ui/test/check-software-layers.mjs` checks which layer mode the page asks for. It needs only Chromium.
 
 The fixture build requires `mke2fs`. Set `PLAYWRIGHT_MODULE` to a local `playwright-core/index.mjs` and `CHROMIUM` to a Chromium executable if needed. Use a fresh output directory for fixture builds.
 

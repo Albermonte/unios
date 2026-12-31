@@ -11,7 +11,7 @@ if (!profileRelative || profileRelative.split(sep)[0] === '..' || isAbsolute(pro
   throw new Error('Use an isolated copy of the VM storage under the experiment temporary directory');
 }
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
-const url = process.env.PANEL_URL || 'http://127.0.0.1:18365/?suspend=1&sharedPanel=1&diagnostics=quiet&cpus=6';
+const url = process.env.PANEL_URL || 'http://127.0.0.1:18365/?suspend=1&sharedPanel=1&diagnostics=quiet&cpus=6&syncLayers=0';
 if (new URL(url).hostname !== '127.0.0.1' || new URL(url).searchParams.has('adaptiveClock')) {
   throw new Error('Use a loopback panel with the experiment controlling the clock');
 }

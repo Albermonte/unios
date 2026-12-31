@@ -319,7 +319,7 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
   if (!Number.isInteger(cpus) || cpus < 1 || cpus > 16) throw new Error('cpus must be an integer from 1 to 16');
   const refresh = options.has('refresh') ? Number(options.get('refresh')) : undefined;
   const scale = options.get('panelScale');
-  const synchronousLayers = options.get('syncLayers') === '1';
+  const synchronousLayers = options.get('syncLayers') !== '0';
   if (scale !== null && !/^[123]$/.test(scale)) throw new Error('panelScale must be 1, 2 or 3');
   if (refresh !== undefined && (!Number.isInteger(refresh) || refresh < 10 || refresh > 240)) {
     throw new Error('refresh must be an integer from 10 to 240 Hz');
@@ -349,7 +349,9 @@ export async function boot(hostedConfig, options = new URLSearchParams(location.
         try { saved = await store.load(); }
         catch (error) { return discardAndReload(store, 'Cannot read saved session: ' + error.message); }
       } else if (state !== 'empty') {
-        return discardAndReload(store, 'Saved session ' + state + '. Reopen with its original settings or start from disk.');
+        const olderDefault = hostedConfig || options.has('syncLayers') ? '' :
+          ' If it was saved before synchronous layers became the default, add syncLayers=0 to the URL.';
+        return discardAndReload(store, 'Saved session ' + state + '. Reopen with its original settings or start from disk.' + olderDefault);
       }
     }
     const configuration = {
