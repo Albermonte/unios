@@ -2,7 +2,9 @@
 
 Stock iDroid already supports physical keyboard usages. Its panel `IDKY` record carries an arbitrary HID page and usage. The stock host link preserves both. The guest IOKit path creates a real type-3 IOHID keyboard event. Page `0x07` therefore reaches the same guest keyboard service that already handles Home and volume buttons. No UIKit event or text injection is needed.
 
-The missing boundary was the web panel. It only emitted consumer-page Home. The normal local and hosted entries now load `keyboard.mjs`, make the canvas focusable, and forward trusted `KeyboardEvent.code` values as page `0x07` usages while the canvas owns focus and the panel is connected. It ignores synthetic events and browser text. Focus loss releases held keys. A panel reconnect sends any release that could not be delivered before disconnection. Text handling outside the focused canvas is unchanged.
+The local and hosted panels forward trusted key events while the canvas has focus and the panel is connected. Printable keys use the character produced by the computer's layout. The panel sends the corresponding key and modifiers for the guest's default US layout, including Option sequences for common Latin accents. Shortcuts, keypad keys and unmapped keys retain their physical positions.
+
+Browsers with EditContext also send supported characters from committed compositions. Intermediate text, paste and synthetic events are ignored. Focus loss releases held keys. A panel reconnect sends any release that could not be delivered before disconnection. Text handling outside the focused canvas is unchanged.
 
 The canonical module is `experiments/boot-ui/keyboard.mjs`. The latency experiment contains no second copy. Integration changes are limited to the boot import/lifecycle, focusable local and hosted canvases, the local server route, and hosted runtime/source-package mappings.
 
