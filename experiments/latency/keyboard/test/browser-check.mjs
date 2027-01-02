@@ -131,6 +131,23 @@ try {
     [230, 1], [230, 0], [225, 1], [31, 1], [31, 0], [225, 0], [230, 1], [230, 0],
   ], 'translate AltGr without leaving Option or Shift down');
 
+  await page.keyboard.down('Shift');
+  await page.keyboard.press('Space');
+  await page.keyboard.up('Shift');
+  assert.deepEqual(await reports(), [[225, 1], [44, 1], [44, 0], [225, 0]], 'Shift+Space keeps Shift');
+
+  for (const [modifier, usage, code, key] of [['ShiftLeft', 225, 'Digit2', 31], ['ShiftRight', 229, 'Digit2', 31],
+    ['ControlLeft', 224, 'KeyA', 4], ['MetaLeft', 227, 'KeyA', 4]]) {
+    await page.keyboard.down(modifier);
+    await page.evaluate(() => { document.querySelector('#outside').focus(); fixture.canvas.focus(); });
+    await page.keyboard.press(code);
+    await page.keyboard.up(modifier);
+    await page.keyboard.press('KeyZ');
+    const left = modifier === 'ShiftRight' ? 225 : usage;
+    assert.deepEqual(await reports(), [[usage, 1], [usage, 0], [left, 1], [key, 1], [key, 0], [left, 0],
+      [29, 1], [29, 0]], modifier + ' held through a page control still counts back on the phone');
+  }
+
   const acuteE = [[226, 1], [8, 1], [8, 0], [226, 0], [8, 1], [8, 0]];
   await press('Quote', 'Dead');
   await press('KeyE', 'é');
@@ -150,7 +167,7 @@ try {
   assert.deepEqual(await reports(), [], 'browser insertion is not a physical key or IME commit');
   assert.equal(await page.evaluate(() => fixture.canvas.editContext.text), '');
 
-  console.log(JSON.stringify({ passed: 14, first, reconnect: [{ page: 7, usage: 6, down: 0 }],
+  console.log(JSON.stringify({ passed: 19, first, reconnect: [{ page: 7, usage: 6, down: 0 }],
     trustedPhysicalEvents: physical.length, rejectedSyntheticEvents: synthetic.length }, null, 2));
 } finally {
   await browser.close();

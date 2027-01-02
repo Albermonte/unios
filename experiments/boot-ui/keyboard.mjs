@@ -24,7 +24,7 @@ for (let i = 1; i <= 12; i++) usages['F' + i] = 0x39 + i;
 for (let i = 1; i <= 9; i++) usages['Numpad' + i] = 0x58 + i;
 usages.Numpad0 = 0x62;
 
-const characters = new Map([[' ', { usage: usages.Space, shift: false }]]);
+const characters = new Map([[' ', { usage: usages.Space }]]);
 function row(first, plain, shifted) {
   for (let i = 0; i < plain.length; i++) {
     characters.set(plain[i], { usage: usages[first] + i, shift: false });
@@ -71,6 +71,13 @@ export function installKeyboardInput(canvas, getSender) {
     return true;
   }
 
+  function release(code) {
+    const usage = held.get(code);
+    if (!held.delete(code)) return false;
+    if (!send(usage, false)) pendingReleases.add(usage);
+    return true;
+  }
+
   function consume(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -94,7 +101,7 @@ export function installKeyboardInput(canvas, getSender) {
     releasePrevious(usage, prefix);
     for (const value of held.values()) {
       if (value === usages.ShiftLeft || value === usages.ShiftRight) {
-        if (!shift || prefix) restore.push(value);
+        if (shift === false || prefix) restore.push(value);
       } else if (value === usages.AltRight || value === usages.ControlLeft) {
         restore.push(value);
       }
@@ -121,19 +128,31 @@ export function installKeyboardInput(canvas, getSender) {
     for (const value of restore) send(value, true);
   }
 
+  // Page controls take the keys away from the guest. A modifier still held when
+  // the person comes back sends no keydown of its own, and may be on either side.
+  function syncModifiers(event) {
+    if (event.getModifierState('AltGraph')) return;
+    for (const [name, active] of [['Shift', event.shiftKey], ['Control', event.ctrlKey],
+      ['Alt', event.altKey], ['Meta', event.metaKey]]) {
+      const sides = [name + 'Left', name + 'Right'].filter(side => side !== event.code);
+      if (!active) sides.forEach(release);
+      else if (event.type === 'keydown' && !event.key.startsWith(name) && !sides.some(side => held.has(side))) {
+        if (send(usages[sides[0]], true)) held.set(sides[0], usages[sides[0]]);
+      }
+    }
+  }
+
   function onKey(event) {
     if (!event.isTrusted) return;
     const { code } = event;
     if (event.type === 'keyup') {
-      if (tapped.delete(code)) return consume(event);
-      const usage = held.get(code);
-      if (!held.delete(code)) return;
-      if (!send(usage, false)) pendingReleases.add(usage);
-      consume(event);
+      syncModifiers(event);
+      if (tapped.delete(code) || release(code)) consume(event);
       return;
     }
     if (canvas.ownerDocument.activeElement !== canvas || !getSender()) return;
     if (event.key === 'Dead' || event.key === 'Process' || event.isComposing) return;
+    syncModifiers(event);
     if (!held.has(code) && (!event.repeat || tapped.has(code))) {
       const usage = domCodeToHidUsage(code);
       if (usage === undefined) return;
@@ -152,10 +171,7 @@ export function installKeyboardInput(canvas, getSender) {
   }
 
   function releaseAll() {
-    for (const usage of held.values()) {
-      if (!send(usage, false)) pendingReleases.add(usage);
-    }
-    held.clear();
+    for (const code of [...held.keys()]) release(code);
     tapped.clear();
   }
 
