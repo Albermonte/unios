@@ -60,6 +60,7 @@ export function hidKey(usage, down) {
 export function installKeyboardInput(canvas, getSender) {
   const view = canvas.ownerDocument.defaultView;
   const held = new Map();
+  const tapped = new Set();
   const pendingReleases = new Set();
   let altGraph = false;
 
@@ -77,7 +78,7 @@ export function installKeyboardInput(canvas, getSender) {
 
   // Only alter modifiers for the translated keystroke. A held Shift or
   // AltGraph still belongs to the physical key that will release it.
-  function typeKey({ usage, shift, prefix }) {
+  function typeKey({ usage, shift, prefix }, code) {
     const restore = [];
     for (const [code, value] of held) {
       // Two physical keys can need the same guest key, e.g. E followed by
@@ -101,6 +102,14 @@ export function installKeyboardInput(canvas, getSender) {
     }
     if (addShift) send(usages.ShiftLeft, true);
     send(usage, true);
+    // A guest repeat after restoring modifiers would type a different character.
+    // Finish these strokes now and use browser repeats to replay the translation.
+    if (!code || prefix || addShift || restore.length) {
+      send(usage, false);
+      if (code) tapped.add(code);
+    } else {
+      held.set(code, usage);
+    }
     if (addShift) send(usages.ShiftLeft, false);
     for (const value of restore) send(value, true);
   }
@@ -109,6 +118,7 @@ export function installKeyboardInput(canvas, getSender) {
     if (!event.isTrusted) return;
     const { code } = event;
     if (event.type === 'keyup') {
+      if (tapped.delete(code)) return consume(event);
       const usage = held.get(code);
       if (!held.delete(code)) return;
       if (!send(usage, false)) pendingReleases.add(usage);
@@ -117,17 +127,20 @@ export function installKeyboardInput(canvas, getSender) {
     }
     if (canvas.ownerDocument.activeElement !== canvas || !getSender()) return;
     if (event.key === 'Dead' || event.key === 'Process' || event.isComposing) return;
-    if (!event.repeat && !held.has(code)) {
+    if (!held.has(code) && (!event.repeat || tapped.has(code))) {
       const usage = domCodeToHidUsage(code);
       if (usage === undefined) return;
       if (code === 'AltRight') altGraph = event.key === 'AltGraph';
       const shortcut = event.metaKey || ((event.ctrlKey || event.altKey) && !(altGraph && held.has('AltRight')));
       const key = !shortcut && !code.startsWith('Numpad') && characters.get(event.key);
-      if (key) typeKey(key);
-      else send(usage, true);
-      held.set(code, key ? key.usage : usage);
+      tapped.delete(code);
+      if (key) typeKey(key, code);
+      else {
+        send(usage, true);
+        held.set(code, usage);
+      }
     }
-    if (held.has(code)) consume(event);
+    if (held.has(code) || tapped.has(code)) consume(event);
   }
 
   function releaseAll() {
@@ -135,6 +148,7 @@ export function installKeyboardInput(canvas, getSender) {
       if (!send(usage, false)) pendingReleases.add(usage);
     }
     held.clear();
+    tapped.clear();
   }
 
   function connected() {
@@ -147,6 +161,7 @@ export function installKeyboardInput(canvas, getSender) {
   function disconnected() {
     for (const usage of held.values()) pendingReleases.add(usage);
     held.clear();
+    tapped.clear();
   }
 
   // A canvas needs an EditContext to receive IME commits in Chromium.
@@ -167,7 +182,6 @@ export function installKeyboardInput(canvas, getSender) {
         const key = characters.get(letter);
         if (!key) continue;
         typeKey(key);
-        send(key.usage, false);
       }
     };
   }
