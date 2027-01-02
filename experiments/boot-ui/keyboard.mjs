@@ -24,6 +24,26 @@ for (let i = 1; i <= 12; i++) usages['F' + i] = 0x39 + i;
 for (let i = 1; i <= 9; i++) usages['Numpad' + i] = 0x58 + i;
 usages.Numpad0 = 0x62;
 
+const characters = new Map([[' ', { usage: usages.Space, shift: false }]]);
+function row(first, plain, shifted) {
+  for (let i = 0; i < plain.length; i++) {
+    characters.set(plain[i], { usage: usages[first] + i, shift: false });
+    characters.set(shifted[i], { usage: usages[first] + i, shift: true });
+  }
+}
+row('KeyA', 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+row('Digit1', '1234567890', '!@#$%^&*()');
+row('Minus', '-=[]\\', '_+{}|');
+row('Semicolon', ";'`,./", ':"~<>?');
+
+// The guest's US keyboard uses Option plus a dead key, then the letter.
+for (const [prefix, letters] of [['KeyE', 'áéíóú'], ['KeyU', 'äëïöüÿ'], ['KeyN', 'ãñõ'],
+  ['KeyI', 'âêîôû'], ['Backquote', 'àèìòù']]) {
+  for (const letter of letters + letters.toUpperCase()) {
+    characters.set(letter, { ...characters.get(letter.normalize('NFD')[0]), prefix: usages[prefix] });
+  }
+}
+
 export function domCodeToHidUsage(code) {
   return usages[code];
 }
@@ -39,8 +59,9 @@ export function hidKey(usage, down) {
 
 export function installKeyboardInput(canvas, getSender) {
   const view = canvas.ownerDocument.defaultView;
-  const held = new Set();
+  const held = new Map();
   const pendingReleases = new Set();
+  let altGraph = false;
 
   function send(usage, down) {
     const sender = getSender();
@@ -54,26 +75,63 @@ export function installKeyboardInput(canvas, getSender) {
     event.stopImmediatePropagation();
   }
 
+  // Only alter modifiers for the translated keystroke. A held Shift or
+  // AltGraph still belongs to the physical key that will release it.
+  function typeKey({ usage, shift, prefix }) {
+    const restore = [];
+    for (const [code, value] of held) {
+      // Two physical keys can need the same guest key, e.g. E followed by
+      // the dedicated é key before E comes up. Finish the first press once.
+      if (value === usage || value === prefix) {
+        send(value, false);
+        held.delete(code);
+      } else if (value === usages.ShiftLeft || value === usages.ShiftRight) {
+        if (!shift || prefix) restore.push(value);
+      } else if (value === usages.AltRight || value === usages.ControlLeft) {
+        restore.push(value);
+      }
+    }
+    const addShift = shift && (prefix || !(held.has('ShiftLeft') || held.has('ShiftRight')));
+    for (const value of restore) send(value, false);
+    if (prefix) {
+      send(usages.AltLeft, true);
+      send(prefix, true);
+      send(prefix, false);
+      send(usages.AltLeft, false);
+    }
+    if (addShift) send(usages.ShiftLeft, true);
+    send(usage, true);
+    if (addShift) send(usages.ShiftLeft, false);
+    for (const value of restore) send(value, true);
+  }
+
   function onKey(event) {
     if (!event.isTrusted) return;
-    const usage = domCodeToHidUsage(event.code);
-    if (usage === undefined) return;
+    const { code } = event;
     if (event.type === 'keyup') {
-      if (!held.delete(usage)) return;
+      const usage = held.get(code);
+      if (!held.delete(code)) return;
       if (!send(usage, false)) pendingReleases.add(usage);
       consume(event);
       return;
     }
     if (canvas.ownerDocument.activeElement !== canvas || !getSender()) return;
-    if (!event.repeat && !held.has(usage)) {
-      held.add(usage);
-      send(usage, true);
+    if (event.key === 'Dead' || event.key === 'Process' || event.isComposing) return;
+    if (!event.repeat && !held.has(code)) {
+      const usage = domCodeToHidUsage(code);
+      if (usage === undefined) return;
+      if (code === 'AltRight') altGraph = event.key === 'AltGraph';
+      const shortcut = event.metaKey || ((event.ctrlKey || event.altKey) && !(altGraph && held.has('AltRight')));
+      const key = !shortcut && !code.startsWith('Numpad') && characters.get(event.key);
+      if (key) typeKey(key);
+      else send(usage, true);
+      held.set(code, key ? key.usage : usage);
     }
-    if (held.has(usage)) consume(event);
+    if (held.has(code)) consume(event);
   }
 
   function releaseAll() {
-    for (const usage of held) {
+    for (const usage of held.values()) {
       if (!send(usage, false)) pendingReleases.add(usage);
     }
     held.clear();
@@ -87,8 +145,31 @@ export function installKeyboardInput(canvas, getSender) {
   }
 
   function disconnected() {
-    for (const usage of held) pendingReleases.add(usage);
+    for (const usage of held.values()) pendingReleases.add(usage);
     held.clear();
+  }
+
+  // A canvas needs an EditContext to receive IME commits in Chromium.
+  // Leave ordinary typing to onKey and keep browser paste out of the context.
+  function beforeInput(event) {
+    if (!event.isComposing) event.preventDefault();
+  }
+
+  const edit = view.EditContext && new view.EditContext();
+  if (edit) {
+    canvas.editContext = edit;
+    canvas.addEventListener('beforeinput', beforeInput);
+    edit.oncompositionend = event => {
+      edit.updateText(0, edit.text.length, '');
+      edit.updateSelection(0, 0);
+      if (!event.isTrusted || canvas.ownerDocument.activeElement !== canvas || !getSender()) return;
+      for (const letter of event.data.normalize('NFC')) {
+        const key = characters.get(letter);
+        if (!key) continue;
+        typeKey(key);
+        send(key.usage, false);
+      }
+    };
   }
 
   const focus = () => canvas.focus({ preventScroll: true });
@@ -103,6 +184,11 @@ export function installKeyboardInput(canvas, getSender) {
     disconnected,
     destroy() {
       releaseAll();
+      if (edit) {
+        canvas.removeEventListener('beforeinput', beforeInput);
+        edit.oncompositionend = null;
+        canvas.editContext = null;
+      }
       canvas.removeEventListener('pointerdown', focus);
       canvas.removeEventListener('focusout', releaseAll);
       view.removeEventListener('keydown', onKey, true);

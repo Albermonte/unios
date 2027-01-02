@@ -79,7 +79,58 @@ try {
     'synthetic events were reported as trusted: ' + JSON.stringify(trust));
   assert.ok(physical.length >= 12 && physical.every(event => event.trusted),
     'Playwright keyboard events were not trusted: ' + JSON.stringify(trust));
-  console.log(JSON.stringify({ passed: 5, first, reconnect: [{ page: 7, usage: 6, down: 0 }],
+  // CDP can send the key a layout produces independently of the physical code.
+  const cdp = await page.context().newCDPSession(page);
+  async function press(code, key, modifiers = 0) {
+    for (const type of ['keyDown', 'keyUp']) {
+      await cdp.send('Input.dispatchKeyEvent', { type, code, key, modifiers });
+    }
+  }
+  async function reports() {
+    return page.evaluate(() => fixture.second.splice(0).map(k => [k.usage, k.down]));
+  }
+  await reports();
+  await press('KeyQ', 'a');
+  await press('KeyY', 'z');
+  assert.deepEqual(await reports(), [
+    [4, 1], [4, 0], [29, 1], [29, 0],
+  ], 'AZERTY and QWERTZ letters must reach the US guest as typed');
+
+  await page.keyboard.down('Shift');
+  await press('Digit1', '1', 8);
+  await press('KeyQ', 'A', 8);
+  await page.keyboard.up('Shift');
+  assert.deepEqual(await reports(), [
+    [225, 1], [225, 0], [30, 1], [225, 1], [30, 0], [4, 1], [4, 0], [225, 0],
+  ], 'restore a held Shift after typing a French digit');
+
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'AltRight', key: 'AltGraph', modifiers: 1 });
+  await press('KeyQ', '@', 1);
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'AltRight', key: 'AltGraph' });
+  assert.deepEqual(await reports(), [
+    [230, 1], [230, 0], [225, 1], [31, 1], [225, 0], [230, 1], [31, 0], [230, 0],
+  ], 'translate AltGr without leaving Option or Shift down');
+
+  const acuteE = [[226, 1], [8, 1], [8, 0], [226, 0], [8, 1], [8, 0]];
+  await press('Quote', 'Dead');
+  await press('KeyE', 'é');
+  assert.deepEqual(await reports(), acuteE, 'dead key must not insert a quote');
+  await page.keyboard.down('KeyE');
+  await press('Digit2', 'é');
+  await page.keyboard.up('KeyE');
+  assert.deepEqual(await reports(), [[8, 1], [8, 0], ...acuteE], 'release E before reusing it for é');
+
+  for (const text of ['é', 'e\u0301 é']) {
+    await cdp.send('Input.imeSetComposition', { text: 'e', selectionStart: 1, selectionEnd: 1 });
+    await cdp.send('Input.insertText', { text });
+    const expected = text === 'é' ? acuteE : [...acuteE, [44, 1], [44, 0], ...acuteE];
+    assert.deepEqual(await reports(), expected, 'send only the committed text');
+  }
+  await page.keyboard.insertText('browser text');
+  assert.deepEqual(await reports(), [], 'browser insertion is not a physical key or IME commit');
+  assert.equal(await page.evaluate(() => fixture.canvas.editContext.text), '');
+
+  console.log(JSON.stringify({ passed: 12, first, reconnect: [{ page: 7, usage: 6, down: 0 }],
     trustedPhysicalEvents: physical.length, rejectedSyntheticEvents: synthetic.length }, null, 2));
 } finally {
   await browser.close();
