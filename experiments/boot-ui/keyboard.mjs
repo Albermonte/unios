@@ -76,17 +76,24 @@ export function installKeyboardInput(canvas, getSender) {
     event.stopImmediatePropagation();
   }
 
+  // A translated key and a physical shortcut can share a guest key.
+  // End the previous press so its keyup cannot release the new one.
+  function releasePrevious(usage, prefix) {
+    for (const [code, value] of held) {
+      if (value === usage || value === prefix) {
+        send(value, false);
+        held.delete(code);
+      }
+    }
+  }
+
   // Only alter modifiers for the translated keystroke. A held Shift or
   // AltGraph still belongs to the physical key that will release it.
   function typeKey({ usage, shift, prefix }, code) {
     const restore = [];
-    for (const [code, value] of held) {
-      // Two physical keys can need the same guest key, e.g. E followed by
-      // the dedicated é key before E comes up. Finish the first press once.
-      if (value === usage || value === prefix) {
-        send(value, false);
-        held.delete(code);
-      } else if (value === usages.ShiftLeft || value === usages.ShiftRight) {
+    releasePrevious(usage, prefix);
+    for (const value of held.values()) {
+      if (value === usages.ShiftLeft || value === usages.ShiftRight) {
         if (!shift || prefix) restore.push(value);
       } else if (value === usages.AltRight || value === usages.ControlLeft) {
         restore.push(value);
@@ -136,6 +143,7 @@ export function installKeyboardInput(canvas, getSender) {
       tapped.delete(code);
       if (key) typeKey(key, code);
       else {
+        releasePrevious(usage);
         send(usage, true);
         held.set(code, usage);
       }

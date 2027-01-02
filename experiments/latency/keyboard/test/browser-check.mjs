@@ -96,6 +96,16 @@ try {
     [4, 1], [4, 0], [29, 1], [29, 0],
   ], 'AZERTY and QWERTZ letters must reach the US guest as typed');
 
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'KeyY', key: 'z' });
+  await page.keyboard.down('Control');
+  await page.keyboard.down('KeyZ');
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'KeyY', key: 'z', modifiers: 2 });
+  assert.deepEqual(await reports(), [[29, 1], [224, 1], [29, 0], [29, 1]],
+    'Ctrl+Z must take over the Z usage from QWERTZ Y until the shortcut is released');
+  await page.keyboard.up('KeyZ');
+  await page.keyboard.up('Control');
+  assert.deepEqual(await reports(), [[29, 0], [224, 0]]);
+
   const digit = { code: 'Digit1', key: '1', modifiers: 8 };
   await page.keyboard.down('Shift');
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...digit });
@@ -140,7 +150,7 @@ try {
   assert.deepEqual(await reports(), [], 'browser insertion is not a physical key or IME commit');
   assert.equal(await page.evaluate(() => fixture.canvas.editContext.text), '');
 
-  console.log(JSON.stringify({ passed: 13, first, reconnect: [{ page: 7, usage: 6, down: 0 }],
+  console.log(JSON.stringify({ passed: 14, first, reconnect: [{ page: 7, usage: 6, down: 0 }],
     trustedPhysicalEvents: physical.length, rejectedSyntheticEvents: synthetic.length }, null, 2));
 } finally {
   await browser.close();
